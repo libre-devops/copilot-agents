@@ -12,6 +12,7 @@ functions and their param blocks are found by brace matching, and commands are w
 position. Prints FAIL, CHECK and INFO lines, then "Passes:" with the checks that found nothing.
 Exit code 0 with no FAIL, 1 with any FAIL, 2 when nothing could be read.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -21,6 +22,9 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from inputs import InputError, emit, read_text  # noqa: E402
 
 REFS = Path(__file__).resolve().parent.parent / "references"
 RULES = json.loads((REFS / "powershell-rules.json").read_text(encoding="utf-8"))
@@ -36,31 +40,101 @@ for _verb, _facts in RULES["verbs"].items():
         if _synonym.lower() not in VERBS:
             SYNONYMS.setdefault(_synonym.lower(), []).append(_verb)
 
-GROUPS = ["naming", "binding and help", "parameters", "should process", "preamble", "secrets", "aliases",
-          "output and errors"]
-KEYWORDS = {"begin", "process", "end", "clean", "dynamicparam", "param", "function", "filter", "workflow",
-            "if", "elseif", "else", "switch", "foreach", "for", "while", "do", "until", "try", "catch",
-            "finally", "trap", "throw", "return", "break", "continue", "exit", "data", "class", "enum",
-            "using", "in", "hidden", "static", "configuration", "parallel", "sequence", "inlinescript",
-            "default", "base"}
+GROUPS = [
+    "naming",
+    "binding and help",
+    "parameters",
+    "should process",
+    "preamble",
+    "secrets",
+    "aliases",
+    "output and errors",
+]
+KEYWORDS = {
+    "begin",
+    "process",
+    "end",
+    "clean",
+    "dynamicparam",
+    "param",
+    "function",
+    "filter",
+    "workflow",
+    "if",
+    "elseif",
+    "else",
+    "switch",
+    "foreach",
+    "for",
+    "while",
+    "do",
+    "until",
+    "try",
+    "catch",
+    "finally",
+    "trap",
+    "throw",
+    "return",
+    "break",
+    "continue",
+    "exit",
+    "data",
+    "class",
+    "enum",
+    "using",
+    "in",
+    "hidden",
+    "static",
+    "configuration",
+    "parallel",
+    "sequence",
+    "inlinescript",
+    "default",
+    "base",
+}
 # Commands with a state-changing verb that change nothing outside the session.
-SESSION_ONLY = {"set-strictmode", "set-variable", "new-variable", "remove-variable", "set-location",
-                "new-object", "new-timespan", "new-guid", "start-sleep", "set-alias", "new-alias",
-                "update-typedata", "update-formatdata", "set-psdebug", "update-list"}
-SECRET_NAME = re.compile(r"(password|passwd|passphrase|secret|token|apikey|api_key|clientsecret|"
-                         r"connectionstring|accountkey|sastoken)", re.I)
-NOT_SECRET = re.compile(r"(name|type|path|uri|url|id|file|version|expiry|expiration|length|count|"
-                        r"lifetime|endpoint)$", re.I)
-LITERAL_SECRET = re.compile(r"AccountKey=|SharedAccessSignature=|[?&]sig=[^&\s'\"]+|"
-                            r"-----BEGIN [A-Z ]*PRIVATE KEY-----", re.I)
+SESSION_ONLY = {
+    "set-strictmode",
+    "set-variable",
+    "new-variable",
+    "remove-variable",
+    "set-location",
+    "new-object",
+    "new-timespan",
+    "new-guid",
+    "start-sleep",
+    "set-alias",
+    "new-alias",
+    "update-typedata",
+    "update-formatdata",
+    "set-psdebug",
+    "update-list",
+}
+SECRET_NAME = re.compile(
+    r"(password|passwd|passphrase|secret|token|apikey|api_key|clientsecret|"
+    r"connectionstring|accountkey|sastoken)",
+    re.I,
+)
+NOT_SECRET = re.compile(
+    r"(name|type|path|uri|url|id|file|version|expiry|expiration|length|count|"
+    r"lifetime|endpoint)$",
+    re.I,
+)
+LITERAL_SECRET = re.compile(
+    r"AccountKey=|SharedAccessSignature=|[?&]sig=[^&\s'\"]+|"
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    re.I,
+)
 CMD = re.compile(r"(?m)(?P<pre>^|\|\||&&|\||;|\{|\(|=|&)[ \t]*(?P<word>[A-Za-z_][\w-]*|[?%](?=[\s{]))")
-HELP_KEYWORD = re.compile(r"(?im)^\s*#?\s*\.(SYNOPSIS|DESCRIPTION|PARAMETER|EXAMPLE|OUTPUTS|INPUTS|NOTES|"
-                          r"LINK|COMPONENT|ROLE|FUNCTIONALITY)\b[ \t]*([\w-]*)")
+HELP_KEYWORD = re.compile(
+    r"(?im)^\s*#?\s*\.(SYNOPSIS|DESCRIPTION|PARAMETER|EXAMPLE|OUTPUTS|INPUTS|NOTES|"
+    r"LINK|COMPONENT|ROLE|FUNCTIONALITY)\b[ \t]*([\w-]*)"
+)
 FENCE = re.compile(r"(?ms)^```(?:powershell|pwsh|ps1|ps|posh)[ \t]*\n(.*?)^```")
 
 
 def quote(rule: str) -> str:
-    return f" [{rule}: \"{QUOTES[rule]['quote']}\"]"
+    return f' [{rule}: "{QUOTES[rule]["quote"]}"]'
 
 
 class Report:
@@ -80,9 +154,9 @@ class Report:
     def emit(self) -> int:
         for level in ("FAIL", "CHECK", "INFO"):
             for line in self.lines[level]:
-                print(line)
+                emit(line)
         clean = [g for g in GROUPS if g not in self.dirty]
-        print("Passes: " + (", ".join(clean) if clean else "none"))
+        emit("Passes: " + (", ".join(clean) if clean else "none"))
         return 1 if self.lines["FAIL"] else 0
 
 
@@ -90,15 +164,16 @@ class Report:
 
 
 def end_single(text: str, i: int) -> int:
+    """The index after the closing quote, or len(text) + 1 when the string is not closed."""
     j = i + 1
     while j < len(text):
         if text[j] == "'":
-            if text[j + 1:j + 2] == "'":
+            if text[j + 1 : j + 2] == "'":
                 j += 2
                 continue
             return j + 1
         j += 1
-    return len(text)
+    return len(text) + 1  # not closed
 
 
 def end_double(text: str, i: int) -> int:
@@ -109,7 +184,7 @@ def end_double(text: str, i: int) -> int:
             j += 2
             continue
         if c == '"':
-            if text[j + 1:j + 2] == '"':
+            if text[j + 1 : j + 2] == '"':
                 j += 2
                 continue
             return j + 1
@@ -117,7 +192,7 @@ def end_double(text: str, i: int) -> int:
             j = end_subexpression(text, j + 2)
             continue
         j += 1
-    return len(text)
+    return len(text) + 1  # not closed
 
 
 def end_subexpression(text: str, j: int) -> int:
@@ -137,7 +212,7 @@ def end_subexpression(text: str, j: int) -> int:
             if depth == 0:
                 return j + 1
         j += 1
-    return len(text)
+    return len(text) + 1  # not closed
 
 
 @dataclass
@@ -151,6 +226,7 @@ class Source:
     comments: list = field(default_factory=list)
     strings: list = field(default_factory=list)
     newlines: list = field(default_factory=list)
+    unclosed: list = field(default_factory=list)
 
     def __post_init__(self) -> None:
         out = list(self.text)
@@ -165,6 +241,8 @@ class Source:
             c = text[i]
             if text.startswith("<#", i):
                 j = text.find("#>", i + 2)
+                if j == -1:
+                    self.unclosed.append((i, "a <# block comment"))
                 j = n if j == -1 else j + 2
                 self.comments.append((i, j, text[i:j]))
                 blank(i, j)
@@ -173,19 +251,26 @@ class Source:
                 j = n if j == -1 else j
                 self.comments.append((i, j, text[i:j]))
                 blank(i, j)
-            elif c == "@" and text[i + 1:i + 2] in ("'", '"') and text[i + 2:i + 4].lstrip("\r")[:1] == "\n":
+            elif (
+                c == "@"
+                and text[i + 1 : i + 2] in ("'", '"')
+                and text[i + 2 : i + 4].lstrip("\r")[:1] == "\n"
+            ):
                 m = re.compile(r"\n" + re.escape(text[i + 1]) + "@").search(text, i + 2)
+                if not m:
+                    self.unclosed.append((i, "a here-string"))
                 j = m.end() if m else n
                 self.strings.append((i, j, text[i:j]))
                 blank(i + 2, j - 2 if m else j)
-            elif c == "'":
-                j = end_single(text, i)
+            elif c in ("'", '"'):
+                j = end_single(text, i) if c == "'" else end_double(text, i)
+                if j > n:
+                    self.unclosed.append((i, "a quoted string"))
+                    j = n
+                    blank(i + 1, n)
+                else:
+                    blank(i + 1, j - 1)
                 self.strings.append((i, j, text[i:j]))
-                blank(i + 1, j - 1)
-            elif c == '"':
-                j = end_double(text, i)
-                self.strings.append((i, j, text[i:j]))
-                blank(i + 1, j - 1)
             elif c == "`":
                 j = i + 2
             else:
@@ -263,7 +348,7 @@ def skip_attributes(src: Source, i: int, end: int) -> tuple[int, list[str]]:
             continue
         if code[i] == "[":
             close = match_close(code, i)
-            attributes.append(src.text[i:close + 1])
+            attributes.append(src.text[i : close + 1])
             i = close + 1
             continue
         break
@@ -290,13 +375,20 @@ def parse_params(src: Source, start: int, end: int) -> list[Param]:
         if not m:
             continue
         types = [x[1:-1].strip() for x in attributes if "(" not in x]
-        rest = code[m.end():b]
+        rest = code[m.end() : b]
         default = None
         eq = rest.find("=")
         if eq != -1:
-            default = src.text[m.end() + eq + 1:b].strip()
-        params.append(Param(m.group(1), types[-1] if types else None,
-                            [x for x in attributes if "(" in x], default, m.start()))
+            default = src.text[m.end() + eq + 1 : b].strip()
+        params.append(
+            Param(
+                m.group(1),
+                types[-1] if types else None,
+                [x for x in attributes if "(" in x],
+                default,
+                m.start(),
+            )
+        )
     return params
 
 
@@ -324,8 +416,10 @@ def comments_before(src: Source, offset: int) -> str:
 
 def find_functions(src: Source) -> list[Function]:
     found = []
-    pattern = re.compile(r"(?i)(?<![\w$-])(function|filter)\s+(?:(?:global|script|local|private):)?"
-                         r"([\w][\w-]*)\s*(\()?")
+    pattern = re.compile(
+        r"(?i)(?<![\w$-])(function|filter)\s+(?:(?:global|script|local|private):)?"
+        r"([\w][\w-]*)\s*(\()?"
+    )
     for m in pattern.finditer(src.code):
         i = m.end()
         inline = []
@@ -355,7 +449,7 @@ def commands(src: Source, start: int = 0, end: int | None = None):
     end = len(src.code) if end is None else end
     for m in CMD.finditer(src.code, start, end):
         word = m.group("word")
-        after = src.code[m.end("word"):m.end("word") + 40]
+        after = src.code[m.end("word") : m.end("word") + 40]
         if re.match(r"\s*=(?!=)", after) or after.startswith(":"):
             continue
         low = word.lower()
@@ -403,8 +497,9 @@ def check_naming(src: Source, fn: Function, exported: bool, prefix: str | None, 
     elif low not in VERBS:
         hint = SYNONYMS.get(low)
         use = f": use {' or '.join(hint)}" if hint else ": run Get-Verb for the list"
-        report.add("FAIL", "naming", where, f"{fn.verb} is not an approved verb{use}"
-                   + quote("UseApprovedVerbs"))
+        report.add(
+            "FAIL", "naming", where, f"{fn.verb} is not an approved verb{use}" + quote("UseApprovedVerbs")
+        )
     elif VERBS[low] != fn.verb:
         report.add("CHECK", "naming", where, f"write the verb as {VERBS[low]}")
     noun = fn.noun
@@ -427,13 +522,21 @@ def check_binding_and_help(src: Source, fn: Function, report: Report) -> None:
         report.add("FAIL", "binding and help", where, "parameters after the name: use a param() block")
     missing = [k for k in ("SYNOPSIS", "DESCRIPTION", "EXAMPLE") if k not in fn.help]
     if missing:
-        report.add("FAIL", "binding and help", where, "help has no " + ", ".join(f".{k}" for k in missing)
-                   + quote("help"))
+        report.add(
+            "FAIL",
+            "binding and help",
+            where,
+            "help has no " + ", ".join(f".{k}" for k in missing) + quote("help"),
+        )
     documented = {p.lower() for p in fn.help.get("PARAMETER", [])}
     for p in fn.params:
         if p.name.lower() not in documented:
-            report.add("FAIL", "binding and help", src.where(p.offset, f"{fn.name} -{p.name}"),
-                       "no .PARAMETER help" + quote("help"))
+            report.add(
+                "FAIL",
+                "binding and help",
+                src.where(p.offset, f"{fn.name} -{p.name}"),
+                "no .PARAMETER help" + quote("help"),
+            )
     if fn.help and "OUTPUTS" not in fn.help:
         report.add("CHECK", "binding and help", where, "help has no .OUTPUTS" + quote("help"))
 
@@ -445,8 +548,13 @@ def check_params(src: Source, owner_name: str, params: list[Param], report: Repo
         if not p.type:
             report.add("FAIL", "parameters", where, "no type" + quote("typed-parameters"))
         if any(n in p.name.lower() for n in PASSWORD_NAMES) and ptype in ("", "string", "object"):
-            report.add("FAIL", "parameters", where, f"typed {p.type or 'object'}: use [SecureString] or "
-                       "[PSCredential]" + quote("AvoidUsingPlainTextForPassword"))
+            report.add(
+                "FAIL",
+                "parameters",
+                where,
+                f"typed {p.type or 'object'}: use [SecureString] or "
+                "[PSCredential]" + quote("AvoidUsingPlainTextForPassword"),
+            )
         if p.default and SECRET_NAME.search(p.name) and not NOT_SECRET.search(p.name):
             raw = p.default.strip()
             if raw[:1] in ("'", '"') and len(raw) > 2 and "$" not in raw:
@@ -457,21 +565,34 @@ def check_should_process(src: Source, fn: Function, functions: list[Function], r
     where = src.where(fn.offset, fn.name)
     binding = next((a for a in fn.attributes if re.match(r"\[\s*CmdletBinding\b", a, re.I)), "")
     supports = bool(re.search(r"SupportsShouldProcess(?!\s*=\s*\$false)", binding, re.I))
-    body = src.code[fn.body_start:fn.body_end]
+    body = src.code[fn.body_start : fn.body_end]
     calls_it = re.search(r"\$PSCmdlet\.Should(Process|Continue)\s*\(", body, re.I)
     if fn.verb.lower() in STATE_CHANGING and not supports:
-        report.add("FAIL", "should process", where, f"{fn.verb} changes state but there is no "
-                   "SupportsShouldProcess" + quote("UseShouldProcessForStateChangingFunctions"))
+        report.add(
+            "FAIL",
+            "should process",
+            where,
+            f"{fn.verb} changes state but there is no "
+            "SupportsShouldProcess" + quote("UseShouldProcessForStateChangingFunctions"),
+        )
     if supports and not calls_it:
-        report.add("FAIL", "should process", where, "SupportsShouldProcess without a "
-                   "$PSCmdlet.ShouldProcess() gate" + quote("should-process"))
+        report.add(
+            "FAIL",
+            "should process",
+            where,
+            "SupportsShouldProcess without a $PSCmdlet.ShouldProcess() gate" + quote("should-process"),
+        )
     if not supports and fn.verb.lower() not in STATE_CHANGING:
         for offset, word, _ in commands(src, fn.body_start, fn.body_end):
             if owner(functions, offset) is not fn or "-" not in word:
                 continue
             if word.split("-")[0].lower() in STATE_CHANGING and word.lower() not in SESSION_ONLY:
-                report.add("CHECK", "should process", src.where(offset, fn.name), f"calls {word} without "
-                           "SupportsShouldProcess" + quote("should-process"))
+                report.add(
+                    "CHECK",
+                    "should process",
+                    src.where(offset, fn.name),
+                    f"calls {word} without SupportsShouldProcess" + quote("should-process"),
+                )
 
 
 def check_preamble(src: Source, functions: list[Function], report: Report) -> None:
@@ -485,19 +606,34 @@ def check_preamble(src: Source, functions: list[Function], report: Report) -> No
     preference = re.compile(r"(?i)\$ErrorActionPreference\s*=")
     if src.kind == "script":
         if not strict.search(top_code):
-            report.add("FAIL", "preamble", src.where(0, "script"), "no Set-StrictMode -Version Latest at the "
-                       "top" + quote("preamble"))
+            report.add(
+                "FAIL",
+                "preamble",
+                src.where(0, "script"),
+                "no Set-StrictMode -Version Latest at the top" + quote("preamble"),
+            )
         if not preference.search(top_code):
-            report.add("FAIL", "preamble", src.where(0, "script"), "no $ErrorActionPreference at the top"
-                       + quote("preamble"))
+            report.add(
+                "FAIL",
+                "preamble",
+                src.where(0, "script"),
+                "no $ErrorActionPreference at the top" + quote("preamble"),
+            )
         return
     for fn in functions:
-        body = src.code[fn.body_start:fn.body_end]
-        missing = [x for x, rx in (("Set-StrictMode -Version Latest", strict),
-                                   ("$ErrorActionPreference", preference)) if not rx.search(body)]
+        body = src.code[fn.body_start : fn.body_end]
+        missing = [
+            x
+            for x, rx in (("Set-StrictMode -Version Latest", strict), ("$ErrorActionPreference", preference))
+            if not rx.search(body)
+        ]
         if missing:
-            report.add("CHECK", "preamble", src.where(fn.offset, fn.name), "no " + " or ".join(missing)
-                       + " in the function" + quote("preamble"))
+            report.add(
+                "CHECK",
+                "preamble",
+                src.where(fn.offset, fn.name),
+                "no " + " or ".join(missing) + " in the function" + quote("preamble"),
+            )
 
 
 def check_secrets(src: Source, report: Report) -> None:
@@ -509,17 +645,30 @@ def check_secrets(src: Source, report: Report) -> None:
     for m in re.finditer(r"(?<![\w-])-(\w+):?\s*(?=['\"])", src.code):
         raw = src.string_at(m.end())
         if raw and SECRET_NAME.search(m.group(1)) and not NOT_SECRET.search(m.group(1)) and literal(raw):
-            report.add("FAIL", "secrets", src.where(m.start(), f"-{m.group(1)}"), "a literal secret passed "
-                       "as a parameter" + quote("secrets"))
+            report.add(
+                "FAIL",
+                "secrets",
+                src.where(m.start(), f"-{m.group(1)}"),
+                "a literal secret passed as a parameter" + quote("secrets"),
+            )
     for start, _, raw in src.strings:
         if LITERAL_SECRET.search(raw):
-            report.add("FAIL", "secrets", src.where(start), "a literal key, signature or private key"
-                       + quote("secrets"))
+            report.add(
+                "FAIL",
+                "secrets",
+                src.where(start),
+                "a literal key, signature or private key" + quote("secrets"),
+            )
     for offset, word, _ in commands(src):
         plain = re.search(r"-AsPlainText", statement(src, offset), re.I)
         if word.lower() == "convertto-securestring" and plain:
-            report.add("FAIL", "secrets", src.where(offset, word), "-AsPlainText puts the secret in the "
-                       "script" + quote("AvoidUsingConvertToSecureStringWithPlainText"))
+            report.add(
+                "FAIL",
+                "secrets",
+                src.where(offset, word),
+                "-AsPlainText puts the secret in the "
+                "script" + quote("AvoidUsingConvertToSecureStringWithPlainText"),
+            )
 
 
 def literal(raw: str) -> bool:
@@ -535,10 +684,17 @@ def check_aliases(src: Source, report: Report) -> None:
         alias = ALIASES.get(low)
         if not alias:
             continue
-        where = {"all": "", "windows": " on Windows only: Linux and macOS run the native command",
-                 "windows-powershell": " in Windows PowerShell 5.1 only: PowerShell 7 does not define it"}
-        report.add("FAIL", "aliases", src.where(offset, word), f"an alias for {alias['command']}"
-                   f"{where[alias['where']]}" + quote("AvoidUsingCmdletAliases"))
+        where = {
+            "all": "",
+            "windows": " on Windows only: Linux and macOS run the native command",
+            "windows-powershell": " in Windows PowerShell 5.1 only: PowerShell 7 does not define it",
+        }
+        report.add(
+            "FAIL",
+            "aliases",
+            src.where(offset, word),
+            f"an alias for {alias['command']}{where[alias['where']]}" + quote("AvoidUsingCmdletAliases"),
+        )
 
 
 def check_output_and_errors(src: Source, functions: list[Function], report: Report) -> None:
@@ -547,35 +703,66 @@ def check_output_and_errors(src: Source, functions: list[Function], report: Repo
         low = word.lower()
         fn = owner(functions, offset)
         if low == "write-host" and not (fn and fn.verb.lower() == "show"):
-            report.add("CHECK", group, src.where(offset, word), "Write-Host cannot be captured: use "
-                       "Write-Output for data, Write-Information or Write-Verbose for logs"
-                       + quote("AvoidUsingWriteHost"))
+            report.add(
+                "CHECK",
+                group,
+                src.where(offset, word),
+                "Write-Host cannot be captured: use "
+                "Write-Output for data, Write-Information or Write-Verbose for logs"
+                + quote("AvoidUsingWriteHost"),
+            )
         elif low in ("invoke-expression", "iex"):
             text = statement(src, offset)
             level = "FAIL" if "$" in text else "CHECK"
-            report.add(level, group, src.where(offset, word), "runs a string as code"
-                       + quote("invoke-expression"))
+            report.add(
+                level, group, src.where(offset, word), "runs a string as code" + quote("invoke-expression")
+            )
         elif low.startswith("format-") and fn:
-            report.add("CHECK", group, src.where(offset, word), "formats inside a function: return objects"
-                       + quote("format-inside"))
+            report.add(
+                "CHECK",
+                group,
+                src.where(offset, word),
+                "formats inside a function: return objects" + quote("format-inside"),
+            )
         elif low in ("install-module", "install-psresource") and not re.search(
-                r"-(RequiredVersion|Version)\b", statement(src, offset), re.I):
+            r"-(RequiredVersion|Version)\b", statement(src, offset), re.I
+        ):
             report.add("CHECK", group, src.where(offset, word), "no exact version" + quote("pin-modules"))
-    for m in re.finditer(r"(?i)\bcatch\b\s*(?:\[[^\]]*\]\s*,?\s*)*\{\s*\}", src.code):
-        report.add("FAIL", group, src.where(m.start(), "catch"), "an empty catch block"
-                   + quote("AvoidUsingEmptyCatchBlock") + quote("empty-catch"))
+    for m in re.finditer(r"(?i)\bcatch\b\s*(?:\[[^\]]*\]\s*(?:,\s*)?)*\{\s*\}", src.code):
+        report.add(
+            "FAIL",
+            group,
+            src.where(m.start(), "catch"),
+            "an empty catch block" + quote("AvoidUsingEmptyCatchBlock") + quote("empty-catch"),
+        )
     for m in re.finditer(r"(?i)-(ErrorAction|ea):?\s+(SilentlyContinue|0)\b", src.code):
-        report.add("CHECK", group, src.where(m.start(), "-ErrorAction"), "SilentlyContinue hides every "
-                   "error, not only the expected one" + quote("silently-continue"))
+        report.add(
+            "CHECK",
+            group,
+            src.where(m.start(), "-ErrorAction"),
+            "SilentlyContinue hides every error, not only the expected one" + quote("silently-continue"),
+        )
     for m in re.finditer(r"\$\?", src.code):
-        report.add("CHECK", group, src.where(m.start(), "$?"), "use try and catch, or $LASTEXITCODE"
-                   + quote("dollar-question"))
+        report.add(
+            "CHECK",
+            group,
+            src.where(m.start(), "$?"),
+            "use try and catch, or $LASTEXITCODE" + quote("dollar-question"),
+        )
     for m in re.finditer(r"(?i)\$global:\w+\s*=(?!=)", src.code):
-        report.add("CHECK", group, src.where(m.start(), m.group(0).split("=")[0].strip()), "sets a global "
-                   "variable" + quote("AvoidGlobalVars"))
+        report.add(
+            "CHECK",
+            group,
+            src.where(m.start(), m.group(0).split("=")[0].strip()),
+            "sets a global variable" + quote("AvoidGlobalVars"),
+        )
     for m in re.finditer(r"(?m)`[ \t]*\r?$", src.code):
-        report.add("CHECK", group, src.where(m.start(), "`"), "a backtick line continuation: splat instead"
-                   + quote("backtick"))
+        report.add(
+            "CHECK",
+            group,
+            src.where(m.start(), "`"),
+            "a backtick line continuation: splat instead" + quote("backtick"),
+        )
 
 
 def exported_names(src: Source, functions: list[Function]) -> set[str]:
@@ -589,6 +776,14 @@ def exported_names(src: Source, functions: list[Function]) -> set[str]:
 
 
 def check_source(src: Source, prefix: str | None, report: Report) -> None:
+    for offset, what in src.unclosed:
+        report.add(
+            "FAIL",
+            None,
+            src.where(offset),
+            f"{what} that is never closed: the rest of the file reads as part of it, so it was not checked",
+        )
+        report.dirty.update(GROUPS)
     functions = find_functions(src)
     exported = exported_names(src, functions) if src.kind == "module" else set()
     for fn in functions:
@@ -608,7 +803,7 @@ def check_source(src: Source, prefix: str | None, report: Report) -> None:
 
 
 def sources(path: Path, kind: str | None) -> list[Source]:
-    text = path.read_text(encoding="utf-8-sig")
+    text = read_text(path)
     default = kind or ("module" if path.suffix.lower() == ".psm1" else "script")
     if path.suffix.lower() in (".md", ".txt", ".markdown"):
         blocks = FENCE.findall(text)
@@ -629,17 +824,33 @@ def main(argv: list[str] | None = None) -> int:
         path = Path(raw)
         try:
             found.extend(sources(path, args.kind))
-        except (OSError, UnicodeDecodeError) as exc:
+        except (OSError, InputError) as exc:
             report.add("FAIL", None, raw, f"cannot read it: {exc}")
+        except RecursionError:
+            report.add("FAIL", None, raw, "cannot read it: strings and subexpressions nest too deeply")
     if not found:
         report.emit()
         return 2
-    report.add("INFO", None, "rules", f"read {RULES['read']} from Microsoft's approved verbs page, "
-               "PowerShell's alias table, PSScriptAnalyzer and the house PowerShell standard")
+    report.add(
+        "INFO",
+        None,
+        "rules",
+        f"read {RULES['read']} from Microsoft's approved verbs page, "
+        "PowerShell's alias table, PSScriptAnalyzer and the house PowerShell standard",
+    )
     for src in found:
-        check_source(src, args.prefix, report)
-    report.add("INFO", None, "not assessed", "parse errors, whether each cmdlet and parameter exists, and "
-               "PSScriptAnalyzer's other rules: run Invoke-ScriptAnalyzer and Invoke-Pester")
+        try:
+            check_source(src, args.prefix, report)
+        except RecursionError:
+            report.add("FAIL", None, src.name, "the checks stopped: blocks nest too deeply")
+            report.dirty.update(GROUPS)
+    report.add(
+        "INFO",
+        None,
+        "not assessed",
+        "parse errors, whether each cmdlet and parameter exists, and "
+        "PSScriptAnalyzer's other rules: run Invoke-ScriptAnalyzer and Invoke-Pester",
+    )
     return report.emit()
 
 

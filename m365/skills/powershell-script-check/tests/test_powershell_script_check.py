@@ -1,4 +1,5 @@
 """Tests for the powershell-script-check skill: the check over its examples, and the reader."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -12,8 +13,10 @@ SKILL = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL / "scripts" / "check_powershell.py"
 REFS = SKILL / "references"
 RULES = json.loads((REFS / "powershell-rules.json").read_text(encoding="utf-8"))
-ALL_GROUPS = ("Passes: naming, binding and help, parameters, should process, preamble, secrets, aliases, "
-              "output and errors")
+ALL_GROUPS = (
+    "Passes: naming, binding and help, parameters, should process, preamble, secrets, aliases, "
+    "output and errors"
+)
 
 
 def run(*args: str) -> tuple[int, str]:

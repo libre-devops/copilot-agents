@@ -1,4 +1,5 @@
 """Tests for the terraform-standard-check skill: the check over its good and bad examples."""
+
 from __future__ import annotations
 
 import json
@@ -58,10 +59,10 @@ def test_bad_module_fails_for_each_mistake():
         "a provider block in a reusable module",
         "provider.azurerm.client_secret: a stored credential in the provider",
         "resource.azurerm_resource_group.resource_group: the label echoes the type",
-        "resource.azurerm_storage_account.sa: the only resource of its type: label it \"this\"",
+        'resource.azurerm_storage_account.sa: the only resource of its type: label it "this"',
         "count = length(var.storage_accounts) makes a collection: use for_each",
         "count after other arguments: meta-arguments come first",
-        "an argument after dynamic \"identity\"",
+        'an argument after dynamic "identity"',
         "lifecycle is not the last item in the block",
         "variable.storage_accounts: no description",
         "variable.admin_password.default: a secret with a literal default",
@@ -90,13 +91,19 @@ def test_every_finding_quotes_a_rule_from_the_standard():
 
 
 def test_folder_input_and_root_kind(tmp_path):
-    write(tmp_path, {
-        "terraform.tf": TERRAFORM_TF.replace('required_version = ">= 1.9.0, < 2.0.0"',
-                                             'required_version = "~> 1.9.0"\n\n  backend "azurerm" {}'),
-        "main.tf": 'provider "azurerm" {\n  features {}\n}\n\nmodule "storage" {\n  source  = "x/y/z"\n'
-                   '  version = "5.0.0"\n\n  name = "example"\n}\n',
-        "variables.tf": "", "outputs.tf": "",
-    })
+    write(
+        tmp_path,
+        {
+            "terraform.tf": TERRAFORM_TF.replace(
+                'required_version = ">= 1.9.0, < 2.0.0"',
+                'required_version = "~> 1.9.0"\n\n  backend "azurerm" {}',
+            ),
+            "main.tf": 'provider "azurerm" {\n  features {}\n}\n\nmodule "storage" {\n  source  = "x/y/z"\n'
+            '  version = "5.0.0"\n\n  name = "example"\n}\n',
+            "variables.tf": "",
+            "outputs.tf": "",
+        },
+    )
     code, out = run(str(tmp_path))
     assert "INFO kind: root" in out
     assert "terraform.backend: the backend belongs in backend.tf" in out
@@ -105,11 +112,16 @@ def test_folder_input_and_root_kind(tmp_path):
 
 
 def test_count_as_a_switch_is_allowed(tmp_path):
-    write(tmp_path, {
-        "terraform.tf": TERRAFORM_TF, "variables.tf": "", "outputs.tf": "",
-        "main.tf": 'resource "azurerm_resource_group" "this" {\n  count = var.create ? 1 : 0\n\n'
-                   '  name     = "rg-x"\n  location = "uksouth"\n}\n',
-    })
+    write(
+        tmp_path,
+        {
+            "terraform.tf": TERRAFORM_TF,
+            "variables.tf": "",
+            "outputs.tf": "",
+            "main.tf": 'resource "azurerm_resource_group" "this" {\n  count = var.create ? 1 : 0\n\n'
+            '  name     = "rg-x"\n  location = "uksouth"\n}\n',
+        },
+    )
     code, out = run(str(tmp_path))
     assert "makes a collection" not in out
     assert "for_each over count" in out.splitlines()[-1]
@@ -117,19 +129,23 @@ def test_count_as_a_switch_is_allowed(tmp_path):
 
 def test_markdown_paste_with_fences(tmp_path):
     paste = tmp_path / "answer.md"
-    paste.write_text("Here is the module.\n\n**terraform.tf**\n\n```hcl\n" + TERRAFORM_TF + "```\n\n"
-                     "`main.tf`:\n\n```hcl\nresource \"azurerm_resource_group\" \"group\" {\n"
-                     "  name     = \"rg-x\"\n  location = \"uksouth\"\n}\n```\n", encoding="utf-8")
+    paste.write_text(
+        "Here is the module.\n\n**terraform.tf**\n\n```hcl\n" + TERRAFORM_TF + "```\n\n"
+        '`main.tf`:\n\n```hcl\nresource "azurerm_resource_group" "group" {\n'
+        '  name     = "rg-x"\n  location = "uksouth"\n}\n```\n',
+        encoding="utf-8",
+    )
     code, out = run(str(paste))
     assert "INFO files: main.tf, terraform.tf" in out
-    assert "label it \"this\"" in out
+    assert 'label it "this"' in out
     assert "no variables.tf, outputs.tf given" in out
 
 
 def test_unnamed_paste_skips_the_file_split(tmp_path):
     paste = tmp_path / "snippet.txt"
-    paste.write_text('variable "x" {\n  description = "An input."\n  type        = string\n}\n',
-                     encoding="utf-8")
+    paste.write_text(
+        'variable "x" {\n  description = "An input."\n  type        = string\n}\n', encoding="utf-8"
+    )
     code, out = run(str(paste))
     assert "the file split was not assessed" in out
 
@@ -145,7 +161,7 @@ def test_unreadable_hcl_is_a_fail(tmp_path):
 def test_reader_handles_templates_heredocs_and_comments():
     text = (
         'locals {\n  a = "${var.x}-${upper("b}")}" # trailing\n  b = <<-EOT\n    {"not": "hcl"}\n'
-        '    EOT\n  /* block\n  comment */\n  c = { for k, v in var.m : k => v }\n}\n'
+        "    EOT\n  /* block\n  comment */\n  c = { for k, v in var.m : k => v }\n}\n"
     )
     items = parse(text, "locals.tf")
     block = next(walk(items))

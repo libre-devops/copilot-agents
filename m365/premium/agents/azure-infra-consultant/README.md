@@ -3,6 +3,10 @@
 A **Microsoft 365 Copilot declarative agent** that designs and reviews Azure infrastructure to the
 Libre DevOps standards.
 
+> **Not yet run live.** Nothing here has been run in a Microsoft 365 tenant, and the skill
+> scripts have not run in Copilot's sandbox. They pass their tests locally (`just test`); treat
+> the agent as untested until you have tried it in your own tenant.
+
 ## Why it is not a generic Azure chatbot
 
 Copilot already knows Azure. What it does not know is **your** position, and that is what this agent

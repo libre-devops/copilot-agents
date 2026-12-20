@@ -1,4 +1,5 @@
 """Tests for the azure-name-check skill: the check over its examples, and the rule translation."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -87,16 +88,21 @@ def test_nothing_to_check_exits_2():
     assert code == 2
 
 
-@pytest.mark.parametrize(("sentence", "rules"), [
-    ("Start with a letter.", [{"start": "a-zA-Z"}]),
-    ("Start and end with alphanumeric.", [{"start": "a-zA-Z0-9"}, {"end": "a-zA-Z0-9"}]),
-    ("Can't start or end with hyphen.", [{"not_start": "-"}, {"not_end": "-"}]),
-    ("Can't end with period or space.", [{"not_end": ". "}]),
-    ("Consecutive hyphens aren't allowed.", [{"not_contain": "--"}]),
-    ("Start with alphanumeric; end alphanumeric or underscore.",
-     [{"start": "a-zA-Z0-9"}, {"end": "a-zA-Z0-9_"}]),
-    ("The portal displays that name when showing the dashboard.", None),
-])
+@pytest.mark.parametrize(
+    ("sentence", "rules"),
+    [
+        ("Start with a letter.", [{"start": "a-zA-Z"}]),
+        ("Start and end with alphanumeric.", [{"start": "a-zA-Z0-9"}, {"end": "a-zA-Z0-9"}]),
+        ("Can't start or end with hyphen.", [{"not_start": "-"}, {"not_end": "-"}]),
+        ("Can't end with period or space.", [{"not_end": ". "}]),
+        ("Consecutive hyphens aren't allowed.", [{"not_contain": "--"}]),
+        (
+            "Start with alphanumeric; end alphanumeric or underscore.",
+            [{"start": "a-zA-Z0-9"}, {"end": "a-zA-Z0-9_"}],
+        ),
+        ("The portal displays that name when showing the dashboard.", None),
+    ],
+)
 def test_sentence_translation(sentence, rules):
     assert extract_module().translate_sentence(sentence) == rules
 

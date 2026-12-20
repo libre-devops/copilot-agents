@@ -12,6 +12,7 @@ TYPE is an azurerm resource type (azurerm_storage_account), an ARM type
 Prints FAIL, CHECK and INFO lines, then "Passes:" with the checks that found nothing.
 Exit code 0 with no FAIL, 1 with any FAIL, 2 when nothing could be read.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -24,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hcl_lite import Block, HclError, parse, walk  # noqa: E402
+from inputs import InputError, emit, read_text  # noqa: E402
 
 REFS = Path(__file__).resolve().parent.parent / "references"
 
@@ -65,8 +67,8 @@ class Report:
     def emit(self) -> int:
         for level in ("FAIL", "CHECK", "INFO"):
             for line in self.lines[level]:
-                print(line)
-        print("Passes: " + (", ".join(self.clean) if self.clean else "none"))
+                emit(line)
+        emit("Passes: " + (", ".join(self.clean) if self.clean else "none"))
         return 1 if self.lines["FAIL"] else 0
 
 
@@ -112,9 +114,13 @@ def in_class(ch: str, spec: str) -> bool:
 
 
 def describe(spec: str) -> str:
-    names = {"a-zA-Z0-9": "letters and numbers", "a-z0-9": "lower case letters and numbers",
-             "a-zA-Z": "a letter", "a-z": "a lower case letter",
-             "a-zA-Z0-9_": "a letter, number or underscore"}
+    names = {
+        "a-zA-Z0-9": "letters and numbers",
+        "a-z0-9": "lower case letters and numbers",
+        "a-zA-Z": "a letter",
+        "a-z": "a lower case letter",
+        "a-zA-Z0-9_": "a letter, number or underscore",
+    }
     return names.get(spec, f"one of {spec!r}")
 
 
@@ -132,9 +138,15 @@ def rule_problems(name: str, rules: list[dict]) -> list[str]:
     problems = []
     for rule in rules:
         if "allowed" in rule:
-            bad = sorted({c for c in name if not in_class(c, rule["allowed"])
-                          and not (rule.get("allow_non_ascii") and ord(c) > 127)
-                          and unicodedata.category(c) not in rule.get("unicode_categories", [])})
+            bad = sorted(
+                {
+                    c
+                    for c in name
+                    if not in_class(c, rule["allowed"])
+                    and not (rule.get("allow_non_ascii") and ord(c) > 127)
+                    and unicodedata.category(c) not in rule.get("unicode_categories", [])
+                }
+            )
             if bad:
                 extra = " and Unicode letters and digits" if rule.get("unicode_categories") else ""
                 problems.append(f"{''.join(bad)!r} not allowed (allowed: {rule['allowed']}{extra})")
@@ -170,44 +182,65 @@ def rule_problems(name: str, rules: list[dict]) -> list[str]:
 def check_microsoft(name: str, label: str, entry: dict, os_name: str | None, report: Report) -> None:
     where = f"{label} {name!r}"
     if entry.get("unparsed"):
-        report.add("CHECK", where, f"Microsoft's row for {entry['type']} could not be read: "
-                   f"\"{entry['source_row']}\"")
+        report.add(
+            "CHECK", where, f'Microsoft\'s row for {entry["type"]} could not be read: "{entry["source_row"]}"'
+        )
         return
     host = entry.get("table_limits_for") == "host name"
     if host and len(name) > entry["resource_name_max"]:
-        report.add("FAIL", where, f"{len(name)} characters, Microsoft allows {entry['resource_name_max']} "
-                   "for the resource name")
+        report.add(
+            "FAIL",
+            where,
+            f"{len(name)} characters, Microsoft allows {entry['resource_name_max']} for the resource name",
+        )
     # For virtual machines the table limits apply to the host (computer) name, not the resource name.
     scope_note = " for the host name: set the computer name separately if it differs" if host else ""
     limits = length_limits(entry, os_name)
-    failing = [(v, lo, hi) for v, lo, hi in limits
-               if (lo is not None and len(name) < lo) or (hi is not None and len(name) > hi)]
+    failing = [
+        (v, lo, hi)
+        for v, lo, hi in limits
+        if (lo is not None and len(name) < lo) or (hi is not None and len(name) > hi)
+    ]
     for variant, lo, hi in failing:
         level = "FAIL" if len(failing) == len(limits) and not host else "CHECK"
         span = f"{lo if lo is not None else 1} to {hi}" if hi is not None else f"at least {lo}"
-        report.add(level, where, f"{len(name)} characters, Microsoft allows {span}"
-                   + (f" for {variant}" if variant else "") + scope_note)
+        report.add(
+            level,
+            where,
+            f"{len(name)} characters, Microsoft allows {span}"
+            + (f" for {variant}" if variant else "")
+            + scope_note,
+        )
     variants = {r.get("variant") for r in entry.get("rules", []) if r.get("variant")}
     common = [r for r in entry.get("rules", []) if not r.get("variant")]
     for problem in rule_problems(name, common):
-        report.add("CHECK" if host else "FAIL", where,
-                   f"{problem}{scope_note} [Microsoft: \"{plain(entry['valid_characters'])}\"]")
+        report.add(
+            "CHECK" if host else "FAIL",
+            where,
+            f'{problem}{scope_note} [Microsoft: "{plain(entry["valid_characters"])}"]',
+        )
     for variant in sorted(variants):
         if os_name and variant != os_name:
             continue
         rules = [r for r in entry["rules"] if r.get("variant") == variant]
         for problem in rule_problems(name, rules):
-            report.add("FAIL" if os_name and not host else "CHECK", where, f"{problem} for {variant}"
-                       + scope_note + ("" if os_name else ": pass --os to say which"))
+            report.add(
+                "FAIL" if os_name and not host else "CHECK",
+                where,
+                f"{problem} for {variant}" + scope_note + ("" if os_name else ": pass --os to say which"),
+            )
     if entry.get("note") and not host:
-        report.add("INFO", where, f"Microsoft's note: \"{entry['note']}\"")
+        report.add("INFO", where, f'Microsoft\'s note: "{entry["note"]}"')
     if "#" in name:
         report.add("FAIL", where, f"contains '#': \"{MICROSOFT['general'][-1]}\"")
     for sentence in entry.get("unchecked", []):
-        report.add("CHECK", where, f"not checked by script, confirm by hand: \"{plain(sentence)}\"")
+        report.add("CHECK", where, f'not checked by script, confirm by hand: "{plain(sentence)}"')
     if str(entry.get("scope", "")).lower().startswith("global"):
-        report.add("INFO", where, f"scope {entry['scope']}: the name must be free across Azure, which "
-                   "only Azure can confirm")
+        report.add(
+            "INFO",
+            where,
+            f"scope {entry['scope']}: the name must be free across Azure, which only Azure can confirm",
+        )
 
 
 def check_reserved(name: str, label: str, entry: dict | None, report: Report) -> None:
@@ -242,8 +275,15 @@ def house_pattern(entry: dict, infix: str | None, outfix: str | None) -> str:
     return pattern
 
 
-def check_house(name: str, label: str, entries: list[dict], os_name: str | None, infix: str | None,
-                outfix: str | None, report: Report) -> None:
+def check_house(
+    name: str,
+    label: str,
+    entries: list[dict],
+    os_name: str | None,
+    infix: str | None,
+    outfix: str | None,
+    report: Report,
+) -> None:
     where = f"{label} {name!r}"
     chosen = entries
     if os_name:
@@ -265,18 +305,32 @@ def check_house(name: str, label: str, entries: list[dict], os_name: str | None,
         if "-" in entry["construct"] and stages and not any(p in stages for p in parts):
             hints.append(f"no environment stage from {stages}")
     hint = f" ({'; '.join(hints)})" if hints else ""
-    report.add("FAIL", where, f"does not follow the convention {entry['construct']}, for example "
-               f"{entry['example']!r}{hint}")
+    report.add(
+        "FAIL",
+        where,
+        f"does not follow the convention {entry['construct']}, for example {entry['example']!r}{hint}",
+    )
 
 
 # ---------------------------------------------------------------- inputs
 
 
-def from_file(path: Path) -> list[tuple[str, str, str]]:
+MAX_NAME_LINE = 1_000
+
+
+def from_file(path: Path, report: Report) -> list[tuple[str, str, str]]:
     found = []
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    try:
+        text = read_text(path)
+    except (OSError, InputError) as exc:
+        report.add("FAIL", path.name, f"cannot read it: {exc}")
+        return found
+    for number, line in enumerate(text.splitlines(), 1):
         line = line.split("#", 1)[0].strip()
         if not line:
+            continue
+        if len(line) > MAX_NAME_LINE:
+            report.add("FAIL", f"{path.name}:{number}", f"longer than {MAX_NAME_LINE} characters: not a name")
             continue
         parts = [p.strip() for p in re.split(r"\s*,\s*|\t", line) if p.strip()]
         if len(parts) < 2:
@@ -296,9 +350,12 @@ def from_terraform(paths: list[str], report: Report) -> list[tuple[str, str, str
         files.extend(sorted(p.glob("*.tf")) if p.is_dir() else [p])
     for f in files:
         try:
-            items = parse(f.read_text(encoding="utf-8"), f.name)
-        except (OSError, HclError) as exc:
+            items = parse(read_text(f), f.name)
+        except (OSError, HclError, InputError) as exc:
             report.add("FAIL", f.name, f"cannot read it: {exc}")
+            continue
+        except RecursionError:
+            report.add("FAIL", f.name, "cannot read it: blocks or expressions nest too deeply")
             continue
         for block in walk(items):
             if not isinstance(block, Block) or block.type != "resource" or len(block.labels) != 2:
@@ -318,11 +375,18 @@ def from_terraform(paths: list[str], report: Report) -> list[tuple[str, str, str
             if prefix and prefix.group(1) and entries:
                 abbr = entries[0]["abbr"]
                 if not (prefix.group(1).startswith(abbr) or abbr.startswith(prefix.group(1))):
-                    report.add("FAIL", label, f"the name starts {prefix.group(1)!r}, the convention starts "
-                               f"{abbr!r} ({entries[0]['construct']})")
+                    report.add(
+                        "FAIL",
+                        label,
+                        f"the name starts {prefix.group(1)!r}, the convention starts "
+                        f"{abbr!r} ({entries[0]['construct']})",
+                    )
                     continue
-            report.add("CHECK", label, f"the name is built from expressions ({expr}): run again with the "
-                       "resolved name")
+            report.add(
+                "CHECK",
+                label,
+                f"the name is built from expressions ({expr}): run again with the resolved name",
+            )
     return found
 
 
@@ -332,8 +396,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--type", help="the resource type of the names")
     parser.add_argument("--file", help="a file of TYPE NAME lines")
     parser.add_argument("--terraform", nargs="+", help=".tf files or a module folder")
-    parser.add_argument("--os", choices=["windows", "linux"],
-                        help="the operating system, for virtual machines")
+    parser.add_argument(
+        "--os", choices=["windows", "linux"], help="the operating system, for virtual machines"
+    )
     parser.add_argument("--infix", help="the product code the names must carry")
     parser.add_argument("--outfix", help="the region code the names must carry")
     args = parser.parse_args(argv)
@@ -344,15 +409,19 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--type is needed with names")
         items += [(args.type, n, args.type) for n in args.names]
     if args.file:
-        items += from_file(Path(args.file))
+        items += from_file(Path(args.file), report)
     if args.terraform:
         items += from_terraform(args.terraform, report)
     if not items and not report.count():
         report.add("FAIL", "input", "nothing to check: give --type and names, --file or --terraform")
         report.emit()
         return 2
-    report.add("INFO", "sources", f"Microsoft naming rules read {MICROSOFT['read']} (page updated "
-               f"{MICROSOFT.get('page_updated')}); convention read {HOUSE['read']}")
+    report.add(
+        "INFO",
+        "sources",
+        f"Microsoft naming rules read {MICROSOFT['read']} (page updated "
+        f"{MICROSOFT.get('page_updated')}); convention read {HOUSE['read']}",
+    )
     ms_before = report.count()
     house_lines: list[tuple] = []
     for type_name, name, label in items:
