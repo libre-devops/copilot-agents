@@ -30,7 +30,7 @@ from .common import (
 )
 from .datasets import load_datasets, validate_datasets
 from .kql import hardcoded_windows, is_empty_datatable, output_columns
-from .rendering import BuiltAgent, build_agent, iter_skills, iter_strings
+from .rendering import BuiltAgent, _local, build_agent, iter_skills, iter_strings
 from .sops import lint_sops
 
 GUARDRAIL = (
@@ -360,6 +360,19 @@ def _lint_manifest(m: dict, built: BuiltAgent, view: dict, where: str, errors, w
                 )
             for hit in sorted({h.group(0) for h in IGNORE_RE.finditer(text)}):
                 errors.append(f"{where}: skill {name} instructions use {hit!r}; reword without it")
+            children = {_local(c, skillset) or c for c in skill.get("ChildSkills") or []}
+            for other in sorted(set(built.skills) - {name} - children):
+                if re.search(rf"\b{re.escape(other)}\b", text):
+                    why = (
+                        f"this profile removed it, so wrap the text in {{{{if skill:{other}}}}} "
+                        "... {{end}}"
+                        if other in built.removed
+                        else "add it to ChildSkills or reword"
+                    )
+                    errors.append(
+                        f"{where}: AGENT skill {name} instructions name {other}, "
+                        f"which is not in its ChildSkills: {why}"
+                    )
             for child in skill.get("ChildSkills") or []:
                 if "." in child:
                     set_name, child_skill = child.rsplit(".", 1)

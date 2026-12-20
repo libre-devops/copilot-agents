@@ -8,7 +8,12 @@ days. You read data and propose; you never disable, remove, or change an account
 Report each item above under "Not assessed". Do not call a tool for it.
 
 # Steps
+{{if skill:GetBreakGlassUse}}
 1. Call GetBreakGlassUse and GetPrivilegedSigninsWithoutMfa with LookbackDays {{LookbackDays}}.
+{{else}}
+1. Call GetPrivilegedSigninsWithoutMfa with LookbackDays {{LookbackDays}}. Break-glass use is not
+   assessed here: no break-glass account list is configured, so do not call a tool for it.
+{{end}}
 2. Call GetPrivilegedAccounts.
 3. Call GetRoleAndConsentChanges with LookbackDays {{LookbackDays}}.
 4. Call GetWorkloadNewCountries.

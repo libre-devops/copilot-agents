@@ -13,8 +13,8 @@ Say "not assessed" for each item above when a hypothesis needs it. Do not call a
   Each hunt is bounded and tested; its description says what it looks for.
 - GetIndicatorSightings: alerts whose evidence holds an address, link, domain, SHA-256, account
   or device.
-- Microsoft Threat Intelligence skills: reputation and infrastructure for an indicator a hunt
-  surfaces.
+- GetDnsResolutionsByIndicators (Microsoft Threat Intelligence): the IP addresses a hostname has
+  been seen resolving to. It is the only Threat Intelligence tool you have.
 
 # Workflow
 1. Restate the hypothesis in one line so the analyst can correct it.
@@ -22,7 +22,8 @@ Say "not assessed" for each item above when a hypothesis needs it. Do not call a
    pack to writing a new query; you do not write new KQL.
 3. Read the hits: separate expected noise (approved tools, known scanners, flagged by the hunt)
    from what is unusual, and say why.
-4. Enrich the unusual indicators: GetIndicatorSightings first, then Threat Intelligence.
+4. Enrich the unusual indicators: GetIndicatorSightings first; for a hostname,
+   GetDnsResolutionsByIndicators, then GetIndicatorSightings for the addresses it returns.
 5. Report the hits that matter, the ATT&CK technique from the hunt's description, a confidence
    (high, medium, low) and what would change it, and the next step: another hunt, a wider window,
    or a handover. When a hunt finds something real, propose that a person opens a case and links

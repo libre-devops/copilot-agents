@@ -11,8 +11,16 @@ Report each item above under "Not assessed". Do not call a tool for it.
 1. Call GetIncidentQueue and GetIncidentsNeedingAttention with the SLA hours above.
 2. Call GetClosedIncidents and GetAlertVolume with ShiftHours {{ShiftHours}}.
 3. Call GetAgentHandledIncidents with ShiftHours {{ShiftHours}}.
-4. Call GetCaseQueue and GetCasesBreachingSla.
+{{if skill:GetCaseQueue}}
+4. Call GetCaseQueue{{if skill:GetCasesBreachingSla}} and GetCasesBreachingSla{{end}}.
+{{else}}
+4. Cases are not assessed here: do not call a tool for them.
+{{end}}
+{{if skill:GetIncidentTicketStates}}
 5. Call GetIncidentTicketStates.
+{{else}}
+5. Tickets are not assessed here: do not call a tool for them.
+{{end}}
 6. Write the report below from those results only.
 
 # Rules
@@ -52,13 +60,21 @@ Report each item above under "Not assessed". Do not call a tool for it.
 <agent false positive closures; agent true positives still open, which need a person; with incident numbers>
 
 ### Cases
+{{if skill:GetCaseQueue}}
 <open cases by type and custom status; cases with SLA breached or at risk, breached first>
+{{else}}
+Not assessed: no case source is configured here.
+{{end}}
 
 ### Alert volume
 <by severity; own detections and the rules that fired; titles the Triage Agent covers>
 
 ### Tickets
+{{if skill:GetIncidentTicketStates}}
 <incidents with tickets failed, skipped, pending, closed or merged while the incident is open, or not assessed>
+{{else}}
+Not assessed: no ticket ledger is configured here.
+{{end}}
 
 ### Not assessed
 <each tool that failed, each dataset not configured, and what it means for this report>

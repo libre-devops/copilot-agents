@@ -1,15 +1,27 @@
-// The incident gate: returns the incident holding the alert only when someone else already has
-// it: classified, closed, tagged by the Perception Triage Agent, or owned by an agent identity.
-// No row means triage goes ahead.
+// The incident gate. It returns a Decision for the alert, never an empty answer:
+// "handled elsewhere" when an incident holding it is classified, closed, tagged by the Perception
+// Triage Agent or owned by an agent identity; "go ahead" when an incident holds it and none of
+// those apply; "not assessed" when no incident in the incident source holds the alert id. Alert
+// ids only match when alerts and incidents come from the same source, so a Defender alert id
+// checked against Sentinel incidents is not assessed, never go ahead.
 let agents = {{list:perception_agent_owners}} | project Value = tolower(Value);
-{{dataset:incidents}}
-| where set_has_element(AlertIds, "{{AlertId}}")
-| extend Reasons = array_concat(
-    iff(isnotempty(Classification) and Classification != "Undetermined", pack_array(strcat("classified ", Classification)), dynamic([])),
-    iff(Status == "Closed", dynamic(["closed"]), dynamic([])),
-    iff(TriagedByAgent == true, dynamic(["agent tag"]), dynamic([])),
-    iff(tolower(Owner) in (agents), dynamic(["owned by an agent"]), dynamic([])))
-| where array_length(Reasons) > 0
-| project IncidentId, IncidentNumber, Title, Status, Classification, Owner, Tags, Reasons,
-    IncidentUrl
+let holding = {{dataset:incidents}}
+    | where set_has_element(AlertIds, "{{AlertId}}")
+    | extend Reasons = array_concat(
+        iff(isnotempty(Classification) and Classification != "Undetermined", pack_array(strcat("classified ", Classification)), dynamic([])),
+        iff(Status == "Closed", dynamic(["closed"]), dynamic([])),
+        iff(TriagedByAgent == true, dynamic(["agent tag"]), dynamic([])),
+        iff(tolower(Owner) in (agents), dynamic(["owned by an agent"]), dynamic([])))
+    | project IncidentId, IncidentNumber, Title, Status, Classification, Owner, Tags, Reasons,
+        IncidentUrl, AlertId = "{{AlertId}}";
+let handled = toscalar(holding | where array_length(Reasons) > 0 | count) > 0;
+print AlertId = "{{AlertId}}"
+| where isnotempty(AlertId)
+| join kind=leftouter holding on AlertId
+| extend Decision = case(isempty(IncidentId), "not assessed", handled, "handled elsewhere", "go ahead")
+| extend Reasons = iff(Decision == "not assessed",
+    dynamic(["no incident in the incident source holds this alert id"]), Reasons)
+| order by array_length(Reasons) desc, IncidentNumber desc
 | take 3
+| project AlertId, Decision, IncidentId, IncidentNumber, Title, Status, Classification, Owner, Tags,
+    Reasons, IncidentUrl

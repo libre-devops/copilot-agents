@@ -1,8 +1,8 @@
 # Threat Hunting
 
 An interactive Security Copilot agent that hunts with an analyst. It turns a hypothesis into hunts
-from a tested pack, reads the hits, enriches indicators through Microsoft Threat Intelligence, and
-proposes the next pivot. Every hunt is bounded (a lookback and a `take`) and has its own test cases,
+from a tested pack, reads the hits, looks up where hostnames resolve through Microsoft Threat
+Intelligence, and proposes the next pivot. Every hunt is bounded (a lookback and a `take`) and has its own test cases,
 so it does not write new KQL on the fly.
 
 It reads only. Blocks, containment and new detection rules are proposals for a person.
@@ -80,7 +80,8 @@ separately from Security Copilot SCUs, and no Microsoft page says the E5 SCU all
 ## Limits
 
 - Advanced hunting keeps 30 days; a longer window reads nothing more.
-- Threat Intelligence skill names other than `GetDnsResolutionsByIndicators` come from community
-  exports, so the agent is given the plugin, not named skills.
+- The one Threat Intelligence skill is `GetDnsResolutionsByIndicators` (skillset
+  `ThreatIntelligence.DTI`), the pair Microsoft's agent manifest reference uses. Reputation and
+  WHOIS skill names come only from community exports, so they are not wired in.
 - The optional Sentinel MCP tools (data lake history) are not wired in 1.0.0.
 - Nothing here was run in a tenant before release. The evals in `evals/` are for a test workspace.

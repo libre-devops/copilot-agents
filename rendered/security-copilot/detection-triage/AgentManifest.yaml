@@ -73,7 +73,7 @@ SkillGroups:
             | project AlertId, Title, Severity, RuleName, DetectionSource, AlertTime = tostring(TimeGenerated)
       - Name: CheckHandledElsewhere
         DisplayName: Check whether someone else has the alert
-        Description: Returns the incident holding the alert only when it is already classified, closed, tagged by the Perception Triage Agent, or owned by an agent identity, with the reasons. No row means triage goes ahead.
+        Description: Decides whether to triage the alert. Decision is handled elsewhere (an incident holding it is classified, closed, tagged by the Perception Triage Agent, or owned by an agent identity, with the reasons), go ahead, or not assessed when no incident holds the alert id, as when alerts and incidents come from different sources.
         Inputs:
           - Name: AlertId
             Description: The alert id from the fetch skill.
@@ -85,11 +85,14 @@ SkillGroups:
           ResourceGroupName: '{{ResourceGroupName}}'
           WorkspaceName: '{{WorkspaceName}}'
           Template: |-
-            // The incident gate: returns the incident holding the alert only when someone else already has
-            // it: classified, closed, tagged by the Perception Triage Agent, or owned by an agent identity.
-            // No row means triage goes ahead.
+            // The incident gate. It returns a Decision for the alert, never an empty answer:
+            // "handled elsewhere" when an incident holding it is classified, closed, tagged by the Perception
+            // Triage Agent or owned by an agent identity; "go ahead" when an incident holds it and none of
+            // those apply; "not assessed" when no incident in the incident source holds the alert id. Alert
+            // ids only match when alerts and incidents come from the same source, so a Defender alert id
+            // checked against Sentinel incidents is not assessed, never go ahead.
             let agents = (datatable(Value: string) []) | project Value = tolower(Value);
-            (
+            let holding = (
                 SecurityIncident
                 | summarize arg_max(TimeGenerated, *) by IncidentName
                 // A deleted incident keeps stale rows with no status, title or link.
@@ -114,16 +117,25 @@ SkillGroups:
                     CreatedTime, FirstModifiedTime, LastModifiedTime, ClosedTime, AlertIds, RuleIds,
                     IncidentUrl
             )
-            | where set_has_element(AlertIds, "{{AlertId}}")
-            | extend Reasons = array_concat(
-                iff(isnotempty(Classification) and Classification != "Undetermined", pack_array(strcat("classified ", Classification)), dynamic([])),
-                iff(Status == "Closed", dynamic(["closed"]), dynamic([])),
-                iff(TriagedByAgent == true, dynamic(["agent tag"]), dynamic([])),
-                iff(tolower(Owner) in (agents), dynamic(["owned by an agent"]), dynamic([])))
-            | where array_length(Reasons) > 0
-            | project IncidentId, IncidentNumber, Title, Status, Classification, Owner, Tags, Reasons,
-                IncidentUrl
+                | where set_has_element(AlertIds, "{{AlertId}}")
+                | extend Reasons = array_concat(
+                    iff(isnotempty(Classification) and Classification != "Undetermined", pack_array(strcat("classified ", Classification)), dynamic([])),
+                    iff(Status == "Closed", dynamic(["closed"]), dynamic([])),
+                    iff(TriagedByAgent == true, dynamic(["agent tag"]), dynamic([])),
+                    iff(tolower(Owner) in (agents), dynamic(["owned by an agent"]), dynamic([])))
+                | project IncidentId, IncidentNumber, Title, Status, Classification, Owner, Tags, Reasons,
+                    IncidentUrl, AlertId = "{{AlertId}}";
+            let handled = toscalar(holding | where array_length(Reasons) > 0 | count) > 0;
+            print AlertId = "{{AlertId}}"
+            | where isnotempty(AlertId)
+            | join kind=leftouter holding on AlertId
+            | extend Decision = case(isempty(IncidentId), "not assessed", handled, "handled elsewhere", "go ahead")
+            | extend Reasons = iff(Decision == "not assessed",
+                dynamic(["no incident in the incident source holds this alert id"]), Reasons)
+            | order by array_length(Reasons) desc, IncidentNumber desc
             | take 3
+            | project AlertId, Decision, IncidentId, IncidentNumber, Title, Status, Classification, Owner, Tags,
+                Reasons, IncidentUrl
       - Name: GetAlertEvidence
         DisplayName: Get an alert's evidence
         Description: Lists the entities in one alert's evidence (accounts, devices, addresses, links, files) and flags addresses the organisation lists as its own scanners.
@@ -705,17 +717,20 @@ SkillGroups:
             Report each item above under "Not assessed". Do not call a tool for it.
 
             # Steps
-            0. **Someone else has it?** Call CheckHandledElsewhere with AlertId {{AlertId}}. If it returns a
-               row, the incident or case is already classified, closed, or with a Perception agent. Stop:
-               write only the "Handled elsewhere" report below and call no other tool. Do not repeat or
-               second-guess another's verdict.
+            0. **Someone else has it?** Call CheckHandledElsewhere with AlertId {{AlertId}}. Go on only when
+               its Decision is "go ahead".
+               - "handled elsewhere": the incident or case is already classified, closed, or with a
+                 Perception agent. Stop: write only the "Handled elsewhere" report and call no other tool.
+                 Do not repeat or second-guess another's verdict.
+               - "not assessed", a tool error or no row: nobody can say whether someone else has it. Stop:
+                 write only the "Not checked" report and call no other tool.
             1. **Evidence.** Call GetAlertEvidence with AlertId {{AlertId}}. Note each account, device,
                address, link and file.
-            2. **Incident.** Call GetIncidentForAlert with AlertId {{AlertId}}. If it returns an incident,
-               call GetTicketState with its IncidentId. An agent's classification or tag on it is context:
-               quote it as the agent's, never as yours.
-            3. **Rule notes.** Call GetRuleNotes with RuleName "{{RuleName}}" (or the title when the rule
-               name is empty). Compare the evidence with each known false positive the notes list.
+            2. **Incident.** Call GetIncidentForAlert with AlertId {{AlertId}}. An agent's classification or
+               tag on it is context: quote it as the agent's, never as yours.
+               The ticket state is not assessed here: do not call a tool for it.
+            3. **Rule notes.** Rule notes are not assessed here: do not call a tool for them. Say so under
+               "Not assessed" and weigh known false positives only from the lists and the procedure.
             4. **Entities, as the alert needs.** For each account (at most three): GetAccountContext, then
                GetSigninSummary and GetDirectoryChangesForAccount. For each device (at most two):
                GetDeviceActivity. For a phishing or mail alert: GetMailForAccount for the recipient.
@@ -741,13 +756,22 @@ SkillGroups:
             - If the evidence is too thin for a verdict, say INCONCLUSIVE and list what is missing. If the
               alert itself has no evidence rows and no incident, say DATA UNAVAILABLE and name what was empty.
 
-            # Handled elsewhere (when step 0 returns a row)
+            # Handled elsewhere (when step 0 gives "handled elsewhere")
             ## Triage: alert {{AlertId}}
             **Verdict:** HANDLED ELSEWHERE
-            <incident number, link and each reason from CheckHandledElsewhere>
+            <incident number, link and each reason the incident check gave>
 
             ```json
             {"report": "detection-triage", "version": "1.1", "alert_id": "{{AlertId}}", "incident_ids": [], "verdict": "HANDLED ELSEWHERE", "handled_reasons": []}
+            ```
+
+            # Not checked (when step 0 gives neither "go ahead" nor "handled elsewhere")
+            ## Triage: alert {{AlertId}}
+            **Verdict:** NOT ASSESSED
+            <the reason the incident check gave, the error, or "not configured"; the alert was not triaged>
+
+            ```json
+            {"report": "detection-triage", "version": "1.1", "alert_id": "{{AlertId}}", "incident_ids": [], "verdict": "NOT ASSESSED", "not_assessed": []}
             ```
 
             # Report (markdown, exactly these sections)
@@ -772,7 +796,7 @@ SkillGroups:
             <numbered, most urgent first, each citing its SOP step>
 
             ### Ticket
-            <ticket state, number and link from GetTicketState, or "not assessed">
+            Not assessed: no ticket ledger is configured here.
 
             ### Not assessed
             <each check you could not make, and why>
