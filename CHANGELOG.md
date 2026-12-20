@@ -4,7 +4,7 @@ All notable changes to this repository. Versions follow [Semantic Versioning](ht
 A release tag `vX.Y.Z` must match a dated section here and the version in `pyproject.toml`; the
 release workflow checks both.
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-20
 
 The first release with both platforms: Microsoft 365 Copilot and Microsoft Security Copilot agents
 from one repository and one profile.

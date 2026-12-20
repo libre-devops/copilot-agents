@@ -16,8 +16,7 @@ concurrency:
 
 env:
   # The ldo CLI from PyPI (libre-devops-helpers) runs `ldo copilot validate` and the Kusto emulator
-  # cases. 0.17.0 is the first release with `ldo copilot`; it is not published yet, so the
-  # platform-checks job fails until it is. Confirm this pin when 0.17.0 ships.
+  # cases. 0.17.0 is the first release with `ldo copilot`.
   LDO_VERSION: "0.17.0"
 
 jobs:
