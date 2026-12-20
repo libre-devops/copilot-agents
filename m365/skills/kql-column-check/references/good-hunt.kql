@@ -1,0 +1,10 @@
+// Defender XDR: processes that encode a file with certutil, in the last day.
+DeviceProcessEvents
+| where Timestamp > ago(1d)
+| where FileName =~ "certutil.exe" and ProcessCommandLine has_any ("-encode", "/encode")
+| extend Encoded = extract(@"-encode\s+(\S+)", 1, ProcessCommandLine)
+| join kind=leftouter (
+    DeviceInfo
+    | summarize arg_max(Timestamp, OSPlatform) by DeviceId
+  ) on DeviceId
+| project Timestamp, DeviceId, DeviceName, AccountName, Encoded, OSPlatform, ReportId
