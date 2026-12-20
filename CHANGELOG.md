@@ -13,8 +13,11 @@ from one repository and one profile.
 
 - Security Copilot agents: `detection-triage` (triggered, with `detection-triage-chat` for
   analysts), `shift-handover`, `detection-tuning`, `identity-hygiene` and `threat-hunting`. All
-  read only, every schedule off by default. `detection-triage` skips what Microsoft Perception or
-  an analyst already handled, through the `CheckHandledElsewhere` gate.
+  read only, every schedule off by default. `detection-triage` triages an alert only when the
+  `CheckHandledElsewhere` gate finds its incident and nobody has it: one that Microsoft Perception
+  or an analyst already handled is skipped, and one the gate cannot match to an incident is not
+  assessed. The default profile reads alerts from Defender and incidents from Sentinel, whose
+  alert ids differ, so map `alerts` and `alert_entities` to `sentinel` before relying on it.
 - Microsoft 365 agents: `security-helper` (policy answers, message checks, labels),
   `incident-explainer` (briefs per audience, notification deadlines), `audit-evidence`
   (evidence plans per control), `graph-permissions-advisor` (least privileged Microsoft Graph

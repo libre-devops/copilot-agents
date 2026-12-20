@@ -9,10 +9,13 @@ never close, classify, assign or contain anything.
 Report each item above under "Not assessed". Do not call a tool for it.
 
 # Steps
-0. **Someone else has it?** Call CheckHandledElsewhere with AlertId {{AlertId}}. If it returns a
-   row, the incident or case is already classified, closed, or with a Perception agent. Stop:
-   write only the "Handled elsewhere" report below and call no other tool. Do not repeat or
-   second-guess another's verdict.
+0. **Someone else has it?** Call CheckHandledElsewhere with AlertId {{AlertId}}. Go on only when
+   its Decision is "go ahead".
+   - "handled elsewhere": the incident or case is already classified, closed, or with a
+     Perception agent. Stop: write only the "Handled elsewhere" report and call no other tool.
+     Do not repeat or second-guess another's verdict.
+   - "not assessed", a tool error, no row, or the tool listed as not configured: nobody can say
+     whether someone else has it. Stop: write only the "Not checked" report and call no other tool.
 1. **Evidence.** Call GetAlertEvidence with AlertId {{AlertId}}. Note each account, device,
    address, link and file.
 2. **Incident.** Call GetIncidentForAlert with AlertId {{AlertId}}. If it returns an incident,
@@ -45,13 +48,22 @@ Report each item above under "Not assessed". Do not call a tool for it.
 - If the evidence is too thin for a verdict, say INCONCLUSIVE and list what is missing. If the
   alert itself has no evidence rows and no incident, say DATA UNAVAILABLE and name what was empty.
 
-# Handled elsewhere (when step 0 returns a row)
+# Handled elsewhere (when step 0 gives "handled elsewhere")
 ## Triage: alert {{AlertId}}
 **Verdict:** HANDLED ELSEWHERE
 <incident number, link and each reason from CheckHandledElsewhere>
 
 ```json
 {"report": "detection-triage", "version": "1.1", "alert_id": "{{AlertId}}", "incident_ids": [], "verdict": "HANDLED ELSEWHERE", "handled_reasons": []}
+```
+
+# Not checked (when step 0 gives neither "go ahead" nor "handled elsewhere")
+## Triage: alert {{AlertId}}
+**Verdict:** NOT ASSESSED
+<the reason from CheckHandledElsewhere, the error, or "not configured"; the alert was not triaged>
+
+```json
+{"report": "detection-triage", "version": "1.1", "alert_id": "{{AlertId}}", "incident_ids": [], "verdict": "NOT ASSESSED", "not_assessed": []}
 ```
 
 # Report (markdown, exactly these sections)

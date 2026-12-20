@@ -42,9 +42,10 @@ SkillGroups:
       - Name: CheckHandledElsewhere
         DisplayName: Check whether someone else has the alert
         Description: >-
-          Returns the incident holding the alert only when it is already classified, closed,
-          tagged by the Perception Triage Agent, or owned by an agent identity, with the reasons.
-          No row means triage goes ahead.
+          Decides whether to triage the alert. Decision is handled elsewhere (an incident holding
+          it is classified, closed, tagged by the Perception Triage Agent, or owned by an agent
+          identity, with the reasons), go ahead, or not assessed when no incident holds the alert
+          id, as when alerts and incidents come from different sources.
         Inputs:
           - Name: AlertId
             Description: The alert id from the fetch skill.
