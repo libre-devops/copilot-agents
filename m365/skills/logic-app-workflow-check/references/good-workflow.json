@@ -1,0 +1,229 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "$connections": {
+        "type": "Object",
+        "defaultValue": {}
+      },
+      "on_call_webhook_uri": {
+        "type": "String",
+        "defaultValue": "https://example.invalid/hooks/on-call"
+      }
+    },
+    "triggers": {
+      "Microsoft_Sentinel_incident": {
+        "type": "ApiConnectionWebhook",
+        "description": "Fires when Microsoft Sentinel creates an incident; wired through an automation rule.",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+            }
+          },
+          "body": {
+            "callback_url": "@{listCallbackUrl()}"
+          },
+          "path": "/incident-creation"
+        }
+      }
+    },
+    "actions": {
+      "Initialize_variable_-_alert_names": {
+        "type": "InitializeVariable",
+        "description": "Holds the display name of every alert in the incident.",
+        "runAfter": {},
+        "inputs": {
+          "variables": [
+            {
+              "name": "alert_names",
+              "type": "array",
+              "value": []
+            }
+          ]
+        }
+      },
+      "Scope_-_try": {
+        "type": "Scope",
+        "description": "The work: collect the alerts, read the webhook key, post the summary, wait for the acknowledgement.",
+        "runAfter": {
+          "Initialize_variable_-_alert_names": [
+            "Succeeded"
+          ]
+        },
+        "actions": {
+          "For_each_-_alert_in_the_incident": {
+            "type": "Foreach",
+            "description": "Collects each alert name, one at a time so the array append is predictable.",
+            "foreach": "@triggerBody()?['object']?['properties']?['Alerts']",
+            "runtimeConfiguration": {
+              "concurrency": {
+                "repetitions": 1
+              }
+            },
+            "runAfter": {},
+            "actions": {
+              "Append_to_array_variable_-_alert_name": {
+                "type": "AppendToArrayVariable",
+                "description": "Adds this alert's display name.",
+                "runAfter": {},
+                "inputs": {
+                  "name": "alert_names",
+                  "value": "@items('For_each_-_alert_in_the_incident')?['properties']?['alertDisplayName']"
+                }
+              }
+            }
+          },
+          "Get_secret_-_on_call_webhook_key": {
+            "type": "ApiConnection",
+            "description": "Reads the webhook key from Key Vault; outputs secured so the key stays out of run history.",
+            "runAfter": {
+              "For_each_-_alert_in_the_incident": [
+                "Succeeded"
+              ]
+            },
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['keyvault']['connectionId']"
+                }
+              },
+              "method": "get",
+              "path": "/secrets/@{encodeURIComponent('on-call-webhook-key')}/value"
+            },
+            "runtimeConfiguration": {
+              "secureData": {
+                "properties": [
+                  "inputs",
+                  "outputs"
+                ]
+              }
+            }
+          },
+          "HTTP_-_POST_summary_to_the_on_call_webhook": {
+            "type": "Http",
+            "description": "Posts the incident title and alert names; no retry, so the on-call channel never gets a duplicate.",
+            "runAfter": {
+              "Get_secret_-_on_call_webhook_key": [
+                "Succeeded"
+              ]
+            },
+            "inputs": {
+              "method": "POST",
+              "uri": "@parameters('on_call_webhook_uri')",
+              "headers": {
+                "x-functions-key": "@body('Get_secret_-_on_call_webhook_key')?['value']"
+              },
+              "body": {
+                "title": "@triggerBody()?['object']?['properties']?['title']",
+                "alerts": "@variables('alert_names')"
+              },
+              "retryPolicy": {
+                "type": "none"
+              }
+            },
+            "runtimeConfiguration": {
+              "secureData": {
+                "properties": [
+                  "inputs"
+                ]
+              }
+            }
+          },
+          "Until_-_summary_acknowledged": {
+            "type": "Until",
+            "description": "Polls the webhook until someone acknowledges, at most 10 times or 10 minutes.",
+            "expression": "@equals(body('HTTP_-_GET_acknowledgement')?['acknowledged'], true)",
+            "limit": {
+              "count": 10,
+              "timeout": "PT10M"
+            },
+            "runAfter": {
+              "HTTP_-_POST_summary_to_the_on_call_webhook": [
+                "Succeeded"
+              ]
+            },
+            "actions": {
+              "HTTP_-_GET_acknowledgement": {
+                "type": "Http",
+                "description": "Asks the webhook whether the summary has been acknowledged.",
+                "runAfter": {},
+                "inputs": {
+                  "method": "GET",
+                  "uri": "@{parameters('on_call_webhook_uri')}/status"
+                }
+              },
+              "Delay_-_one_minute": {
+                "type": "Wait",
+                "description": "Waits a minute between polls.",
+                "runAfter": {
+                  "HTTP_-_GET_acknowledgement": [
+                    "Succeeded"
+                  ]
+                },
+                "inputs": {
+                  "interval": {
+                    "count": 1,
+                    "unit": "Minute"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Scope_-_catch": {
+        "type": "Scope",
+        "description": "Runs when the try scope fails or times out; records what failed and fails the run.",
+        "runAfter": {
+          "Scope_-_try": [
+            "Failed",
+            "TimedOut"
+          ]
+        },
+        "actions": {
+          "Compose_-_failed_actions": {
+            "type": "Compose",
+            "description": "Keeps the failed actions of the try scope for the run history.",
+            "runAfter": {},
+            "inputs": "@result('Scope_-_try')"
+          },
+          "Terminate_-_failed": {
+            "type": "Terminate",
+            "description": "Fails the run so an alert on failed runs fires.",
+            "runAfter": {
+              "Compose_-_failed_actions": [
+                "Succeeded"
+              ]
+            },
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "PlaybookFailed",
+                "message": "The try scope failed: see Compose_-_failed_actions."
+              }
+            }
+          }
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "parameters": {
+    "$connections": {
+      "value": {
+        "azuresentinel": {
+          "connectionId": "@{parameters('sentinel_connection_id')}",
+          "connectionName": "azuresentinel",
+          "id": "@{parameters('sentinel_api_id')}"
+        },
+        "keyvault": {
+          "connectionId": "@{parameters('keyvault_connection_id')}",
+          "connectionName": "keyvault",
+          "id": "@{parameters('keyvault_api_id')}"
+        }
+      }
+    }
+  }
+}

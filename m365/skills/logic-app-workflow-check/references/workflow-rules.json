@@ -1,0 +1,455 @@
+{
+ "name": "Workflow definition rules",
+ "read": "2026-12-20",
+ "extracted_by": "extract/build_workflow_rules.py",
+ "sources": {
+  "schema": {
+   "url": "https://raw.githubusercontent.com/libre-devops/terraform-azapi-logic-app-workflow/main/schema/workflowdefinition.annotated.schema.json",
+   "page": null,
+   "licence": "MIT",
+   "sha256": "575cd01445d686cdf9eb7b08d5629757144eb4c3755ebb292ae6a08054f54b13"
+  },
+  "limits": {
+   "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-limits-and-config.md",
+   "page": "https://learn.microsoft.com/en-us/azure/logic-apps/logic-apps-limits-and-config",
+   "licence": "CC BY 4.0",
+   "sha256": "a21faff5262b4716623cc0f0b1a9619348198fc4d40e502952e77bbb3dfc0e89"
+  },
+  "functions": {
+   "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/expression-functions-reference.md",
+   "page": "https://learn.microsoft.com/en-us/azure/logic-apps/expression-functions-reference",
+   "licence": "CC BY 4.0",
+   "sha256": "90cd86f7aec4586719af70a3184eaa621bca6694ae23aeefe45fe6d345a26a1a"
+  },
+  "actions": {
+   "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-workflow-actions-triggers.md",
+   "page": "https://learn.microsoft.com/en-us/azure/logic-apps/logic-apps-workflow-actions-triggers",
+   "licence": "CC BY 4.0",
+   "sha256": "dc87d73288e09ba90ba00abba7e5d1f32ba32412ee3ac56902c3e9e0cd78c505"
+  },
+  "schema_reference": {
+   "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/workflow-definition-language-schema.md",
+   "page": "https://learn.microsoft.com/en-us/azure/logic-apps/workflow-definition-language-schema",
+   "licence": "CC BY 4.0",
+   "sha256": "5da1d1c9bf36a3dd854378fa156e9cba69ea0700b9965d6583ad2ed34dd669df"
+  },
+  "security": {
+   "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/set-up-security-permissions.md",
+   "page": "https://learn.microsoft.com/en-us/azure/logic-apps/set-up-security-permissions",
+   "licence": "CC BY 4.0",
+   "sha256": "d47c7ff077c289d8526dcffd5f17c3e72c62fa7b801e8b8f8ba0a6f001d9409d"
+  },
+  "errors": {
+   "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/error-exception-handling.md",
+   "page": "https://learn.microsoft.com/en-us/azure/logic-apps/error-exception-handling",
+   "licence": "CC BY 4.0",
+   "sha256": "afe676004ad0012fc0ae4be762f9b8c40ac37f0d62d40d56ddf004144a12e08f"
+  },
+  "loops": {
+   "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-control-flow-loops.md",
+   "page": "https://learn.microsoft.com/en-us/azure/logic-apps/logic-apps-control-flow-loops",
+   "licence": "CC BY 4.0",
+   "sha256": "4b3f05f547b72f5755a1fb78bd4074a1bc5504b2dcd7e3a6c78525c9619ab603"
+  },
+  "variables": {
+   "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-create-variables-store-values.md",
+   "page": "https://learn.microsoft.com/en-us/azure/logic-apps/logic-apps-create-variables-store-values",
+   "licence": "CC BY 4.0",
+   "sha256": "999695c848ba605d4c80bcf9d1fa6b9614a01652fd846e4074a6ce4c47e819cf"
+  },
+  "house": {
+   "url": "https://raw.githubusercontent.com/libre-devops/libredevops-dot-org/main/content/docs/documents/azure-logic-app-standards.mdx",
+   "page": "https://libredevops.org/docs/documents/azure-logic-app-standards",
+   "licence": "MIT",
+   "sha256": "2119187056cc8343c843be9032da818ac7808bcb034db6716fd2cf27e1d17f2c"
+  }
+ },
+ "root_keys": [
+  "$schema",
+  "actions",
+  "contentVersion",
+  "description",
+  "metadata",
+  "outputs",
+  "parameters",
+  "triggers",
+  "staticResults"
+ ],
+ "operation_types": [
+  "ApiConnection",
+  "ApiConnectionWebhook",
+  "ApiManagement",
+  "AppendToArrayVariable",
+  "AppendToStringVariable",
+  "Batch",
+  "Compose",
+  "DecrementVariable",
+  "Expression",
+  "FlatFileDecoding",
+  "FlatFileEncoding",
+  "Foreach",
+  "Function",
+  "Http",
+  "HttpWebhook",
+  "If",
+  "IncrementVariable",
+  "InitializeVariable",
+  "IntegrationAccountArtifactLookup",
+  "Join",
+  "Liquid",
+  "ParseJson",
+  "Query",
+  "Recurrence",
+  "Request",
+  "Response",
+  "Scope",
+  "Select",
+  "SendToBatch",
+  "SetVariable",
+  "SlidingWindow",
+  "Switch",
+  "Table",
+  "Terminate",
+  "Until",
+  "Wait",
+  "Workflow",
+  "XmlValidation",
+  "Xslt"
+ ],
+ "run_after_statuses_schema": [
+  "Aborted",
+  "Cancelled",
+  "Failed",
+  "Faulted",
+  "Ignored",
+  "Paused",
+  "Running",
+  "Skipped",
+  "Succeeded",
+  "Suspended",
+  "TimedOut",
+  "Waiting"
+ ],
+ "run_after_statuses": [
+  "Succeeded",
+  "Failed",
+  "Skipped",
+  "TimedOut"
+ ],
+ "terminate_statuses": [
+  "Failed",
+  "Cancelled",
+  "Succeeded"
+ ],
+ "parameter_types": [
+  "int",
+  "float",
+  "string",
+  "bool",
+  "array",
+  "object",
+  "securestring",
+  "secureobject"
+ ],
+ "functions": [
+  "action",
+  "actions",
+  "add",
+  "addDays",
+  "addHours",
+  "addMinutes",
+  "addProperty",
+  "addSeconds",
+  "addToTime",
+  "and",
+  "array",
+  "base64",
+  "base64ToBinary",
+  "base64ToJson",
+  "base64ToString",
+  "binary",
+  "body",
+  "bool",
+  "chunk",
+  "coalesce",
+  "concat",
+  "contains",
+  "convertFromUtc",
+  "convertTimeZone",
+  "convertToUtc",
+  "createArray",
+  "dataUri",
+  "dataUriToBinary",
+  "dataUriToString",
+  "dateDifference",
+  "dayOfMonth",
+  "dayOfWeek",
+  "dayOfYear",
+  "decimal",
+  "decodeDataUri",
+  "decodeUriComponent",
+  "decodeXmlName",
+  "decodeXmlValue",
+  "div",
+  "empty",
+  "encodeBase64",
+  "encodeUriComponent",
+  "encodeXmlName",
+  "encodeXmlValue",
+  "endsWith",
+  "equals",
+  "first",
+  "float",
+  "formatDateTime",
+  "formatNumber",
+  "formatTimeSpan",
+  "formDataMultiValues",
+  "formDataValue",
+  "getFutureTime",
+  "getPastTime",
+  "greater",
+  "greaterOrEquals",
+  "guid",
+  "if",
+  "indexOf",
+  "int",
+  "intersection",
+  "isFloat",
+  "isInt",
+  "item",
+  "items",
+  "iterationIndexes",
+  "join",
+  "json",
+  "last",
+  "lastIndexOf",
+  "length",
+  "less",
+  "lessOrEquals",
+  "listCallbackUrl",
+  "max",
+  "mergeObjects",
+  "min",
+  "mod",
+  "mul",
+  "multipartBody",
+  "not",
+  "nthIndexOf",
+  "or",
+  "outputs",
+  "parameters",
+  "parseDateTime",
+  "pow",
+  "rand",
+  "range",
+  "removeProperty",
+  "replace",
+  "result",
+  "reverse",
+  "setProperty",
+  "skip",
+  "slice",
+  "sort",
+  "split",
+  "startOfDay",
+  "startOfHour",
+  "startOfMonth",
+  "startsWith",
+  "string",
+  "strongEquals",
+  "sub",
+  "substring",
+  "subtractFromTime",
+  "take",
+  "ticks",
+  "toLower",
+  "toUpper",
+  "trigger",
+  "triggerBody",
+  "triggerFormDataMultiValues",
+  "triggerFormDataValue",
+  "triggerMultipartBody",
+  "triggerOutputs",
+  "trim",
+  "trimByteOrderMark",
+  "union",
+  "uriComponent",
+  "uriComponentToBinary",
+  "uriComponentToString",
+  "uriHost",
+  "uriPath",
+  "uriPathAndQuery",
+  "uriPort",
+  "uriQuery",
+  "uriScheme",
+  "utcNow",
+  "variables",
+  "workflow",
+  "xml",
+  "xpath"
+ ],
+ "limits": {
+  "action_name_max": {
+   "value": 80,
+   "row": "Single trigger or action - Maximum name length | 80 characters"
+  },
+  "actions_max": {
+   "value": 500,
+   "row": "Actions per workflow | 500 actions | To extend this limit, you can use nested workflows as necessary."
+  },
+  "nesting_max": {
+   "value": 8,
+   "row": "Actions nesting depth | 8 actions | To extend this limit, you can use nested workflows as necessary."
+  },
+  "expression_max": {
+   "value": 8192,
+   "row": "Expression character limit | 8,192 characters"
+  },
+  "description_max": {
+   "value": 256,
+   "row": "`description` - Maximum length | 256 characters"
+  },
+  "outputs_max": {
+   "value": 10,
+   "row": "`outputs` - Maximum number of outputs | 10 outputs"
+  },
+  "parameters_max_consumption": {
+   "value": 50,
+   "row": "`parameters` - Maximum number of parameters per workflow | - Consumption: 50 parameters <br><br>- Standard: 500 parameters"
+  },
+  "parameters_max_standard": {
+   "value": 500,
+   "row": "`parameters` - Maximum number of parameters per workflow | - Consumption: 50 parameters <br><br>- Standard: 500 parameters"
+  },
+  "triggers_max_consumption": {
+   "value": 10,
+   "row": "Triggers per workflow | - Consumption (designer): 1 trigger <br>- Consumption (JSON): 10 triggers <br><br>- Standard: 1 trigger | - Consumption:  Multiple triggers are possible only when you work on the JSON workflow definition, whether in code view or an Azure Resource Manager (ARM) template, not the designer. <br><br>- Standard: Only one trigger is possible, whether in the designer, code view, or an Azure Resource Manager (ARM) template."
+  },
+  "triggers_max_standard": {
+   "value": 1,
+   "row": "Triggers per workflow | - Consumption (designer): 1 trigger <br>- Consumption (JSON): 10 triggers <br><br>- Standard: 1 trigger | - Consumption:  Multiple triggers are possible only when you work on the JSON workflow definition, whether in code view or an Azure Resource Manager (ARM) template, not the designer. <br><br>- Standard: Only one trigger is possible, whether in the designer, code view, or an Azure Resource Manager (ARM) template."
+  },
+  "foreach_concurrency_max": {
+   "value": 50,
+   "row": "Concurrent iterations | Concurrency off: 20 <br><br>Concurrency on: <br><br>- Default: 20 <br>- Min: 1 <br>- Max: 50 | Concurrency off: 20 <br>(Default) <br><br>Concurrency on: <br><br>- Default: 20 <br>- Min: 1 <br>- Max: 50 | The number of **For each** loop iterations that can run at the same time, or in parallel. <br><br>To change this value in multitenant Azure Logic Apps, see [Change **For each** concurrency limit](../logic-apps/logic-apps-workflow-actions-triggers.md#change-for-each-concurrency) or [Run **For each** loops sequentially](logic-apps-workflow-actions-triggers.md#sequential-for-each). <br><br>To change the default limit in the single-tenant service, review [Edit host and app settings for logic apps in single-tenant Azure Logic Apps](edit-app-settings-host-settings.md)."
+  },
+  "foreach_concurrency_min": {
+   "value": 1,
+   "row": "Concurrent iterations | Concurrency off: 20 <br><br>Concurrency on: <br><br>- Default: 20 <br>- Min: 1 <br>- Max: 50 | Concurrency off: 20 <br>(Default) <br><br>Concurrency on: <br><br>- Default: 20 <br>- Min: 1 <br>- Max: 50 | The number of **For each** loop iterations that can run at the same time, or in parallel. <br><br>To change this value in multitenant Azure Logic Apps, see [Change **For each** concurrency limit](../logic-apps/logic-apps-workflow-actions-triggers.md#change-for-each-concurrency) or [Run **For each** loops sequentially](logic-apps-workflow-actions-triggers.md#sequential-for-each). <br><br>To change the default limit in the single-tenant service, review [Edit host and app settings for logic apps in single-tenant Azure Logic Apps](edit-app-settings-host-settings.md)."
+  },
+  "until_iterations_max": {
+   "value": 5000,
+   "row": "Iterations | - Default: 60 <br>- Min: 1 <br>- Max: 5,000 | Stateful workflow: <br><br>- Default: 60 <br>- Min: 1 <br>- Max: 5,000 <br><br>Stateless workflow: <br><br>- Default: 60 <br>- Min: 1 <br>- Max: 100 | The number of cycles that an **Until** loop can have during a workflow run. <br><br>To change this value in multitenant Azure Logic Apps, in the **Until** loop shape, select **Change limits**, and specify the value for the **Count** property. <br><br>To change the default value in the single-tenant service, review [Edit host and app settings for logic apps in single-tenant Azure Logic Apps](edit-app-settings-host-settings.md)."
+  },
+  "until_iterations_max_stateless": {
+   "value": 100,
+   "row": "Iterations | - Default: 60 <br>- Min: 1 <br>- Max: 5,000 | Stateful workflow: <br><br>- Default: 60 <br>- Min: 1 <br>- Max: 5,000 <br><br>Stateless workflow: <br><br>- Default: 60 <br>- Min: 1 <br>- Max: 100 | The number of cycles that an **Until** loop can have during a workflow run. <br><br>To change this value in multitenant Azure Logic Apps, in the **Until** loop shape, select **Change limits**, and specify the value for the **Count** property. <br><br>To change the default value in the single-tenant service, review [Edit host and app settings for logic apps in single-tenant Azure Logic Apps](edit-app-settings-host-settings.md)."
+  },
+  "until_iterations_default": {
+   "value": 60,
+   "row": "Iterations | - Default: 60 <br>- Min: 1 <br>- Max: 5,000 | Stateful workflow: <br><br>- Default: 60 <br>- Min: 1 <br>- Max: 5,000 <br><br>Stateless workflow: <br><br>- Default: 60 <br>- Min: 1 <br>- Max: 100 | The number of cycles that an **Until** loop can have during a workflow run. <br><br>To change this value in multitenant Azure Logic Apps, in the **Until** loop shape, select **Change limits**, and specify the value for the **Count** property. <br><br>To change the default value in the single-tenant service, review [Edit host and app settings for logic apps in single-tenant Azure Logic Apps](edit-app-settings-host-settings.md)."
+  },
+  "until_timeout_default": {
+   "value": "PT1H",
+   "row": "Timeout | Default: PT1H (1 hour) | Stateful workflow: PT1H (1 hour) <br><br>Stateless workflow: PT5M (5 min) | The amount of time that the **Until** loop can run before exiting and is specified in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601). The timeout value is evaluated for each loop cycle. If any action in the loop takes longer than the timeout limit, the current cycle doesn't stop. However, the next cycle doesn't start because the limit condition isn't met. <br><br>To change this value in multitenant Azure Logic Apps, in the **Until** loop shape, select **Change limits**, and specify the value for the **Timeout** property. <br><br>To change the default value in the single-tenant service, review [Edit host and app settings for logic apps in single-tenant Azure Logic Apps](edit-app-settings-host-settings.md)."
+  },
+  "switch_cases_max": {
+   "value": 25,
+   "row": "Maximum number of cases per action | 25"
+  },
+  "variables_max": {
+   "value": 250,
+   "row": "Variables per workflow | 250 variables | 250 variables <br>(Default)"
+  }
+ },
+ "secure_unsupported": {
+  "inputs": [
+   "Append to array variable",
+   "Append to string variable",
+   "Decrement variable",
+   "For each",
+   "If",
+   "Increment variable",
+   "Initialize variable",
+   "Recurrence",
+   "Scope",
+   "Set variable",
+   "Switch",
+   "Terminate",
+   "Until"
+  ],
+  "outputs": [
+   "Append to array variable",
+   "Append to string variable",
+   "Compose",
+   "Decrement variable",
+   "For each",
+   "If",
+   "Increment variable",
+   "Initialize variable",
+   "Parse JSON",
+   "Recurrence",
+   "Response",
+   "Scope",
+   "Set variable",
+   "Switch",
+   "Terminate",
+   "Until",
+   "Wait"
+  ]
+ },
+ "quotes": {
+  "variables-in-parallel-loops": {
+   "source": "loops",
+   "quote": "**Increment variable**, **Decrement variable**, and **Append to variable** might return unpredictable results in parallel loops."
+  },
+  "sequential-for-variables": {
+   "source": "loops",
+   "quote": "if you have nested loops or have variables inside loops where you expect predictable results, you must run those loops one at a time sequentially."
+  },
+  "until-runs-first": {
+   "source": "loops",
+   "quote": "Your workflow first runs all the actions in the loop, and then checks the condition or state."
+  },
+  "variables-global-only": {
+   "source": "variables",
+   "quote": "You can declare variables only at the workflow global level, not in scopes, conditions, and loops."
+  },
+  "union-no-duplicates": {
+   "source": "functions",
+   "quote": "A collection with all the items from the specified collections - no duplicates"
+  },
+  "secure-parameter-types": {
+   "source": "schema_reference",
+   "quote": "For all passwords, keys, and secrets, use the `securestring` or `secureobject` types because the `GET` operation doesn't return these types."
+  },
+  "parameters-visible-in-history": {
+   "source": "security",
+   "quote": "If you use a parameter in a request header or body, this parameter might be visible when you view your workflow's run history and outgoing HTTP request."
+  },
+  "run-after-statuses": {
+   "source": "errors",
+   "quote": "the action runs when the predecessor's status is **Succeeded**, **Failed**, **Skipped**, **TimedOut**, or all these statuses."
+  },
+  "failure-marks-run": {
+   "source": "errors",
+   "quote": "If any branch ends in failure, the entire workflow run is marked **Failed**."
+  },
+  "terminate-statuses": {
+   "source": "actions",
+   "quote": "The status to return for the run: \"Failed\", \"Cancelled\", or \"Succeeded\""
+  },
+  "terminate-after-catch": {
+   "source": "house",
+   "quote": "**Always end a failure handler with a `Terminate` action** set to `Failed`. Without this, the workflow run reports `Succeeded` even though the main logic failed - this silently swallows errors."
+  },
+  "descriptions-always": {
+   "source": "house",
+   "quote": "**Descriptive names and `description` fields, always**"
+  },
+  "connections-parameter": {
+   "source": "house",
+   "quote": "Never hardcode connection ids in trigger bodies; reference `@parameters('$connections')['<connector>']['connectionId']`"
+  }
+ }
+}
