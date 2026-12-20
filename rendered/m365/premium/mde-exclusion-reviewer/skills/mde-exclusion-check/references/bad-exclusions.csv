@@ -1,0 +1,17 @@
+type,value,platform,owner,review_date,justification,workload
+process,powershell.exe,windows,,2027-06-30,Scripts run slowly,build
+folder,C:\Windows\Temp\,windows,Build team,2026-01-31,Installer drops files here,build
+extension,.ps1,windows,Build team,2027-06-30,,build
+extension,.png,windows,Design team,2027-06-30,Thumbnails are slow,web
+path,%TEMP%\build,windows,Build team,2027-06-30,Build output,build
+path,agent.exe,windows,Build team,2027-06-30,Agent is trusted,build
+folder,C:\Program Files,windows,Build team,2027-06-30,Everything installed is trusted,build
+path,*:\data,windows,Build team,2027-06-30,Data drives,build
+path,C:\*\*\*\*\*\*\*\logs,windows,Build team,2027-06-30,Deep logs,build
+contextual,"C:\data\cache:{PathType:file}",windows,Build team,2027-06-30,Cache,build
+contextual,"C:\data\cache\:{pathtype:file,ScanTrigger:OnAccess,ScanTrigger:OnDemand}",windows,Build team,2027-06-30,Cache,build
+process,/usr/bin/python3,linux,Data team,2027-06-30,Jobs run slowly,etl
+folder,/,linux,Data team,2027-06-30,Everything,etl
+contextual,/opt/etl/\:{PathType:folder},linux,Data team,2027-06-30,ETL folder,etl
+process,spoolsv.exe,windows,Print team,2027-06-30,Print jobs hang,print
+folder,%SystemDrive%\inetpub\wwwroot,windows,Web team,2027-06-30,Site files,web

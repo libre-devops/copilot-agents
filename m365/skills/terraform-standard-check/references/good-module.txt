@@ -1,0 +1,102 @@
+# file: terraform.tf
+terraform {
+  required_version = ">= 1.9.0, < 2.0.0"
+
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = ">= 4.0.0, < 5.0.0"
+    }
+  }
+}
+
+# file: variables.tf
+variable "name" {
+  description = "The storage account name, built by the caller from the naming convention."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9]{3,24}$", var.name))
+    error_message = "name must be 3 to 24 lower case letters and digits."
+  }
+}
+
+variable "resource_group_name" {
+  description = "The resource group that holds the storage account."
+  type        = string
+}
+
+variable "location" {
+  description = "The Azure region, for example uksouth."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9]+$", var.location))
+    error_message = "location must be a programmatic region name, such as uksouth."
+  }
+}
+
+variable "containers" {
+  description = "Blob containers to create, keyed by container name."
+  type = map(object({
+    access_type = optional(string, "private")
+  }))
+  default = {}
+}
+
+variable "enable_versioning" {
+  description = "When true, blob versioning is on."
+  type        = bool
+  default     = true
+}
+
+variable "tags" {
+  description = "Tags for every resource the module creates."
+  type        = map(string)
+  default     = {}
+}
+
+# file: main.tf
+resource "azurerm_storage_account" "this" {
+  name                            = var.name
+  resource_group_name             = var.resource_group_name
+  location                        = var.location
+  account_tier                    = "Standard"
+  account_replication_type        = "ZRS"
+  public_network_access_enabled   = false
+  shared_access_key_enabled       = false
+  allow_nested_items_to_be_public = false
+  tags                            = var.tags
+
+  blob_properties {
+    versioning_enabled = var.enable_versioning
+  }
+
+  lifecycle {
+    ignore_changes = [tags["created_on"]]
+  }
+}
+
+resource "azurerm_storage_container" "this" {
+  for_each = var.containers
+
+  name                  = each.key
+  storage_account_id    = azurerm_storage_account.this.id
+  container_access_type = each.value.access_type
+}
+
+# file: outputs.tf
+output "id" {
+  description = "The storage account resource id."
+  value       = azurerm_storage_account.this.id
+}
+
+output "container_ids" {
+  description = "Map of container name to resource id."
+  value       = { for k, v in azurerm_storage_container.this : k => v.id }
+}
+
+output "primary_blob_endpoint" {
+  description = "The primary blob endpoint."
+  value       = azurerm_storage_account.this.primary_blob_endpoint
+}

@@ -11,9 +11,16 @@ import pytest
 import yaml
 
 import common
-from helpers import REPO, agent_yaml, run
+from helpers import REPO, agent_yaml, plain_agent, run
 
 AGENT = "terraform-author"
+
+
+@pytest.fixture(autouse=True)
+def _plain(request: pytest.FixtureRequest) -> None:
+    """Each test adds the capabilities it is about to a plain copy of the agent."""
+    if "repo" in request.fixturenames:
+        plain_agent(request.getfixturevalue("repo"), AGENT)
 
 
 def make_profile(

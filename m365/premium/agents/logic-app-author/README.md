@@ -12,8 +12,8 @@ at run time. The instructions encode the failures that have actually cost time o
   `Terminate` or the failure is invisible.
 - `Until` is do-until: the body always runs at least once, so a fallback inside it fires on exactly
   the quiet case the loop was meant to skip.
-- `SetVariable` and `AppendToArrayVariable` are not safe under a parallel `Foreach`, which defaults
-  to 20 repetitions.
+- Variables changed under a parallel `Foreach` give unpredictable results: set its concurrency
+  to 1.
 - `union()` on arrays de-duplicates, so paging with it silently drops legitimate repeats.
 - An `ApiConnection` POST with no `body` creates an empty record that saves cleanly.
 - `Compose` output lives only in run history, which expires and is not queryable.
@@ -25,9 +25,30 @@ view, ARM resource GET) and returns the same shape.
 
 ## Licence tier
 
-**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. Its capabilities
-today need no licence on their own; the edition sets the tier, so Premium grounding can be added
-without changing who the agent is for. See [docs/editions.md](../../../../docs/editions.md).
+**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. Its capabilities are
+also metered for unlicensed users with pay-as-you-go billing, though Microsoft's pages disagree for
+SharePoint; this edition is built for licensed users.
+
+## Work data
+
+| Capability | Profile scope | Used for |
+|---|---|---|
+| `OneDriveAndSharePoint` | `sharepoint.engineering_standards` | The organisation's own Logic App standards |
+| `GraphConnectors` | `connectors.code_repositories` | Existing workflows and playbooks, found and checked |
+
+In store mode the scopes are left out, so each capability reads everything the user can reach. In
+org mode the profile's `m365.scopes` fill them. The organisation's own standards outrank the house
+ones, and the answer cites them. See [docs/editions.md](../../../../docs/editions.md).
+
+## Skills
+
+| Skill | Job |
+|---|---|
+| `logic-app-workflow-check` | Wrapper, `runAfter` graph, loops and limits, variables, expression functions, parameters, plain-text secrets, connections |
+
+The data comes from the Logic Apps documentation (CC BY 4.0), the annotated workflow schema in the
+Libre DevOps Logic App module (MIT) and the house standard (MIT). The skill's `extract/` folder
+rebuilds it.
 
 ## Knowledge
 
@@ -58,8 +79,8 @@ See [docs/knowledge.md](../../../../docs/knowledge.md) and
 
 ## What it will not do
 
-It does not deploy or validate anything. Validation of a workflow definition is a deploy-time ARM
-operation, so the agent emits the definition and tells you to run `az deployment group validate` or
+It does not deploy or validate anything. Its skill checks the text of a definition; validation
+is a deploy-time ARM operation, so the agent tells you to run `az deployment group validate` or
 `terraform plan`.
 
 ## Install

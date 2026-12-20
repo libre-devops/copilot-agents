@@ -1,0 +1,9 @@
+# TYPE NAME, one per line. Each name breaks a rule the check catches.
+azurerm_storage_account sa-hw-uks-prd-001
+azurerm_storage_account SAHWUKSPRD001
+azurerm_storage_account sahwuksprodmicrosoft01
+azurerm_key_vault kv-hw-uks-prd-001-keys-for-app
+azurerm_key_vault kv--hw-uks-prd
+azurerm_resource_group rg-hw-uks-live-001
+azurerm_container_registry cr-hw-uks-prd-001
+azurerm_storge_account sahwuksprd001

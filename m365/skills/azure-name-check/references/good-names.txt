@@ -1,0 +1,10 @@
+# TYPE NAME, one per line. Every name here follows Microsoft's rules and the convention.
+azurerm_resource_group rg-hw-uks-prd-001
+azurerm_storage_account sahwuksprd001
+azurerm_key_vault kv-hw-uks-prd-001
+azurerm_virtual_network vnet-hw-uks-prd-001
+azurerm_subnet snet-app-vnet-hw-uks-prd-001
+azurerm_log_analytics_workspace log-hw-uks-prd-001
+azurerm_container_registry crhwuksprd001
+Microsoft.Logic/workflows logic-hw-uks-dev-002
+azurerm_user_assigned_identity id-hw-euw-tst-001

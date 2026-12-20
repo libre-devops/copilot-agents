@@ -1,0 +1,1745 @@
+{
+ "name": "PowerShell script rules",
+ "read": "2026-12-20",
+ "extracted_by": "extract/build_powershell_rules.py",
+ "sources": {
+  "verbs": {
+   "url": "https://raw.githubusercontent.com/MicrosoftDocs/PowerShell-Docs/main/reference/docs-conceptual/developer/cmdlet/approved-verbs-for-windows-powershell-commands.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/scripting/developer/cmdlet/approved-verbs-for-windows-powershell-commands",
+   "licence": "CC BY 4.0",
+   "sha256": "2428138112d10d9884061668ef466a68b8027b7ee811696a0f77ca45858efca5"
+  },
+  "aliases": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PowerShell/master/src/System.Management.Automation/engine/InitialSessionState.cs",
+   "page": null,
+   "licence": "MIT",
+   "sha256": "dcc1ec36a36578abf7e0dd735c265a1b3262948b7000ee31cc677422592790ef"
+  },
+  "pssa_helper": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/Engine/Helper.cs",
+   "page": null,
+   "licence": "MIT",
+   "sha256": "ef9ffb3defaa107c2a1a0aa6efdc4a54ec639f08b9f32f4dbbc31aedc634a219"
+  },
+  "pssa_password": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/Rules/AvoidUsingPlainTextForPassword.cs",
+   "page": null,
+   "licence": "MIT",
+   "sha256": "0b6d19073800523745439a4b3da985c1a329e584616f10daba73deaccfea25e6"
+  },
+  "house": {
+   "url": "https://raw.githubusercontent.com/libre-devops/libredevops-dot-org/main/content/docs/documents/powershell-standards.mdx",
+   "page": "https://libredevops.org/docs/documents/powershell-standards",
+   "licence": "MIT",
+   "sha256": "8a7a2e53921e72b31e05bbc354bdd22101110a07c076685443341fb91a8a7d1f"
+  },
+  "rule:UseApprovedVerbs": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/docs/Rules/UseApprovedVerbs.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/useapprovedverbs",
+   "licence": "MIT",
+   "sha256": "e6bfec7a1bcd9f78f1479021113da899fe85169f0ef10a110293fb5089a19fbd"
+  },
+  "rule:UseSingularNouns": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/docs/Rules/UseSingularNouns.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/usesingularnouns",
+   "licence": "MIT",
+   "sha256": "38c623c4964125d28c19493a30eefcbd38ea7f26883772e34c5316f56f233647"
+  },
+  "rule:UseShouldProcessForStateChangingFunctions": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/docs/Rules/UseShouldProcessForStateChangingFunctions.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/useshouldprocessforstatechangingfunctions",
+   "licence": "MIT",
+   "sha256": "a2ffa931ae73a211a42a4fb89e0fcc6c32336eaa45cb3b0b410f5671e7a3d434"
+  },
+  "rule:AvoidUsingCmdletAliases": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/docs/Rules/AvoidUsingCmdletAliases.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/avoidusingcmdletaliases",
+   "licence": "MIT",
+   "sha256": "66fd1d83bbed46c0e9137b64e724ae97a30c1d869e4060a5478a65cc3373e96f"
+  },
+  "rule:AvoidUsingPlainTextForPassword": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/docs/Rules/AvoidUsingPlainTextForPassword.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/avoidusingplaintextforpassword",
+   "licence": "MIT",
+   "sha256": "413bc437c9cfd2d1890cef45a35a6fa7a10bb47a88f70a92fc0e7e80cbdab358"
+  },
+  "rule:AvoidUsingConvertToSecureStringWithPlainText": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/docs/Rules/AvoidUsingConvertToSecureStringWithPlainText.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/avoidusingconverttosecurestringwithplaintext",
+   "licence": "MIT",
+   "sha256": "1f75cc81f5d1d31e187b20e83b1e03fce2e0ac78ef0bf1e38ee2ef64505c0f4a"
+  },
+  "rule:AvoidUsingWriteHost": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/docs/Rules/AvoidUsingWriteHost.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/avoidusingwritehost",
+   "licence": "MIT",
+   "sha256": "ac33a39ef8df0f9c290e302bab676fa8906f34bf8d15da35855fdd4ca09a1b12"
+  },
+  "rule:AvoidUsingInvokeExpression": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/docs/Rules/AvoidUsingInvokeExpression.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/avoidusinginvokeexpression",
+   "licence": "MIT",
+   "sha256": "71693e5344d67afc5ce21f9cc83aba9152569ae3ef7bf530fbdcb87279c97a7c"
+  },
+  "rule:AvoidUsingEmptyCatchBlock": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/docs/Rules/AvoidUsingEmptyCatchBlock.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/avoidusingemptycatchblock",
+   "licence": "MIT",
+   "sha256": "5bc4e5d72f4bfb2e615c47319799cad32e5efe77185220cfbc2fb2ca717f6a7f"
+  },
+  "rule:AvoidGlobalVars": {
+   "url": "https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/docs/Rules/AvoidGlobalVars.md",
+   "page": "https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/avoidglobalvars",
+   "licence": "MIT",
+   "sha256": "85f2c16a783ce063558e3c0bbba8a4d5d88783f4b0c639decccd1038f2f000e6"
+  }
+ },
+ "verbs": {
+  "Add": {
+   "group": "Common",
+   "alias_prefix": "a",
+   "synonyms_to_avoid": [
+    "Append",
+    "Attach",
+    "Concatenate",
+    "Insert"
+   ]
+  },
+  "Clear": {
+   "group": "Common",
+   "alias_prefix": "cl",
+   "synonyms_to_avoid": [
+    "Flush",
+    "Erase",
+    "Release",
+    "Unmark",
+    "Unset",
+    "Nullify"
+   ]
+  },
+  "Close": {
+   "group": "Common",
+   "alias_prefix": "cs",
+   "synonyms_to_avoid": []
+  },
+  "Copy": {
+   "group": "Common",
+   "alias_prefix": "cp",
+   "synonyms_to_avoid": [
+    "Duplicate",
+    "Clone",
+    "Replicate",
+    "Sync"
+   ]
+  },
+  "Enter": {
+   "group": "Common",
+   "alias_prefix": "et",
+   "synonyms_to_avoid": [
+    "Push",
+    "Into"
+   ]
+  },
+  "Exit": {
+   "group": "Common",
+   "alias_prefix": "ex",
+   "synonyms_to_avoid": [
+    "Pop",
+    "Out"
+   ]
+  },
+  "Find": {
+   "group": "Common",
+   "alias_prefix": "fd",
+   "synonyms_to_avoid": [
+    "Search"
+   ]
+  },
+  "Format": {
+   "group": "Common",
+   "alias_prefix": "f",
+   "synonyms_to_avoid": []
+  },
+  "Get": {
+   "group": "Common",
+   "alias_prefix": "g",
+   "synonyms_to_avoid": [
+    "Read",
+    "Open",
+    "Cat",
+    "Type",
+    "Dir",
+    "Obtain",
+    "Dump",
+    "Acquire",
+    "Examine",
+    "Find",
+    "Search"
+   ]
+  },
+  "Hide": {
+   "group": "Common",
+   "alias_prefix": "h",
+   "synonyms_to_avoid": [
+    "Block"
+   ]
+  },
+  "Join": {
+   "group": "Common",
+   "alias_prefix": "j",
+   "synonyms_to_avoid": [
+    "Combine",
+    "Unite",
+    "Connect",
+    "Associate"
+   ]
+  },
+  "Lock": {
+   "group": "Common",
+   "alias_prefix": "lk",
+   "synonyms_to_avoid": [
+    "Restrict",
+    "Secure"
+   ]
+  },
+  "Move": {
+   "group": "Common",
+   "alias_prefix": "m",
+   "synonyms_to_avoid": [
+    "Transfer",
+    "Name",
+    "Migrate"
+   ]
+  },
+  "New": {
+   "group": "Common",
+   "alias_prefix": "n",
+   "synonyms_to_avoid": [
+    "Create",
+    "Generate",
+    "Build",
+    "Make",
+    "Allocate"
+   ]
+  },
+  "Open": {
+   "group": "Common",
+   "alias_prefix": "op",
+   "synonyms_to_avoid": []
+  },
+  "Optimize": {
+   "group": "Common",
+   "alias_prefix": "om",
+   "synonyms_to_avoid": []
+  },
+  "Pop": {
+   "group": "Common",
+   "alias_prefix": "pop",
+   "synonyms_to_avoid": []
+  },
+  "Push": {
+   "group": "Common",
+   "alias_prefix": "pu",
+   "synonyms_to_avoid": []
+  },
+  "Redo": {
+   "group": "Common",
+   "alias_prefix": "re",
+   "synonyms_to_avoid": []
+  },
+  "Remove": {
+   "group": "Common",
+   "alias_prefix": "r",
+   "synonyms_to_avoid": [
+    "Clear",
+    "Cut",
+    "Dispose",
+    "Discard",
+    "Erase"
+   ]
+  },
+  "Rename": {
+   "group": "Common",
+   "alias_prefix": "rn",
+   "synonyms_to_avoid": [
+    "Change"
+   ]
+  },
+  "Reset": {
+   "group": "Common",
+   "alias_prefix": "rs",
+   "synonyms_to_avoid": []
+  },
+  "Resize": {
+   "group": "Common",
+   "alias_prefix": "rz",
+   "synonyms_to_avoid": []
+  },
+  "Search": {
+   "group": "Common",
+   "alias_prefix": "sr",
+   "synonyms_to_avoid": [
+    "Find",
+    "Locate"
+   ]
+  },
+  "Select": {
+   "group": "Common",
+   "alias_prefix": "sc",
+   "synonyms_to_avoid": [
+    "Find",
+    "Locate"
+   ]
+  },
+  "Set": {
+   "group": "Common",
+   "alias_prefix": "s",
+   "synonyms_to_avoid": [
+    "Write",
+    "Reset",
+    "Assign",
+    "Configure",
+    "Update"
+   ]
+  },
+  "Show": {
+   "group": "Common",
+   "alias_prefix": "sh",
+   "synonyms_to_avoid": [
+    "Display",
+    "Produce"
+   ]
+  },
+  "Skip": {
+   "group": "Common",
+   "alias_prefix": "sk",
+   "synonyms_to_avoid": [
+    "Bypass",
+    "Jump"
+   ]
+  },
+  "Split": {
+   "group": "Common",
+   "alias_prefix": "sl",
+   "synonyms_to_avoid": [
+    "Separate"
+   ]
+  },
+  "Step": {
+   "group": "Common",
+   "alias_prefix": "st",
+   "synonyms_to_avoid": []
+  },
+  "Switch": {
+   "group": "Common",
+   "alias_prefix": "sw",
+   "synonyms_to_avoid": []
+  },
+  "Undo": {
+   "group": "Common",
+   "alias_prefix": "un",
+   "synonyms_to_avoid": []
+  },
+  "Unlock": {
+   "group": "Common",
+   "alias_prefix": "uk",
+   "synonyms_to_avoid": [
+    "Release",
+    "Unrestrict",
+    "Unsecure"
+   ]
+  },
+  "Watch": {
+   "group": "Common",
+   "alias_prefix": "wc",
+   "synonyms_to_avoid": []
+  },
+  "Connect": {
+   "group": "Communications",
+   "alias_prefix": "cc",
+   "synonyms_to_avoid": [
+    "Join",
+    "Telnet",
+    "Login"
+   ]
+  },
+  "Disconnect": {
+   "group": "Communications",
+   "alias_prefix": "dc",
+   "synonyms_to_avoid": [
+    "Break",
+    "Logoff"
+   ]
+  },
+  "Read": {
+   "group": "Communications",
+   "alias_prefix": "rd",
+   "synonyms_to_avoid": [
+    "Acquire",
+    "Prompt",
+    "Get"
+   ]
+  },
+  "Receive": {
+   "group": "Communications",
+   "alias_prefix": "rc",
+   "synonyms_to_avoid": [
+    "Read",
+    "Accept",
+    "Peek"
+   ]
+  },
+  "Send": {
+   "group": "Communications",
+   "alias_prefix": "sd",
+   "synonyms_to_avoid": [
+    "Put",
+    "Broadcast",
+    "Mail",
+    "Fax"
+   ]
+  },
+  "Write": {
+   "group": "Communications",
+   "alias_prefix": "wr",
+   "synonyms_to_avoid": [
+    "Put",
+    "Print"
+   ]
+  },
+  "Backup": {
+   "group": "Data",
+   "alias_prefix": "ba",
+   "synonyms_to_avoid": [
+    "Save",
+    "Burn",
+    "Replicate",
+    "Sync"
+   ]
+  },
+  "Checkpoint": {
+   "group": "Data",
+   "alias_prefix": "ch",
+   "synonyms_to_avoid": [
+    "Diff"
+   ]
+  },
+  "Compare": {
+   "group": "Data",
+   "alias_prefix": "cr",
+   "synonyms_to_avoid": [
+    "Diff"
+   ]
+  },
+  "Compress": {
+   "group": "Data",
+   "alias_prefix": "cm",
+   "synonyms_to_avoid": [
+    "Compact"
+   ]
+  },
+  "Convert": {
+   "group": "Data",
+   "alias_prefix": "cv",
+   "synonyms_to_avoid": [
+    "Change",
+    "Resize",
+    "Resample"
+   ]
+  },
+  "ConvertFrom": {
+   "group": "Data",
+   "alias_prefix": "cf",
+   "synonyms_to_avoid": [
+    "Export",
+    "Output",
+    "Out"
+   ]
+  },
+  "ConvertTo": {
+   "group": "Data",
+   "alias_prefix": "ct",
+   "synonyms_to_avoid": [
+    "Import",
+    "Input",
+    "In"
+   ]
+  },
+  "Dismount": {
+   "group": "Data",
+   "alias_prefix": "dm",
+   "synonyms_to_avoid": [
+    "Unmount",
+    "Unlink"
+   ]
+  },
+  "Edit": {
+   "group": "Data",
+   "alias_prefix": "ed",
+   "synonyms_to_avoid": [
+    "Change",
+    "Update",
+    "Modify"
+   ]
+  },
+  "Expand": {
+   "group": "Data",
+   "alias_prefix": "en",
+   "synonyms_to_avoid": [
+    "Explode",
+    "Uncompress"
+   ]
+  },
+  "Export": {
+   "group": "Data",
+   "alias_prefix": "ep",
+   "synonyms_to_avoid": [
+    "Extract",
+    "Backup"
+   ]
+  },
+  "Group": {
+   "group": "Data",
+   "alias_prefix": "gp",
+   "synonyms_to_avoid": []
+  },
+  "Import": {
+   "group": "Data",
+   "alias_prefix": "ip",
+   "synonyms_to_avoid": [
+    "BulkLoad",
+    "Load"
+   ]
+  },
+  "Initialize": {
+   "group": "Data",
+   "alias_prefix": "in",
+   "synonyms_to_avoid": [
+    "Erase",
+    "Init",
+    "Renew",
+    "Rebuild",
+    "Reinitialize",
+    "Setup"
+   ]
+  },
+  "Limit": {
+   "group": "Data",
+   "alias_prefix": "l",
+   "synonyms_to_avoid": [
+    "Quota"
+   ]
+  },
+  "Merge": {
+   "group": "Data",
+   "alias_prefix": "mg",
+   "synonyms_to_avoid": [
+    "Combine",
+    "Join"
+   ]
+  },
+  "Mount": {
+   "group": "Data",
+   "alias_prefix": "mt",
+   "synonyms_to_avoid": [
+    "Connect"
+   ]
+  },
+  "Out": {
+   "group": "Data",
+   "alias_prefix": "o",
+   "synonyms_to_avoid": []
+  },
+  "Publish": {
+   "group": "Data",
+   "alias_prefix": "pb",
+   "synonyms_to_avoid": [
+    "Deploy",
+    "Release",
+    "Install"
+   ]
+  },
+  "Restore": {
+   "group": "Data",
+   "alias_prefix": "rr",
+   "synonyms_to_avoid": [
+    "Repair",
+    "Return",
+    "Undo",
+    "Fix"
+   ]
+  },
+  "Save": {
+   "group": "Data",
+   "alias_prefix": "sv",
+   "synonyms_to_avoid": []
+  },
+  "Sync": {
+   "group": "Data",
+   "alias_prefix": "sy",
+   "synonyms_to_avoid": [
+    "Replicate",
+    "Coerce",
+    "Match"
+   ]
+  },
+  "Unpublish": {
+   "group": "Data",
+   "alias_prefix": "ub",
+   "synonyms_to_avoid": [
+    "Uninstall",
+    "Revert",
+    "Hide"
+   ]
+  },
+  "Update": {
+   "group": "Data",
+   "alias_prefix": "ud",
+   "synonyms_to_avoid": [
+    "Refresh",
+    "Renew",
+    "Recalculate",
+    "Re-index"
+   ]
+  },
+  "Debug": {
+   "group": "Diagnostic",
+   "alias_prefix": "db",
+   "synonyms_to_avoid": [
+    "Diagnose"
+   ]
+  },
+  "Measure": {
+   "group": "Diagnostic",
+   "alias_prefix": "ms",
+   "synonyms_to_avoid": [
+    "Calculate",
+    "Determine",
+    "Analyze"
+   ]
+  },
+  "Ping": {
+   "group": "Diagnostic",
+   "alias_prefix": "pi",
+   "synonyms_to_avoid": []
+  },
+  "Repair": {
+   "group": "Diagnostic",
+   "alias_prefix": "rp",
+   "synonyms_to_avoid": [
+    "Fix",
+    "Restore"
+   ]
+  },
+  "Resolve": {
+   "group": "Diagnostic",
+   "alias_prefix": "rv",
+   "synonyms_to_avoid": [
+    "Expand",
+    "Determine"
+   ]
+  },
+  "Test": {
+   "group": "Diagnostic",
+   "alias_prefix": "t",
+   "synonyms_to_avoid": [
+    "Diagnose",
+    "Analyze",
+    "Salvage",
+    "Verify"
+   ]
+  },
+  "Trace": {
+   "group": "Diagnostic",
+   "alias_prefix": "tr",
+   "synonyms_to_avoid": [
+    "Track",
+    "Follow",
+    "Inspect",
+    "Dig"
+   ]
+  },
+  "Approve": {
+   "group": "Lifecycle",
+   "alias_prefix": "ap",
+   "synonyms_to_avoid": []
+  },
+  "Assert": {
+   "group": "Lifecycle",
+   "alias_prefix": "as",
+   "synonyms_to_avoid": [
+    "Certify"
+   ]
+  },
+  "Build": {
+   "group": "Lifecycle",
+   "alias_prefix": "bd",
+   "synonyms_to_avoid": []
+  },
+  "Complete": {
+   "group": "Lifecycle",
+   "alias_prefix": "cp",
+   "synonyms_to_avoid": []
+  },
+  "Confirm": {
+   "group": "Lifecycle",
+   "alias_prefix": "cn",
+   "synonyms_to_avoid": [
+    "Acknowledge",
+    "Agree",
+    "Certify",
+    "Validate",
+    "Verify"
+   ]
+  },
+  "Deny": {
+   "group": "Lifecycle",
+   "alias_prefix": "dn",
+   "synonyms_to_avoid": [
+    "Block",
+    "Object",
+    "Refuse",
+    "Reject"
+   ]
+  },
+  "Deploy": {
+   "group": "Lifecycle",
+   "alias_prefix": "dp",
+   "synonyms_to_avoid": []
+  },
+  "Disable": {
+   "group": "Lifecycle",
+   "alias_prefix": "d",
+   "synonyms_to_avoid": [
+    "Halt",
+    "Hide"
+   ]
+  },
+  "Enable": {
+   "group": "Lifecycle",
+   "alias_prefix": "e",
+   "synonyms_to_avoid": [
+    "Start",
+    "Begin"
+   ]
+  },
+  "Install": {
+   "group": "Lifecycle",
+   "alias_prefix": "is",
+   "synonyms_to_avoid": [
+    "Setup"
+   ]
+  },
+  "Invoke": {
+   "group": "Lifecycle",
+   "alias_prefix": "i",
+   "synonyms_to_avoid": [
+    "Run",
+    "Start"
+   ]
+  },
+  "Register": {
+   "group": "Lifecycle",
+   "alias_prefix": "rg",
+   "synonyms_to_avoid": []
+  },
+  "Request": {
+   "group": "Lifecycle",
+   "alias_prefix": "rq",
+   "synonyms_to_avoid": []
+  },
+  "Restart": {
+   "group": "Lifecycle",
+   "alias_prefix": "rt",
+   "synonyms_to_avoid": [
+    "Recycle"
+   ]
+  },
+  "Resume": {
+   "group": "Lifecycle",
+   "alias_prefix": "ru",
+   "synonyms_to_avoid": []
+  },
+  "Start": {
+   "group": "Lifecycle",
+   "alias_prefix": "sa",
+   "synonyms_to_avoid": [
+    "Launch",
+    "Initiate",
+    "Boot"
+   ]
+  },
+  "Stop": {
+   "group": "Lifecycle",
+   "alias_prefix": "sp",
+   "synonyms_to_avoid": [
+    "End",
+    "Kill",
+    "Terminate",
+    "Cancel"
+   ]
+  },
+  "Submit": {
+   "group": "Lifecycle",
+   "alias_prefix": "sb",
+   "synonyms_to_avoid": [
+    "Post"
+   ]
+  },
+  "Suspend": {
+   "group": "Lifecycle",
+   "alias_prefix": "ss",
+   "synonyms_to_avoid": [
+    "Pause"
+   ]
+  },
+  "Uninstall": {
+   "group": "Lifecycle",
+   "alias_prefix": "us",
+   "synonyms_to_avoid": []
+  },
+  "Unregister": {
+   "group": "Lifecycle",
+   "alias_prefix": "ur",
+   "synonyms_to_avoid": [
+    "Remove"
+   ]
+  },
+  "Wait": {
+   "group": "Lifecycle",
+   "alias_prefix": "w",
+   "synonyms_to_avoid": [
+    "Sleep",
+    "Pause"
+   ]
+  },
+  "Block": {
+   "group": "Security",
+   "alias_prefix": "bl",
+   "synonyms_to_avoid": [
+    "Prevent",
+    "Limit",
+    "Deny"
+   ]
+  },
+  "Grant": {
+   "group": "Security",
+   "alias_prefix": "gr",
+   "synonyms_to_avoid": [
+    "Allow",
+    "Enable"
+   ]
+  },
+  "Protect": {
+   "group": "Security",
+   "alias_prefix": "pt",
+   "synonyms_to_avoid": [
+    "Encrypt",
+    "Safeguard",
+    "Seal"
+   ]
+  },
+  "Revoke": {
+   "group": "Security",
+   "alias_prefix": "rk",
+   "synonyms_to_avoid": [
+    "Remove",
+    "Disable"
+   ]
+  },
+  "Unblock": {
+   "group": "Security",
+   "alias_prefix": "ul",
+   "synonyms_to_avoid": [
+    "Clear",
+    "Allow"
+   ]
+  },
+  "Unprotect": {
+   "group": "Security",
+   "alias_prefix": "up",
+   "synonyms_to_avoid": [
+    "Decrypt",
+    "Unseal"
+   ]
+  },
+  "Use": {
+   "group": "Other",
+   "alias_prefix": "u",
+   "synonyms_to_avoid": []
+  }
+ },
+ "reserved_verbs": [
+  "ForEach",
+  "Ping",
+  "Sort",
+  "Tee",
+  "Where"
+ ],
+ "state_changing_verbs": [
+  "New",
+  "Set",
+  "Remove",
+  "Start",
+  "Stop",
+  "Restart",
+  "Reset",
+  "Update"
+ ],
+ "password_names": [
+  "Password",
+  "Passphrase",
+  "Cred",
+  "Credential"
+ ],
+ "aliases": [
+  {
+   "alias": "foreach",
+   "command": "ForEach-Object",
+   "where": "all"
+  },
+  {
+   "alias": "%",
+   "command": "ForEach-Object",
+   "where": "all"
+  },
+  {
+   "alias": "where",
+   "command": "Where-Object",
+   "where": "all"
+  },
+  {
+   "alias": "?",
+   "command": "Where-Object",
+   "where": "all"
+  },
+  {
+   "alias": "clc",
+   "command": "Clear-Content",
+   "where": "all"
+  },
+  {
+   "alias": "cli",
+   "command": "Clear-Item",
+   "where": "all"
+  },
+  {
+   "alias": "clp",
+   "command": "Clear-ItemProperty",
+   "where": "all"
+  },
+  {
+   "alias": "clv",
+   "command": "Clear-Variable",
+   "where": "all"
+  },
+  {
+   "alias": "cpi",
+   "command": "Copy-Item",
+   "where": "all"
+  },
+  {
+   "alias": "cvpa",
+   "command": "Convert-Path",
+   "where": "all"
+  },
+  {
+   "alias": "dbp",
+   "command": "Disable-PSBreakpoint",
+   "where": "all"
+  },
+  {
+   "alias": "ebp",
+   "command": "Enable-PSBreakpoint",
+   "where": "all"
+  },
+  {
+   "alias": "epal",
+   "command": "Export-Alias",
+   "where": "all"
+  },
+  {
+   "alias": "epcsv",
+   "command": "Export-Csv",
+   "where": "all"
+  },
+  {
+   "alias": "fl",
+   "command": "Format-List",
+   "where": "all"
+  },
+  {
+   "alias": "ft",
+   "command": "Format-Table",
+   "where": "all"
+  },
+  {
+   "alias": "fw",
+   "command": "Format-Wide",
+   "where": "all"
+  },
+  {
+   "alias": "gal",
+   "command": "Get-Alias",
+   "where": "all"
+  },
+  {
+   "alias": "gbp",
+   "command": "Get-PSBreakpoint",
+   "where": "all"
+  },
+  {
+   "alias": "gc",
+   "command": "Get-Content",
+   "where": "all"
+  },
+  {
+   "alias": "gci",
+   "command": "Get-ChildItem",
+   "where": "all"
+  },
+  {
+   "alias": "gcm",
+   "command": "Get-Command",
+   "where": "all"
+  },
+  {
+   "alias": "gdr",
+   "command": "Get-PSDrive",
+   "where": "all"
+  },
+  {
+   "alias": "gcs",
+   "command": "Get-PSCallStack",
+   "where": "all"
+  },
+  {
+   "alias": "ghy",
+   "command": "Get-History",
+   "where": "all"
+  },
+  {
+   "alias": "gi",
+   "command": "Get-Item",
+   "where": "all"
+  },
+  {
+   "alias": "gl",
+   "command": "Get-Location",
+   "where": "all"
+  },
+  {
+   "alias": "gm",
+   "command": "Get-Member",
+   "where": "all"
+  },
+  {
+   "alias": "gmo",
+   "command": "Get-Module",
+   "where": "all"
+  },
+  {
+   "alias": "gp",
+   "command": "Get-ItemProperty",
+   "where": "all"
+  },
+  {
+   "alias": "gpv",
+   "command": "Get-ItemPropertyValue",
+   "where": "all"
+  },
+  {
+   "alias": "gps",
+   "command": "Get-Process",
+   "where": "all"
+  },
+  {
+   "alias": "group",
+   "command": "Group-Object",
+   "where": "all"
+  },
+  {
+   "alias": "gu",
+   "command": "Get-Unique",
+   "where": "all"
+  },
+  {
+   "alias": "gv",
+   "command": "Get-Variable",
+   "where": "all"
+  },
+  {
+   "alias": "iex",
+   "command": "Invoke-Expression",
+   "where": "all"
+  },
+  {
+   "alias": "ihy",
+   "command": "Invoke-History",
+   "where": "all"
+  },
+  {
+   "alias": "ii",
+   "command": "Invoke-Item",
+   "where": "all"
+  },
+  {
+   "alias": "ipmo",
+   "command": "Import-Module",
+   "where": "all"
+  },
+  {
+   "alias": "ipal",
+   "command": "Import-Alias",
+   "where": "all"
+  },
+  {
+   "alias": "ipcsv",
+   "command": "Import-Csv",
+   "where": "all"
+  },
+  {
+   "alias": "measure",
+   "command": "Measure-Object",
+   "where": "all"
+  },
+  {
+   "alias": "mi",
+   "command": "Move-Item",
+   "where": "all"
+  },
+  {
+   "alias": "mp",
+   "command": "Move-ItemProperty",
+   "where": "all"
+  },
+  {
+   "alias": "nal",
+   "command": "New-Alias",
+   "where": "all"
+  },
+  {
+   "alias": "ndr",
+   "command": "New-PSDrive",
+   "where": "all"
+  },
+  {
+   "alias": "ni",
+   "command": "New-Item",
+   "where": "all"
+  },
+  {
+   "alias": "nv",
+   "command": "New-Variable",
+   "where": "all"
+  },
+  {
+   "alias": "nmo",
+   "command": "New-Module",
+   "where": "all"
+  },
+  {
+   "alias": "oh",
+   "command": "Out-Host",
+   "where": "all"
+  },
+  {
+   "alias": "rbp",
+   "command": "Remove-PSBreakpoint",
+   "where": "all"
+  },
+  {
+   "alias": "rdr",
+   "command": "Remove-PSDrive",
+   "where": "all"
+  },
+  {
+   "alias": "ri",
+   "command": "Remove-Item",
+   "where": "all"
+  },
+  {
+   "alias": "rni",
+   "command": "Rename-Item",
+   "where": "all"
+  },
+  {
+   "alias": "rnp",
+   "command": "Rename-ItemProperty",
+   "where": "all"
+  },
+  {
+   "alias": "rp",
+   "command": "Remove-ItemProperty",
+   "where": "all"
+  },
+  {
+   "alias": "rmo",
+   "command": "Remove-Module",
+   "where": "all"
+  },
+  {
+   "alias": "rv",
+   "command": "Remove-Variable",
+   "where": "all"
+  },
+  {
+   "alias": "gerr",
+   "command": "Get-Error",
+   "where": "all"
+  },
+  {
+   "alias": "rvpa",
+   "command": "Resolve-Path",
+   "where": "all"
+  },
+  {
+   "alias": "sal",
+   "command": "Set-Alias",
+   "where": "all"
+  },
+  {
+   "alias": "sbp",
+   "command": "Set-PSBreakpoint",
+   "where": "all"
+  },
+  {
+   "alias": "select",
+   "command": "Select-Object",
+   "where": "all"
+  },
+  {
+   "alias": "si",
+   "command": "Set-Item",
+   "where": "all"
+  },
+  {
+   "alias": "sl",
+   "command": "Set-Location",
+   "where": "all"
+  },
+  {
+   "alias": "sp",
+   "command": "Set-ItemProperty",
+   "where": "all"
+  },
+  {
+   "alias": "saps",
+   "command": "Start-Process",
+   "where": "all"
+  },
+  {
+   "alias": "spps",
+   "command": "Stop-Process",
+   "where": "all"
+  },
+  {
+   "alias": "sv",
+   "command": "Set-Variable",
+   "where": "all"
+  },
+  {
+   "alias": "irm",
+   "command": "Invoke-RestMethod",
+   "where": "all"
+  },
+  {
+   "alias": "iwr",
+   "command": "Invoke-WebRequest",
+   "where": "all"
+  },
+  {
+   "alias": "ac",
+   "command": "Add-Content",
+   "where": "windows"
+  },
+  {
+   "alias": "clear",
+   "command": "Clear-Host",
+   "where": "windows"
+  },
+  {
+   "alias": "compare",
+   "command": "Compare-Object",
+   "where": "windows"
+  },
+  {
+   "alias": "cpp",
+   "command": "Copy-ItemProperty",
+   "where": "windows"
+  },
+  {
+   "alias": "diff",
+   "command": "Compare-Object",
+   "where": "windows"
+  },
+  {
+   "alias": "gsv",
+   "command": "Get-Service",
+   "where": "windows"
+  },
+  {
+   "alias": "sleep",
+   "command": "Start-Sleep",
+   "where": "windows"
+  },
+  {
+   "alias": "sort",
+   "command": "Sort-Object",
+   "where": "windows"
+  },
+  {
+   "alias": "start",
+   "command": "Start-Process",
+   "where": "windows"
+  },
+  {
+   "alias": "sasv",
+   "command": "Start-Service",
+   "where": "windows"
+  },
+  {
+   "alias": "spsv",
+   "command": "Stop-Service",
+   "where": "windows"
+  },
+  {
+   "alias": "tee",
+   "command": "Tee-Object",
+   "where": "windows"
+  },
+  {
+   "alias": "write",
+   "command": "Write-Output",
+   "where": "windows"
+  },
+  {
+   "alias": "cat",
+   "command": "Get-Content",
+   "where": "windows"
+  },
+  {
+   "alias": "cp",
+   "command": "Copy-Item",
+   "where": "windows"
+  },
+  {
+   "alias": "ls",
+   "command": "Get-ChildItem",
+   "where": "windows"
+  },
+  {
+   "alias": "man",
+   "command": "help",
+   "where": "windows"
+  },
+  {
+   "alias": "mount",
+   "command": "New-PSDrive",
+   "where": "windows"
+  },
+  {
+   "alias": "mv",
+   "command": "Move-Item",
+   "where": "windows"
+  },
+  {
+   "alias": "ps",
+   "command": "Get-Process",
+   "where": "windows"
+  },
+  {
+   "alias": "rm",
+   "command": "Remove-Item",
+   "where": "windows"
+  },
+  {
+   "alias": "rmdir",
+   "command": "Remove-Item",
+   "where": "windows"
+  },
+  {
+   "alias": "cnsn",
+   "command": "Connect-PSSession",
+   "where": "windows"
+  },
+  {
+   "alias": "dnsn",
+   "command": "Disconnect-PSSession",
+   "where": "windows"
+  },
+  {
+   "alias": "ogv",
+   "command": "Out-GridView",
+   "where": "windows"
+  },
+  {
+   "alias": "shcm",
+   "command": "Show-Command",
+   "where": "windows"
+  },
+  {
+   "alias": "cd",
+   "command": "Set-Location",
+   "where": "all"
+  },
+  {
+   "alias": "dir",
+   "command": "Get-ChildItem",
+   "where": "all"
+  },
+  {
+   "alias": "echo",
+   "command": "Write-Output",
+   "where": "all"
+  },
+  {
+   "alias": "fc",
+   "command": "Format-Custom",
+   "where": "all"
+  },
+  {
+   "alias": "kill",
+   "command": "Stop-Process",
+   "where": "windows"
+  },
+  {
+   "alias": "pwd",
+   "command": "Get-Location",
+   "where": "all"
+  },
+  {
+   "alias": "type",
+   "command": "Get-Content",
+   "where": "all"
+  },
+  {
+   "alias": "gwmi",
+   "command": "Get-WmiObject",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "iwmi",
+   "command": "Invoke-WMIMethod",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "ise",
+   "command": "powershell_ise.exe",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "rwmi",
+   "command": "Remove-WMIObject",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "sc",
+   "command": "Set-Content",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "swmi",
+   "command": "Set-WMIInstance",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "trcm",
+   "command": "Trace-Command",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "h",
+   "command": "Get-History",
+   "where": "all"
+  },
+  {
+   "alias": "history",
+   "command": "Get-History",
+   "where": "all"
+  },
+  {
+   "alias": "md",
+   "command": "mkdir",
+   "where": "all"
+  },
+  {
+   "alias": "popd",
+   "command": "Pop-Location",
+   "where": "all"
+  },
+  {
+   "alias": "pushd",
+   "command": "Push-Location",
+   "where": "all"
+  },
+  {
+   "alias": "r",
+   "command": "Invoke-History",
+   "where": "all"
+  },
+  {
+   "alias": "cls",
+   "command": "Clear-Host",
+   "where": "all"
+  },
+  {
+   "alias": "chdir",
+   "command": "Set-Location",
+   "where": "all"
+  },
+  {
+   "alias": "copy",
+   "command": "Copy-Item",
+   "where": "all"
+  },
+  {
+   "alias": "del",
+   "command": "Remove-Item",
+   "where": "all"
+  },
+  {
+   "alias": "erase",
+   "command": "Remove-Item",
+   "where": "all"
+  },
+  {
+   "alias": "move",
+   "command": "Move-Item",
+   "where": "all"
+  },
+  {
+   "alias": "rd",
+   "command": "Remove-Item",
+   "where": "all"
+  },
+  {
+   "alias": "ren",
+   "command": "Rename-Item",
+   "where": "all"
+  },
+  {
+   "alias": "set",
+   "command": "Set-Variable",
+   "where": "all"
+  },
+  {
+   "alias": "icm",
+   "command": "Invoke-Command",
+   "where": "all"
+  },
+  {
+   "alias": "clhy",
+   "command": "Clear-History",
+   "where": "all"
+  },
+  {
+   "alias": "gjb",
+   "command": "Get-Job",
+   "where": "all"
+  },
+  {
+   "alias": "rcjb",
+   "command": "Receive-Job",
+   "where": "all"
+  },
+  {
+   "alias": "rjb",
+   "command": "Remove-Job",
+   "where": "all"
+  },
+  {
+   "alias": "sajb",
+   "command": "Start-Job",
+   "where": "all"
+  },
+  {
+   "alias": "spjb",
+   "command": "Stop-Job",
+   "where": "all"
+  },
+  {
+   "alias": "wjb",
+   "command": "Wait-Job",
+   "where": "all"
+  },
+  {
+   "alias": "sujb",
+   "command": "Suspend-Job",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "rujb",
+   "command": "Resume-Job",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "npssc",
+   "command": "New-PSSessionConfigurationFile",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "ipsn",
+   "command": "Import-PSSession",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "epsn",
+   "command": "Export-PSSession",
+   "where": "windows-powershell"
+  },
+  {
+   "alias": "nsn",
+   "command": "New-PSSession",
+   "where": "all"
+  },
+  {
+   "alias": "gsn",
+   "command": "Get-PSSession",
+   "where": "all"
+  },
+  {
+   "alias": "rsn",
+   "command": "Remove-PSSession",
+   "where": "all"
+  },
+  {
+   "alias": "etsn",
+   "command": "Enter-PSSession",
+   "where": "all"
+  },
+  {
+   "alias": "rcsn",
+   "command": "Receive-PSSession",
+   "where": "all"
+  },
+  {
+   "alias": "exsn",
+   "command": "Exit-PSSession",
+   "where": "all"
+  },
+  {
+   "alias": "sls",
+   "command": "Select-String",
+   "where": "all"
+  }
+ ],
+ "quotes": {
+  "verb-noun": {
+   "source": "house",
+   "quote": "Every function uses a single approved verb and a singular `PascalCase` noun."
+  },
+  "prefix": {
+   "source": "house",
+   "quote": "Prefix nouns in a shared module to avoid collisions"
+  },
+  "no-aliases": {
+   "source": "house",
+   "quote": "**Full cmdlet and parameter names, never aliases.**"
+  },
+  "help": {
+   "source": "house",
+   "quote": "**Comment-based help on every public function** - `.SYNOPSIS`, `.DESCRIPTION`, `.PARAMETER`, `.EXAMPLE`, `.OUTPUTS`."
+  },
+  "preamble": {
+   "source": "house",
+   "quote": "`Set-StrictMode -Version Latest` and `$ErrorActionPreference = 'Stop'` at the top of every script and in the `begin` block of every module-level function."
+  },
+  "cmdletbinding": {
+   "source": "house",
+   "quote": "Use `[CmdletBinding()]` on every non-trivial function."
+  },
+  "typed-parameters": {
+   "source": "house",
+   "quote": "Constrain parameters with `[ValidateSet]`, `[ValidatePattern]`, `[ValidateRange]`, and strong types - validation belongs at the boundary, not in the body."
+  },
+  "should-process": {
+   "source": "house",
+   "quote": "Any function that deletes, overwrites, or mutates external state declares `SupportsShouldProcess` and gates the mutation behind `$PSCmdlet.ShouldProcess()`."
+  },
+  "secrets": {
+   "source": "house",
+   "quote": "Secrets are `SecureString`/`PSCredential` in memory and come from Key Vault (via managed identity) or `Microsoft.PowerShell.SecretManagement` - never plaintext literals"
+  },
+  "invoke-expression": {
+   "source": "house",
+   "quote": "Never build a command or script block from untrusted input and run it"
+  },
+  "empty-catch": {
+   "source": "house",
+   "quote": "**Bare `catch {}` that swallows the error** - hides failures that must propagate."
+  },
+  "format-inside": {
+   "source": "house",
+   "quote": "**Formatting inside functions (`Format-Table`/`Format-List`)**"
+  },
+  "silently-continue": {
+   "source": "house",
+   "quote": "**`-ErrorAction SilentlyContinue` applied broadly**"
+  },
+  "dollar-question": {
+   "source": "house",
+   "quote": "**Gating control flow on `$?`**"
+  },
+  "backtick": {
+   "source": "house",
+   "quote": "Backtick line continuation - fragile, trailing-whitespace bugs"
+  },
+  "pin-modules": {
+   "source": "house",
+   "quote": "Pin module versions (an unpinned `Install-Module Az` is non-reproducible and a supply-chain risk)"
+  },
+  "write-host": {
+   "source": "house",
+   "quote": "**`Write-Host` for data or log lines** - it writes to the host, cannot be captured, redirected, or suppressed"
+  },
+  "no-synonyms": {
+   "source": "verbs",
+   "quote": "Don't use a synonym of an approved verb. For example, always use `Remove`, never use `Delete` or `Eliminate`."
+  },
+  "reserved-verbs": {
+   "source": "verbs",
+   "quote": "Don't use the following reserved verbs or aliases."
+  },
+  "UseApprovedVerbs": {
+   "source": "rule:UseApprovedVerbs",
+   "quote": "This rule detects cmdlets that use unapproved verbs in their names."
+  },
+  "UseSingularNouns": {
+   "source": "rule:UseSingularNouns",
+   "quote": "This rule detects cmdlet names that use plural nouns instead of singular nouns."
+  },
+  "UseShouldProcessForStateChangingFunctions": {
+   "source": "rule:UseShouldProcessForStateChangingFunctions",
+   "quote": "This rule detects functions with state-changing verbs that don't support `ShouldProcess`."
+  },
+  "AvoidUsingCmdletAliases": {
+   "source": "rule:AvoidUsingCmdletAliases",
+   "quote": "This rule detects the use of cmdlet aliases and omission of the `Get-` prefix in implicit alias scenarios."
+  },
+  "AvoidUsingPlainTextForPassword": {
+   "source": "rule:AvoidUsingPlainTextForPassword",
+   "quote": "This rule detects function or script parameters with password-related names that are declared with a `string` type instead of the `SecureString` type."
+  },
+  "AvoidUsingConvertToSecureStringWithPlainText": {
+   "source": "rule:AvoidUsingConvertToSecureStringWithPlainText",
+   "quote": "This rule detects the use of the `AsPlainText` parameter with the `ConvertTo-SecureString` command, which bypasses encryption and exposes sensitive information in memory as plain text, defeating the purpose of SecureString."
+  },
+  "AvoidUsingWriteHost": {
+   "source": "rule:AvoidUsingWriteHost",
+   "quote": "This rule detects usage of `Write-Host` at script scope and in functions that don't use the `Show` verb."
+  },
+  "AvoidUsingInvokeExpression": {
+   "source": "rule:AvoidUsingInvokeExpression",
+   "quote": "This rule detects the use of the `Invoke-Expression` command, which poses security risks in your scripts and applications."
+  },
+  "AvoidUsingEmptyCatchBlock": {
+   "source": "rule:AvoidUsingEmptyCatchBlock",
+   "quote": "This rule detects empty `catch` blocks."
+  },
+  "AvoidGlobalVars": {
+   "source": "rule:AvoidGlobalVars",
+   "quote": "You should avoid modifying global variables in your scripts and functions because other scripts or functions that run in the same session can depend on them."
+  }
+ }
+}

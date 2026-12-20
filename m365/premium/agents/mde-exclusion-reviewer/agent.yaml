@@ -22,8 +22,14 @@ instructions:
   - defender/safety-nets.md
   - defender/workflow.md
   - shared/grounding.md
-  - shared/knowledge-precedence.md
+  - shared/work-data.md
+  - skills/precedence.md
   - shared/output-contract.md
+
+# Folders under m365/skills/. The renderer copies each into the package as skills/<id>/ and lists
+# it as agent_skills in declarativeAgent.json (declarative agent 1.9). At most 8.
+skills:
+  - mde-exclusion-check
 
 capabilities:
   # Max 4 sites. Each URL takes at most two path segments and no query string.
@@ -33,6 +39,14 @@ capabilities:
       - url: https://learn.microsoft.com/en-us/defender-xdr
       - url: https://learn.microsoft.com/en-us/intune
       - url: https://{{docs_url}}
+  # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
+  # declared; it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
+  # Premium grounding. A scope names a profile purpose: filled in org mode, left out in store mode.
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.engineering_standards
+  - name: GraphConnectors
+    scope: connectors.code_repositories
 
 # The never-exclude lists are the whole point of this agent, so they are uploaded rather than left
 # to web search: scoped search reads only what Bing indexes, and a reviewer that cannot see the
@@ -74,6 +88,13 @@ conversation_starters:
     text: "Is this folder on the never-exclude list, and what would an attacker do with it if we excluded it?"
   - title: Write the record
     text: "Write the exclusion record for this approved request, with owner, justification and review date."
+  - title: Audit an export
+    text: "Here is Get-MpPreference output from a server. Check every exclusion in it."
+  - title: Our exclusion policy
+    text: "Check this request against our own exclusion policy as well as Microsoft's lists."
+    depends_on:
+      - name: capabilities
+        id: OneDriveAndSharePoint
 
 package:
   full_name: "{{brand_name}} MDE Exclusion Reviewer"

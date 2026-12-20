@@ -126,12 +126,15 @@
     "azure-infra-consultant": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
-      "skills": [],
+      "capability_tier": "payg",
+      "skills": [
+        "azure-region-check",
+        "azure-name-check"
+      ],
       "files": {
-        "BUILD-GUIDE.md": "4a4e8ce29e76f409a0a84ffed0075e0dbe88eb065574b028be87b1f79b0a5c9f",
+        "BUILD-GUIDE.md": "abd29aa593c32ebb083cbcf842d6da6e836d5cdc796965e3e7b6f61be0b69b94",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "ccb955565c2d24c412059790eff6e85456f465f0f08a9eb9633b90caa2391e4d",
+        "declarativeAgent.json": "9fe3f43cbc3002dd005af0f65aa2fdfabfb60ff0db9a904329be2e8aafa572e2",
         "knowledge/azure-naming-convention.txt": "b352220b177d13962f660ba07f157e151f10a7e7d66be29a0672cfca32c9b503",
         "knowledge/caf-landing-zone-design-areas.txt": "ccccfa0512071bd9a3ea6fad69b5d4ef2f5c56cf219ba5c019b17fa937bc8f70",
         "knowledge/caf-resource-abbreviations.txt": "c44ec37a198ec1ad02e712b4c29a780a4cf43800105d5988ab8eba03f898ea14",
@@ -139,7 +142,21 @@
         "knowledge/cicd-standards.txt": "25ec7f9889481b6d5caa61b71dcdb6a400d769ba0138d26eb6b28da5daa84557",
         "knowledge/terraform-standards.txt": "8ea70123d3c0e8d1a725a0a2853deb1fb3e4b09c3445b6af4ec41e5384cf2055",
         "manifest.json": "616f78e5098c6f556e9c0050613be548fa3b13d25a8e0cc15b1c9577ad4f3829",
-        "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672"
+        "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
+        "skills/azure-name-check/SKILL.md": "db9fcfa642dc298ad0241e6fff37f42174eef56519ec2bb057002c72778c43c2",
+        "skills/azure-name-check/references/bad-names.txt": "9fcb0ff91e6e826df40623719c5f484197fdc659e22cf4dc1e20edcc70a2f20a",
+        "skills/azure-name-check/references/good-names.txt": "dc4e7e5af7123b48bb96d2a5a42cf7ee59e43b06dd00e0a0cbb03bf595f17baa",
+        "skills/azure-name-check/references/house-convention.json": "53e1b54162237b071a061500f417ed4613f1dc44a53460c961ad0f398e2c8346",
+        "skills/azure-name-check/references/how-it-works.md": "051a57a57b0d8ace4b2de80c7bcdc5212eaa552bd5a6d3ba8a59a4aeb17acfba",
+        "skills/azure-name-check/references/microsoft-name-rules.json": "085c4943494564118ce4d23570161fc27f7f5e8bd3e9e28dbe4034ad201028f4",
+        "skills/azure-name-check/references/names-terraform.txt": "922cf738013e17ca17146b50c88f5879b139b6bd48c358c552588f10a2e75b93",
+        "skills/azure-name-check/references/reserved-words.json": "96aa204a5b7949377ace5ec49428157433d6bcafa2a919e4de615066fba3eab2",
+        "skills/azure-name-check/scripts/check_names.py": "6267db2fb249b3edd894a71fce24c121cae540a3abeb146179038d7d0485fcbb",
+        "skills/azure-name-check/scripts/hcl_lite.py": "677f47dc8c5abab68ed94adc1a8e397b9b99284c0a2c70bd83d811732c26ed96",
+        "skills/azure-region-check/SKILL.md": "794edc876ee10f7dce6da953be3f4681839066c5dfa5877e28b7714dc815a7b0",
+        "skills/azure-region-check/references/how-it-works.md": "ac3d176941042709e368c1ac47af35547913600d6e28db18e7e49ec97ef99cc5",
+        "skills/azure-region-check/references/regions.json": "1607ca3c1333da65886b4373e0dff51a11e1f66f42d1fc6071b5c9ef6b552703",
+        "skills/azure-region-check/scripts/check_regions.py": "ebb88f70c35492965d73c9137a316f84d21b2143064b3aa820f0537784110241"
       }
     },
     "detection-rule-author": {
@@ -354,12 +371,14 @@
     "logic-app-author": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
-      "skills": [],
+      "capability_tier": "payg",
+      "skills": [
+        "logic-app-workflow-check"
+      ],
       "files": {
-        "BUILD-GUIDE.md": "762a98fe494d31caa250dac72275c98b8983618d4e6c37a25fa0d4b081af19cc",
+        "BUILD-GUIDE.md": "92cad4eb534929bd69b916d49b0e31d0b5fa1ad6d09ef7b59eaecc0df03522eb",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "4652a3f63bfad83cbf605059cfc980a837c727ea27f514a0a04971a717bf5dfb",
+        "declarativeAgent.json": "dccab129c16d57de06019c66faecd61dd8e71ac5d039d96f32495a1c598e947b",
         "knowledge/azapi-provider.txt": "91470518ff416d4d60c43fce3a882f32ab39a5fa8e72132baba2abb320fc91e2",
         "knowledge/azapi-resource.txt": "a35685604045bc9af16836b06a64b8ce7e3d49b023aff0a8afa6fa07d2d5be1b",
         "knowledge/azure-logic-app-standards.txt": "b54ebe13801c86adac5d7d330314dc4394958d38743b60132deaa4ccce8711b0",
@@ -368,39 +387,61 @@
         "knowledge/wdl-schema-reference.txt": "fbe9e336d9963e2bc63e74b56af745fccd841a1afc73496bcfdec04414d09978",
         "knowledge/wdl-triggers-and-actions.txt": "2a88e1e070b2d182bf194b838921e688df454800f2318d300df570adf8ded9d4",
         "manifest.json": "5a7ced6fa0cc90916abf4ec14cd73d5d1bca21a1a73d4c639d9ef4644c3abc04",
-        "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672"
+        "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
+        "skills/logic-app-workflow-check/SKILL.md": "f54fb8ed78dc60df0269f0a91afaff68e2a5b623387c1584e48488d392723d2a",
+        "skills/logic-app-workflow-check/references/bad-workflow.json": "e60dc817af90e0d12512e296a3413c19ae56c64ea86bfa4c4677634723655c87",
+        "skills/logic-app-workflow-check/references/good-workflow.json": "112140534b012bb676b1a20df36ae3115ee540221552403375f07b7dfc337e8d",
+        "skills/logic-app-workflow-check/references/how-it-works.md": "2ffebaad6ea78a3d09f2ba83f3b023d5641822c4fef3c0fa944a143e239e16fb",
+        "skills/logic-app-workflow-check/references/workflow-rules.json": "e3cbcccac35170d65ecbd495c3d1357d827570f25e59f49a7d09d0a0bc3ee6eb",
+        "skills/logic-app-workflow-check/scripts/check_workflow.py": "ba5e4772b7b42a34735217c3245a709bbaa1d53b2d4f92094628010f75a8f3e8"
       }
     },
     "mde-exclusion-reviewer": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
-      "skills": [],
+      "capability_tier": "payg",
+      "skills": [
+        "mde-exclusion-check"
+      ],
       "files": {
-        "BUILD-GUIDE.md": "35772c3a056ac5d893c7d422f056a02ae652730387a299a2d56d7dbca7d50d7b",
+        "BUILD-GUIDE.md": "b8c242adaa8d2c55aa9f6aae16a7c9abeae1ae288e670d219d9912938924e4cc",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "c2540a5f702c0df623c427cadb1a074ba328440ee85a15ed4c76bce1f2212d7e",
+        "declarativeAgent.json": "27b796b6bb640855e9dab45bfef161ee428909ce4f1d90280459df0a90b0b990",
         "knowledge/asr-rules-reference.txt": "055b56ff5183a90122c903af69ff0922643806795eab31ffc127b1cfe974d118",
         "knowledge/mdav-exclusions-overview.txt": "cccbe2dcdcdd59f1093f528095c442430c363d82e2dc032975f8781b59477ef4",
         "knowledge/mde-exclusions-overview.txt": "86a5ccb695e004c61b17ee4a0b7e2aff3df4bc0950760fc4d68d2668058a780d",
         "knowledge/mde-exclusions-reference.txt": "e7eff3dfe56442a1ac9b75f329304536c40d124216c880bb89ac1275f4370d36",
         "knowledge/mde-exclusions-to-avoid.txt": "2cbfd0554faf6a84518adec8ca97e199952dd8586e1407c94f1ce14413daeb71",
         "manifest.json": "02c9195b66524207c254f9bac4079651c2bd5d15c8721002cf09691f45f9b199",
-        "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672"
+        "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
+        "skills/mde-exclusion-check/SKILL.md": "0b3dcdf24338d883957c331afefad8d11425acff069e58be9b5cb933a59f2268",
+        "skills/mde-exclusion-check/references/bad-exclusions.csv": "1a6fb2e70e8a1aa54228df496d6531e9f1e43aaaded91bbc600e1294190f80e1",
+        "skills/mde-exclusion-check/references/exclusion-rules.json": "01f9f241226ef4897751a53ca88035bc58c73d960da243855b5a1d0d9fb61e07",
+        "skills/mde-exclusion-check/references/good-exclusions.csv": "d2c11342d993308f73724ddf16d86209db56eb61fb9422bbc4c01eeff27279dc",
+        "skills/mde-exclusion-check/references/how-it-works.md": "af3b57d068427728f4fa76ec7b87b250b710d89c74cd660080cb86546008de68",
+        "skills/mde-exclusion-check/scripts/check_exclusions.py": "fa9cfe3f65d9eb169852e494d80c310d2ac40c70fc281d7cd6dbb763fee1f858"
       }
     },
     "powershell-author": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
-      "skills": [],
+      "capability_tier": "payg",
+      "skills": [
+        "powershell-script-check"
+      ],
       "files": {
-        "BUILD-GUIDE.md": "1652f9496bfc5cf27611bf87138f8c682444af7b46fdf7d0f525df2e100a3d5f",
+        "BUILD-GUIDE.md": "226eecc2da4578c98402528d65bfd5ccd874ede665983525aa962b011159059b",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "25c9ffced95ca08e46a3120a9706557a092f93db4f05589d18c3098d57b4128a",
+        "declarativeAgent.json": "e77bfc10024eac7cfa26455e56bddd000d7d353bd0dd09fce733eadd23a403af",
         "knowledge/powershell-standards.txt": "bbdca5b1265ac999d423adcc358374733e8fb499fd2eeef591ff0b9ab74c7233",
         "manifest.json": "77259c9189038a3078cef49ef6275319e6c11b3fde00311d0dd79a1463362a3b",
-        "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672"
+        "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
+        "skills/powershell-script-check/SKILL.md": "acb7a39161c5b61306419eb4c7e3b06c4a1ec64f730aae0b47c44ef2a0b02842",
+        "skills/powershell-script-check/references/bad-script.txt": "e62c6d1a0419dd950645760892c75181e2b0b75d9f181fb6bfa574f600469537",
+        "skills/powershell-script-check/references/good-script.txt": "827a37609d44c733fc0cef3e9fcf953cc368bcc03284a6e9621a4af5635ee308",
+        "skills/powershell-script-check/references/how-it-works.md": "f1db3953b242e4769c26fa3820f747b3cf93351e21a402efaa4a2a5d2c6a49e4",
+        "skills/powershell-script-check/references/powershell-rules.json": "eb0e13fd6c0de3575f152569af275382b488a907d34a5d81502b84de982ad855",
+        "skills/powershell-script-check/scripts/check_powershell.py": "ed6118257efc37d468d81840d99959c39204e303a14c2bfc1f4f5d710320811f"
       }
     },
     "security-helper": {
@@ -449,18 +490,38 @@
     "terraform-author": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
-      "skills": [],
+      "capability_tier": "payg",
+      "skills": [
+        "terraform-standard-check",
+        "azure-name-check"
+      ],
       "files": {
-        "BUILD-GUIDE.md": "230db87f725038b0e8b9dad877dee0e45c346ed90551b2dce13a58d47e4473d9",
+        "BUILD-GUIDE.md": "7ad9449ea3b70f01c47baf0ceee3807f292089a358a270061a48d0d3373b884d",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "edafbaf96be97f9f3d99269dda16b75017440ff8b8f47e4ff05054fd6f22f324",
+        "declarativeAgent.json": "31e1747952112a002b72b095e25a6938559a37f0ae953118dd983dcd4512d5fa",
         "knowledge/azapi-provider.txt": "91470518ff416d4d60c43fce3a882f32ab39a5fa8e72132baba2abb320fc91e2",
         "knowledge/azapi-resource.txt": "a35685604045bc9af16836b06a64b8ce7e3d49b023aff0a8afa6fa07d2d5be1b",
         "knowledge/azure-naming-convention.txt": "b352220b177d13962f660ba07f157e151f10a7e7d66be29a0672cfca32c9b503",
         "knowledge/terraform-standards.txt": "8ea70123d3c0e8d1a725a0a2853deb1fb3e4b09c3445b6af4ec41e5384cf2055",
         "manifest.json": "e5ef1cbb5836f852de8de54efc9a2c8ab2900874f8f055382971a08b54d4ce88",
-        "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672"
+        "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
+        "skills/azure-name-check/SKILL.md": "db9fcfa642dc298ad0241e6fff37f42174eef56519ec2bb057002c72778c43c2",
+        "skills/azure-name-check/references/bad-names.txt": "9fcb0ff91e6e826df40623719c5f484197fdc659e22cf4dc1e20edcc70a2f20a",
+        "skills/azure-name-check/references/good-names.txt": "dc4e7e5af7123b48bb96d2a5a42cf7ee59e43b06dd00e0a0cbb03bf595f17baa",
+        "skills/azure-name-check/references/house-convention.json": "53e1b54162237b071a061500f417ed4613f1dc44a53460c961ad0f398e2c8346",
+        "skills/azure-name-check/references/how-it-works.md": "051a57a57b0d8ace4b2de80c7bcdc5212eaa552bd5a6d3ba8a59a4aeb17acfba",
+        "skills/azure-name-check/references/microsoft-name-rules.json": "085c4943494564118ce4d23570161fc27f7f5e8bd3e9e28dbe4034ad201028f4",
+        "skills/azure-name-check/references/names-terraform.txt": "922cf738013e17ca17146b50c88f5879b139b6bd48c358c552588f10a2e75b93",
+        "skills/azure-name-check/references/reserved-words.json": "96aa204a5b7949377ace5ec49428157433d6bcafa2a919e4de615066fba3eab2",
+        "skills/azure-name-check/scripts/check_names.py": "6267db2fb249b3edd894a71fce24c121cae540a3abeb146179038d7d0485fcbb",
+        "skills/azure-name-check/scripts/hcl_lite.py": "677f47dc8c5abab68ed94adc1a8e397b9b99284c0a2c70bd83d811732c26ed96",
+        "skills/terraform-standard-check/SKILL.md": "e660941305a4e29e2a6bcb42817e91f8ebcf0529ab4b65bb194c60100a6e2833",
+        "skills/terraform-standard-check/references/bad-module.txt": "74110505e9d5081465a8fe55b6858c4dfcf7bf58d9b2f947571498e54c3151e7",
+        "skills/terraform-standard-check/references/good-module.txt": "1742c1a9b73aa04f92fcf89c0d6d3110d6daa003e738745f348b324a3fa9085d",
+        "skills/terraform-standard-check/references/how-it-works.md": "e91eca93c263095f810dac5e9fe11d2db71e5802545c44ade511867b19f56b6d",
+        "skills/terraform-standard-check/references/standard-rules.json": "23b22393fac80c7e6ec351ae3355a5349d69cc47cd5d26d79e7c14a18c7b0814",
+        "skills/terraform-standard-check/scripts/check_terraform.py": "752a3c22a770fe03f74a6668c4cc04df078284dd1acc961608eef1794cd073e4",
+        "skills/terraform-standard-check/scripts/hcl_lite.py": "677f47dc8c5abab68ed94adc1a8e397b9b99284c0a2c70bd83d811732c26ed96"
       }
     }
   }

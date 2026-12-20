@@ -1,0 +1,197 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "api_token": {
+      "type": "String",
+      "defaultValue": "not-a-real-token"
+    },
+    "ticket_queue": {
+      "type": "String"
+    }
+  },
+  "triggers": {
+    "When_an_incident_is_created": {
+      "type": "ApiConnectionWebhook",
+      "inputs": {
+        "host": {
+          "connection": {
+            "name": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-example/providers/Microsoft.Web/connections/azuresentinel"
+          }
+        },
+        "path": "/incident-creation"
+      }
+    }
+  },
+  "actions": {
+    "Initialize_variable_-_count": {
+      "type": "InitializeVariable",
+      "description": "Counts the alerts.",
+      "runAfter": {},
+      "inputs": {
+        "variables": [
+          {
+            "name": "alert_count",
+            "type": "integer",
+            "value": 0
+          }
+        ]
+      }
+    },
+    "HTTP_-_GET_the_ticket_api_key": {
+      "type": "Http",
+      "description": "Reads the ticket API key from Key Vault.",
+      "runAfter": {
+        "Initialize_variable_-_count": [
+          "Succeeded"
+        ]
+      },
+      "inputs": {
+        "method": "GET",
+        "uri": "https://kv-example.vault.azure.net/secrets/ticket-api-key?api-version=7.4",
+        "authentication": {
+          "type": "ManagedServiceIdentity",
+          "audience": "https://vault.azure.net"
+        }
+      }
+    },
+    "For_each_-_alert": {
+      "type": "Foreach",
+      "description": "Counts each alert and posts it to the ticket system.",
+      "foreach": "@triggerBody()?['object']?['properties']?['Alerts']",
+      "runAfter": {
+        "HTTP_-_GET_the_ticket_api_kye": [
+          "Succeeded"
+        ]
+      },
+      "actions": {
+        "Increment_variable_-_count": {
+          "type": "IncrementVariable",
+          "description": "Adds one to the count.",
+          "runAfter": {},
+          "inputs": {
+            "name": "alert_count",
+            "value": 1
+          }
+        },
+        "Initialize_variable_-_title": {
+          "type": "InitializeVariable",
+          "description": "Holds the alert title.",
+          "runAfter": {},
+          "inputs": {
+            "variables": [
+              {
+                "name": "title",
+                "type": "string",
+                "value": "@{items('For_each_-_alert')?['properties']?['alertDisplayName']}"
+              }
+            ]
+          }
+        },
+        "HTTP_-_POST_the_alert_to_the_ticket_system": {
+          "type": "Http",
+          "runAfter": {
+            "Increment_variable_-_count": [
+              "Succeded"
+            ]
+          },
+          "inputs": {
+            "method": "POST",
+            "uri": "https://tickets.example.invalid/api/issues?sig=notarealsignature",
+            "headers": {
+              "x-functions-key": "not-a-real-key"
+            },
+            "authentication": {
+              "type": "Basic",
+              "username": "svc-playbook",
+              "password": "not-a-real-password"
+            },
+            "body": {
+              "queue": "@parameters('ticket_queue')",
+              "title": "@variables('alert_title')",
+              "severity": "@body('Get incident')?['severity']",
+              "count": "@lenght(variables('alert_count'))"
+            }
+          }
+        }
+      }
+    },
+    "Until_-_every_page_read": {
+      "type": "Until",
+      "description": "Reads every page of related alerts.",
+      "expression": "@empty(body('HTTP_-_GET_next_page')?['nextLink'])",
+      "runAfter": {
+        "For_each_-_alert": [
+          "Succeeded"
+        ]
+      },
+      "actions": {
+        "HTTP_-_GET_next_page": {
+          "type": "Http",
+          "description": "Reads one page.",
+          "runAfter": {},
+          "inputs": {
+            "method": "GET",
+            "uri": "https://api.example.invalid/alerts"
+          }
+        },
+        "Compose_-_all_alerts": {
+          "type": "Compose",
+          "description": "Collects the pages.",
+          "runAfter": {
+            "HTTP_-_GET_next_page": [
+              "Succeeded"
+            ]
+          },
+          "inputs": "@union(body('HTTP_-_GET_next_page')?['value'], createArray())",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "Create_a_comment": {
+      "type": "ApiConnection",
+      "description": "Adds a comment to the incident.",
+      "runAfter": {
+        "Until_-_every_page_read": [
+          "Succeeded"
+        ]
+      },
+      "inputs": {
+        "host": {
+          "connection": {
+            "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+          }
+        },
+        "method": "post",
+        "path": "/Incidents/Comment"
+      }
+    },
+    "Scope_-_catch": {
+      "type": "Scope",
+      "description": "Runs when the comment fails.",
+      "runAfter": {
+        "Create_a_comment": [
+          "Failed",
+          "TimedOut"
+        ]
+      },
+      "actions": {
+        "Terminate_-_stop": {
+          "type": "Terminate",
+          "description": "Stops the run.",
+          "runAfter": {},
+          "inputs": {
+            "runStatus": "Failure"
+          }
+        }
+      }
+    }
+  },
+  "outputs": {}
+}

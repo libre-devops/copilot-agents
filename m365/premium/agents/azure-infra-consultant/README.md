@@ -30,14 +30,35 @@ and which design choice moves it, then points at the pricing calculator. A confi
 worse than no number, because someone will budget against it.
 
 It also separates three failures people collapse into one word: zone redundancy, region pairing and
-backup answer an instance dying, a region failing, and someone deleting the data. The agent says
+backup answer an instance dying, a region failing, and data lost by mistake. The agent says
 which of the three a design actually covers.
 
 ## Licence tier
 
-**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. Its capabilities
-today need no licence on their own; the edition sets the tier, so Premium grounding can be added
-without changing who the agent is for. See [docs/editions.md](../../../../docs/editions.md).
+**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. Its capabilities are
+also metered for unlicensed users with pay-as-you-go billing, though Microsoft's pages disagree for
+SharePoint; this edition is built for licensed users.
+
+## Work data
+
+| Capability | Profile scope | Used for |
+|---|---|---|
+| `OneDriveAndSharePoint` | `sharepoint.engineering_standards` | The organisation's own engineering standards |
+| `GraphConnectors` | `connectors.code_repositories` | Existing infrastructure code, found and reviewed |
+
+In store mode the scopes are left out, so each capability reads everything the user can reach. In
+org mode the profile's `m365.scopes` fill them. The organisation's own standards outrank the house
+ones, and the answer cites them. See [docs/editions.md](../../../../docs/editions.md).
+
+## Skills
+
+| Skill | Job |
+|---|---|
+| `azure-region-check` | Region names, availability zones, geography and residency, Azure's region pairs and distances |
+| `azure-name-check` | Names against Microsoft's length, character and scope rules, reserved words, and the house pattern |
+
+Region data comes from the Azure Verified Modules regions utility (MIT), pinned to a commit; name
+rules from Microsoft's resource name rules (CC BY 4.0). Each skill's `extract/` folder rebuilds it.
 
 ## Knowledge
 
