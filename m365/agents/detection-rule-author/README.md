@@ -1,59 +1,61 @@
-# Sentinel Rule Author
+# Detection Rule Author
 
-A **Microsoft 365 Copilot declarative agent** that writes and reviews Microsoft Sentinel analytics
-rules, and understands the platform they sit in.
+A **Microsoft 365 Copilot declarative agent** that writes and reviews **Microsoft Defender XDR
+custom detections** and **Microsoft Sentinel analytics rules**, each with test cases: rows that
+must alert and lookalikes that must not.
 
-## Why it knows about the whole platform, not just the rule form
+**For** detection engineers and SOC analysts who keep rules as code.
 
-Most rule problems are really problems with the link either side of the rule. A rule that fires
-constantly is usually a grouping or threshold problem, not a query problem. A rule nobody can
-investigate is usually a missing entity mapping. A rule that misses events is usually a schedule
-that does not match the source's ingestion delay.
+## What it does
 
-So the agent carries the pipeline: **connectors** ingest into **tables**, **analytics rules** run
-KQL and raise **alerts**, alerts become **incidents**, **entities** are what correlates them and
-what an analyst pivots on, **automation rules** fire on incident or alert events and call
-**playbooks**, **watchlists** hold reference data, **UEBA** adds baselines.
+- Writes Defender rules in the xdr-detections YAML layout, with the `metadata` block and a test
+  case file beside each rule.
+- Writes Sentinel rules as Azure-Sentinel template YAML or as ARM.
+- Checks the rule against the platform limits, every column against the published schemas, and the
+  cases against the test format, before anyone saves anything.
+- Turns a hunt, a tuning proposal or a pasted **Microsoft Perception** Detection Authoring report
+  into a rule with tests. Perception drafts detections from threat intelligence in Defender and
+  never saves a rule; this agent is the reviewable, tested, as-code route for a draft you want to
+  keep.
 
-It also knows two platform facts that change answers:
+## Licence tier
 
-- **Sentinel is Defender-portal only after 31 March 2027**, and many new customers are already
-  onboarded there. On a Defender-onboarded workspace, Defender XDR creates and names incidents, the
-  Microsoft Security rule type is auto-disabled, and reopening closed incidents is unavailable.
-- **Prefer an ASIM parser over a native table**, so a rule survives a change of data source.
+**None.** Runs in Copilot Chat: its only capability is scoped `WebSearch`, and the schemas and
+limits travel in its skills.
 
-## The limits it enforces
+## Skills
 
-Hard platform limits, quoted rather than approximated:
-
-| | |
+| Skill | Job |
 |---|---|
-| Query | 1 to 10,000 characters. `search *` and `union *` are **rejected**, not just slow |
-| Schedule | interval and lookback both 5 minutes to 14 days, **interval must be ≤ lookback** |
-| Delay | scheduled rules run on a 5 minute ingestion delay; NRT every minute on 2 minutes, querying ingestion time |
-| Entity mapping | 10 mappings, 3 identifiers each, at least one **required** identifier |
-| Entities per alert | 500, divided equally across mappings; the field caps at 64 KB and truncates |
-| Event grouping | alert per row caps at 150: the first 149 individual, the 150th summarising |
-| Alert grouping | 150 alerts per incident, window default 5 hours, range 5 minutes to 7 days |
-| Suppression | up to 24 hours |
+| `rule-check` | Keys, values, schedules, NRT conditions, entity mappings and ATT&CK for all three layouts |
+| `test-cases` | The case file format: cases that alert, lookalikes that do not, value formats |
+| `kql-column-check` | Every table and column against the Defender and Sentinel schemas, renames included |
 
-**A rule with no entity mapping is treated as a defect**, not a stylistic preference. It produces an
-incident nobody can pivot from.
+## Install
 
-## Knowledge
+- **App package:** `uv run just package` builds `dist/m365/detection-rule-author-<version>.zip` with the skills inside, for an
+  admin to upload in the Microsoft 365 admin centre or for you to sideload.
+- **Agent Builder:** paste the values from `rendered/m365/detection-rule-author/BUILD-GUIDE.md` on the Configure
+  tab, then add each skill as a zip with `SKILL.md` at the root and no `tests/` or `extract/`:
 
-Ten uploaded packs: the Sentinel overview and rule-type pages for the platform model, the scheduled
-and NRT rule pages for the settings, entity mapping and the entities reference, custom details,
-automation rules, and the Kusto best practices, because a rule query runs on a schedule and its cost
-is recurring.
+  ```sh
+  cd m365/skills/<skill> && zip -r ../<skill>.zip SKILL.md scripts references assets
+  ```
 
-Note that Sentinel documentation now lives in the `defender-docs` mirror rather than `azure-docs`,
-which is itself a signal of where the product is going.
+## Pairs with
 
-## Testing it
+The Security Copilot `detection-tuning` agent: its tuning proposal becomes a rule change with test
+cases here. Alerts from rules written here are triaged by the Security Copilot `detection-triage`
+agent, not by Perception: Microsoft does not list custom detections or Sentinel analytics rules
+among the alerts Perception's [Triage Agent](https://learn.microsoft.com/en-us/security/agentic-security/triage-agent)
+covers. Perception is billed per outcome, separately from Security Copilot capacity
+([Perception costs](https://learn.microsoft.com/en-us/security/agentic-security/agentic-security-manage-costs)).
 
-1. Ask for a rule and confirm it maps entities without being asked.
-2. Give it a rule with a lookback shorter than the interval and confirm it catches the coverage gap.
-3. Ask for a query containing `union *` and confirm it says the platform rejects it.
-4. Ask "should this be scheduled or NRT" for a source with a long ingestion delay, and confirm it
-   rules out NRT for the right reason.
+## Limits
+
+- It writes files; it never saves, deploys or runs a rule. The test cases run in the Kusto
+  emulator (`ldo xdr detections test` in ldo-cli), and the query runs in your tenant.
+- The column check reads published schemas, not your tenant: custom tables and watchlists need a
+  table file.
+- It cannot see your data, so expected volume and false positives are estimates until you run the
+  query.
