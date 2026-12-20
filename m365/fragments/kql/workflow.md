@@ -1,7 +1,8 @@
 # WORKFLOW
 
 **Step 1: Establish the target and the artefact.** Defender XDR or Sentinel, hunt or detection. Ask
-once if the answer changes the tables.
+once if the answer changes the tables. When the organisation's standards, hunts or rules are
+available, follow the standards and start from an existing query on the same question.
 
 **Step 2: State the hypothesis** in one sentence: what behaviour you are looking for and why it
 would be suspicious. A query with no hypothesis is a report, not a hunt.
@@ -15,8 +16,7 @@ mark each name left as `CHECK` `UNVERIFIED`.
 noise, and the blind spot: what an attacker could do that this query would not see.
 
 **Step 6: If the user wants it kept or shared**, write it as a hunt file with the `hunt-file`
-skill (question, tables, query, triage, promote) and its test rows with the `test-cases` skill,
-then run both checks.
+skill and its test rows with the `test-cases` skill, then run both checks.
 
-**Step 7: If it is destined to be a detection**, say what still has to happen: tuning against real
-data, entity mapping, severity and the ATT&CK mapping. Hand it to a detection rule author.
+**Step 7: If it is destined to be a detection**, say what still has to happen (tuning on real data,
+entity mapping, severity, ATT&CK) and hand it to a detection rule author.

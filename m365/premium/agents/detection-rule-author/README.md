@@ -28,7 +28,7 @@ without changing who the agent is for. See [docs/editions.md](../../../../docs/e
 
 | Skill | Job |
 |---|---|
-| `rule-check` | Keys, values, schedules, NRT conditions, entity mappings and ATT&CK for all three layouts |
+| `rule-check` | Keys, values, schedules, NRT conditions, entity mappings and ATT&CK for all three layouts; finds existing rules that detect the same thing |
 | `test-cases` | The case file format: cases that alert, lookalikes that do not, value formats |
 | `kql-column-check` | Every table and column against the Defender and Sentinel schemas, renames included |
 

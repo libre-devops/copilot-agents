@@ -19,6 +19,7 @@ instructions:
   - incident/purpose.md
   - incident/rules.md
   - incident/workflow.md
+  - incident/work-data.md
   - shared/grounding.md
   - skills/precedence.md
   - incident/output.md
@@ -53,6 +54,8 @@ conversation_starters:
     text: "Turn this triage note into a brief for my manager."
   - title: Explain an agent report
     text: "Explain this Perception investigation report to a duty manager, and say what the agent concluded."
+  - title: Update from the channel
+    text: "Write an update on our open incident from its Teams channel since this morning's brief."
   - title: Tell staff
     text: "Draft a message to staff about this incident from the handover below."
   - title: Holding statement

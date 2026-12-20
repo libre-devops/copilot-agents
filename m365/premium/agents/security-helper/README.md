@@ -25,12 +25,13 @@ without changing who the agent is for. See [docs/editions.md](../../../../docs/e
 
 | Skill | Job |
 |---|---|
-| `policy-answer` | Finds and quotes the policy clauses that answer a question |
+| `policy-answer` | Finds and quotes the policy clauses that answer a question, from the example library or the organisation's own policies |
 | `message-check` | Sender, authentication, link, attachment and lure red flags in a pasted email |
 | `label-guide` | Card numbers, IBANs, secrets and taxonomy keywords, and the label they call for |
 
 **Before release**, replace the example policies in `policy-answer/references/` and the example
-label taxonomy in `label-guide/references/` with the organisation's own.
+label taxonomy in `label-guide/references/` with the organisation's own. A policy the agent reads
+from the organisation's library outranks the example.
 
 ## Install
 
