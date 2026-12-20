@@ -21,9 +21,10 @@ def test_defaults_give_a_valid_profile(repo: Path) -> None:
     assert profile["backend"] == ["defender", "sentinel"]
     assert profile["datasets"]["ticket_ledger"] is None
     assert profile["datasets"]["cases"] is None
-    assert profile["perception"] == {"agent_tag": "Agent", "agent_owner_names": []}
+    assert profile["perception"] == {"agent_tag": "Agent"}
     assert profile["triage"] == {"min_alert_age_minutes": 15}
     assert profile["lists"]["perception_triage_titles"] == {"values": []}
+    assert profile["lists"]["perception_agent_owners"] == {"values": []}
 
     checked = run(repo, "render.py", "--profile", "acme", "--platform", "m365")
     assert checked.returncode == 0, checked.stderr

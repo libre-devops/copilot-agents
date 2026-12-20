@@ -44,7 +44,6 @@ app_id_namespace: 05e4add6-54db-57af-930c-3d56d1b01ac1
 app_ids:
   terraform-author: 6e73821a-ca55-46b1-b239-756d4c768a32
   logic-app-author: 9707f0fe-14fe-454e-afb0-22e3f0116882
-  agent-author: 67215524-85b2-4b5c-b516-cb02dfc69653
   # Renamed agents keep the app id of the agent they replace, so an installed copy updates in
   # place instead of appearing twice. agent-reviewer replaces agent-author;
   # detection-rule-author replaces sentinel-rule-author (whose id was derived, pinned here).
@@ -77,11 +76,9 @@ security_copilot:
 backend: [defender, sentinel]
 
 # Microsoft Perception. The agents never re-triage what Perception's Triage Agent already handled:
-# a fetch skips anything carrying this tag or owned by one of these names. Add the display names of
-# your Perception agent identities, as they appear in the incident Owner and ModifiedBy fields.
+# a fetch skips an incident carrying this tag, or owned by a name in lists.perception_agent_owners.
 perception:
   agent_tag: Agent
-  agent_owner_names: []
 
 # Alerts younger than this are left alone, so the Triage Agent and the Sentinel sync act first.
 triage:
@@ -101,3 +98,5 @@ lists:
   # Alert titles the Perception Triage Agent covers, copied from its documentation page with the date.
   # Empty: no alert is marked as covered.
   perception_triage_titles: {values: []}
+  # Your Perception agent identities, as they appear in the incident Owner and ModifiedBy fields.
+  perception_agent_owners: {values: []}

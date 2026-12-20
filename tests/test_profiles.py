@@ -51,7 +51,7 @@ def test_defaults_fill_the_security_copilot_block() -> None:
     assert sc["cadence_seconds"] == {}
     assert sc["max_items"] == 5
     assert profile["backend"] == ["defender", "sentinel"]
-    assert profile["perception"] == {"agent_tag": "Agent", "agent_owner_names": []}
+    assert profile["perception"] == {"agent_tag": "Agent"}
     assert profile["triage"] == {"min_alert_age_minutes": 15}
     assert profile["datasets"] == {} and profile["lists"] == {}
 
@@ -60,10 +60,11 @@ def test_defaults_fill_the_security_copilot_block() -> None:
 def test_perception_keys_and_cases_are_explicit(name: str) -> None:
     raw = load_raw(name)
     assert raw["perception"]["agent_tag"] == "Agent"
-    assert isinstance(raw["perception"]["agent_owner_names"], list)
+    assert "agent_owner_names" not in raw["perception"]
     assert raw["triage"]["min_alert_age_minutes"] >= 15
     assert "cases" in raw["datasets"]
     assert "values" in raw["lists"]["perception_triage_titles"]
+    assert "values" in raw["lists"]["perception_agent_owners"]
 
 
 def test_cases_are_off_by_default() -> None:

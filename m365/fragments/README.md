@@ -3,12 +3,13 @@
 Reusable Markdown blocks, concatenated in the order an agent lists them into the manifest
 `instructions` field. Written once here, inherited everywhere, budget checked at build time.
 
-| Directory | Scope |
+| Directory | Used by |
 |---|---|
-| `shared/` | house rules every agent inherits |
-| `terraform/` | the Libre DevOps Terraform Standard, distilled to enforceable rules |
-| `logic-app/` | Workflow Definition Language and the Libre DevOps Logic App Standard |
-| `agent/` | the declarative agent manifest, its limits, and how to write instructions |
+| `shared/` | every agent, as each lists them |
+| `skills/` | every agent with skills: when to call a skill and trust its result |
+| `helper/`, `incident/`, `audit/` | `security-helper`, `incident-explainer`, `audit-evidence` |
+| `detection/`, `kql/`, `agent/` | `detection-rule-author`, `kql-hunt-author`, `agent-reviewer` |
+| `terraform/`, `logic-app/`, `azure/`, `powershell/`, `defender/` | `terraform-author`, `logic-app-author`, `azure-infra-consultant`, `powershell-author`, `mde-exclusion-reviewer` |
 
 ## The shared fragments
 
@@ -22,9 +23,9 @@ Reusable Markdown blocks, concatenated in the order an agent lists them into the
 `grounding.md` and `output-contract.md` are load bearing. They are what stop an agent inventing a
 provider argument and truncating a file with "rest unchanged". Do not drop them to free up budget.
 
-`literal-execution.md` is inherited by `terraform-author` and `logic-app-author` but deliberately
-not by `agent-author`: Microsoft documents it as a remedial stabiliser, and its "never infer intent"
-framing fights a design agent whose first step is to ask a clarifying question.
+`literal-execution.md` is inherited by most agents but deliberately not by `agent-reviewer` or
+`security-helper`: Microsoft documents it as a remedial stabiliser, and its "never infer intent"
+framing fights an agent that has to use judgement or ask a clarifying question first.
 
 ## Conventions
 
@@ -34,4 +35,4 @@ framing fights a design agent whose first step is to ask a clarifying question.
   missed.
 - No em dashes or en dashes. The renderer fails the build and names the line.
 
-Full guidance in [docs/authoring.md](../docs/authoring.md).
+Full guidance in [docs/authoring.md](../../docs/authoring.md).

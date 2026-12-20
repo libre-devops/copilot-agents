@@ -6,16 +6,23 @@ is crossed.
 
 ## What each agent uses today
 
-| Agent | Capability | Source |
-|---|---|---|
-| `terraform-author` | `WebSearch` | `libredevops.org/docs/documents`, the HashiCorp language reference, the Libre DevOps registry namespace, Microsoft Learn's Azure documentation |
-| `logic-app-author` | `WebSearch` | `libredevops.org/docs/documents`, Microsoft Learn's Azure and connector documentation |
-| `agent-author` | `WebSearch` | Microsoft Learn's Microsoft 365 and Teams documentation, `developer.microsoft.com/json-schemas`, `libredevops.org/docs/documents` |
-| `azure-infra-consultant` | `WebSearch` | Microsoft Learn's Azure and Cloud Adoption Framework documentation, the Libre DevOps registry namespace, `libredevops.org/docs/documents` |
-| `kql-hunt-author` | `WebSearch` | Microsoft Learn's Kusto, Defender XDR and Azure documentation, `libredevops.org/docs/documents` |
-| `sentinel-rule-author` | `WebSearch` | Microsoft Learn's Azure, Kusto and unified security operations documentation, `libredevops.org/docs/documents` |
-| `mde-exclusion-reviewer` | `WebSearch` | Microsoft Learn's Defender for Endpoint, Defender XDR and Intune documentation, `libredevops.org/docs/documents` |
-| `powershell-author` | `WebSearch` | Microsoft Learn's PowerShell and Azure documentation, the PowerShell Gallery, `libredevops.org/docs/documents` |
+| Agent | Web search | Knowledge files | Skills |
+|---|---|---|---|
+| `terraform-author` | your docs site, the HashiCorp language reference, your registry namespace, Microsoft Learn Azure | Terraform Standard, Azure Naming Convention, azapi provider and resource | none |
+| `logic-app-author` | your docs site, Microsoft Learn Azure and connectors | Logic App Standard, annotated workflow definition schema, WDL schema, triggers and actions, expression functions, azapi provider and resource | none |
+| `azure-infra-consultant` | Microsoft Learn Azure and Cloud Adoption Framework, your registry namespace, your docs site | Terraform, naming and CI/CD standards, CAF design areas, resource naming and abbreviations | none |
+| `powershell-author` | Microsoft Learn PowerShell and Azure, the PowerShell Gallery, your docs site | PowerShell Standard | none |
+| `mde-exclusion-reviewer` | Microsoft Learn Defender for Endpoint, Defender XDR and Intune, your docs site | the never-exclude lists, the exclusion references, the ASR rules reference | none |
+| `kql-hunt-author` | Microsoft Learn Kusto, Defender XDR and Azure, your docs site | none | `kql-column-check`, `hunt-file`, `test-cases` |
+| `detection-rule-author` | Microsoft Learn Defender XDR, Azure and Kusto, your docs site | none | `rule-check`, `test-cases`, `kql-column-check` |
+| `agent-reviewer` | Microsoft Learn Microsoft 365, Copilot and legal, your docs site | none | `manifest-check`, `skill-check`, `scc-check` |
+| `audit-evidence` | Microsoft Learn Entra, Purview, Defender XDR and Graph | none | `evidence-plan`, `evidence-index-check` |
+| `security-helper` | none | none | `policy-answer`, `message-check`, `label-guide` |
+| `incident-explainer` | none | none | `incident-brief`, `stakeholder-messages`, `notification-clock` |
+
+The six agents with skills carry their reference facts in the skills (`references/` in each skill
+folder), which travel in the app package, rather than in knowledge files a person uploads by hand.
+They also declare `CodeInterpreter`, so the skill scripts can run.
 
 `WebSearch` is in the no-licence tier: it works for Copilot Chat users with no Microsoft 365 Copilot
 licence and no metering, which makes it the right default for an open source agent that strangers
@@ -33,13 +40,11 @@ it off in the Copilot UI without a new package.
 
 ## EmbeddedKnowledge, and why it is off by default
 
-`logic-app-author` declares the Azure workflow definition schema as embedded knowledge, and
-`agent-author` declares the declarative agent schema, because grounding in the actual schema is
-worth far more than a web search. Neither is emitted unless you ask for it:
+An agent can list files under `embedded_knowledge` to have them emitted as the `EmbeddedKnowledge`
+capability. No shipped agent does, and nothing is emitted unless you ask for it:
 
 ```bash
-just render logic-app-author --with-embedded-knowledge
-just render agent-author --with-embedded-knowledge
+uv run tools/render.py --with-embedded-knowledge
 ```
 
 The reason is recorded in [platform-notes.md](platform-notes.md): the capability is in the schema,
@@ -49,14 +54,14 @@ would ship a package the platform may reject. Turn it on once your tenant suppor
 Limits, enforced by both the renderer and the linter:
 
 - At most **10** files, each **1 MB** or smaller.
-- Types: `.doc`, `.docx`, `.ppt`, `.pptx`, `.xls`, `.xlsx`, `.txt`, `.pdf`. Note that JSON is not
-  on that list, which is why `m365/knowledge/workflowdefinition.schema.json` is emitted into the package
-  as `workflowdefinition.schema.txt`.
+- Types: `.doc`, `.docx`, `.ppt`, `.pptx`, `.xls`, `.xlsx`, `.txt`, `.pdf`. JSON is not on that
+  list, so a JSON source is emitted with a `.txt` name.
 
 ## Uploaded knowledge is the default, and it comes first
 
-Every agent ships a **knowledge pack**: the standards it is meant to enforce, converted to `.txt`
-and staged in `rendered/m365/<agent>/knowledge/` ready to drag into Agent Builder's Knowledge section.
+The five engineering agents ship a **knowledge pack**: the standards they are meant to enforce,
+converted to `.txt` and staged in `rendered/m365/<agent>/knowledge/` ready to drag into Agent
+Builder's Knowledge section.
 The build guide lists them as step one, before any website.
 
 This is deliberate. Uploaded knowledge is the only grounding route that needs **no connector, no
@@ -78,16 +83,8 @@ of moving on. That turns the silent failure described in the next section into a
 fetches, converts and writes them; the result is committed so a render needs no network and the
 exact bytes an agent is grounded in show up in a diff.
 
-| Agent | Knowledge |
-|---|---|
-| `terraform-author` | the Terraform Standard, the Azure Naming Convention |
-| `logic-app-author` | the Azure Logic App Standard, the workflow definition schema |
-| `agent-author` | the declarative agent manifest schema |
-| `azure-infra-consultant` | the Terraform, naming and CI/CD standards, the CAF landing zone design areas, resource naming and abbreviations |
-| `kql-hunt-author` | the house KQL and Defender XDR cheatsheets, the Kusto best practices and join reference, the Defender XDR hunting schema and limits |
-| `sentinel-rule-author` | the Sentinel overview and rule types, scheduled and NRT rules, entity mapping and the entities reference, custom details, automation rules, Kusto best practices |
-| `mde-exclusion-reviewer` | Microsoft's never-exclude lists, the exclusion references, the ASR rules reference |
-| `powershell-author` | the PowerShell Standard |
+The table at the top lists which agent uses which file. A file no agent uses is removed, with its
+`sources.yaml` entry.
 
 MDX is stripped to prose and code (fenced blocks are kept verbatim, since for a standards document
 they are the most valuable part) and JSON is pretty printed, because Agent Builder accepts

@@ -96,10 +96,19 @@ incident, so the agents stay keyed on the incident and read it from `SecurityInc
 
 - **Agents never re-triage what Perception handled.** Microsoft Perception's Triage Agent writes its
   verdict into the same incident: it classifies the alert, resolves false positives, assigns the
-  alert to itself and tags the incident. `detection-triage` skips anything already classified or
-  closed, tagged with `perception.agent_tag`, owned by a name in `perception.agent_owner_names`, or
-  younger than `triage.min_alert_age_minutes` (default 15). The Triage Agent does not take custom
-  detections or Sentinel analytics rules, which is what `detection-triage` covers.
+  alert to itself and tags the incident. `detection-triage` checks in two places:
+  - `FetchAlertsToTriage` leaves out alerts that are resolved or dismissed, younger than
+    `triage.min_alert_age_minutes` (default 15), or whose `Title` is in the list
+    `perception_triage_titles` (the alert titles the Triage Agent covers). The alerts tables have no
+    column saying the Triage Agent supports an alert, so the title list is the test.
+  - `CheckHandledElsewhere` is the incident gate, and `TriageAlert` calls it first for each alert.
+    It returns the incident when it is classified, closed, tagged with `perception.agent_tag`, or
+    owned by a name in the list `perception_agent_owners`. A row means another analyst or agent
+    has it, and the agent reports that instead of triaging.
+
+  The Triage Agent does not take custom detections or Sentinel analytics rules, which is what
+  `detection-triage` covers. `shift-handover` and `detection-tuning` use the same tag and list to
+  count what agents handled.
 - **Cases are optional.** Custom statuses, SLA state and generic (manual or multi-incident) cases do
   not sync to the incident. The `cases` dataset rebuilds case state from the `SecurityCaseEvent`
   table. It is off by default (`datasets.cases: null`) and needs a Sentinel workspace. No agent
