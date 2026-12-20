@@ -149,8 +149,8 @@ SkillGroups:
       - Name: GetTicketState
         DisplayName: Get an incident's ticket state
         Description: >-
-          Returns the ticket state of one incident from the ticket ledger: open, closed, failed,
-          skipped, pending, or not assessed when the ledger has no row for it.
+          Returns the ticket state of one incident from the ticket ledger: open, closed, merged,
+          failed, skipped, pending, or not assessed when the ledger has no row for it.
         Inputs:
           - Name: IncidentId
             Description: The incident id (the incident's resource name) from GetIncidentForAlert.

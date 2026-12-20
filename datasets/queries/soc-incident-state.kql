@@ -26,8 +26,8 @@ SocIncidents_CL
 | join kind=leftouter (
     SocIncidents_CL
     | where Stage in ("opened", "noted", "closed")
-    | extend TicketStage = Stage
-    | summarize arg_max(TimeGenerated, TicketStage) by CorrelationId
+    | extend TicketStage = Stage, TicketDetail = Detail
+    | summarize arg_max(TimeGenerated, TicketStage, TicketDetail) by CorrelationId
   ) on CorrelationId
 // With no ticket row, from the latest of received, failed and skipped.
 | join kind=leftouter (
@@ -36,7 +36,9 @@ SocIncidents_CL
     | extend AttemptStage = Stage, AttemptDetail = Detail
     | summarize arg_max(TimeGenerated, AttemptStage, AttemptDetail) by CorrelationId
   ) on CorrelationId
+// A closed row whose Detail starts with "Merged into another incident. " is a merge.
 | extend TicketState = case(
+    TicketStage == "closed" and TicketDetail startswith_cs "Merged into another incident. ", "merged",
     TicketStage == "closed", "closed",
     isnotempty(TicketStage), "open",
     AttemptStage in ("failed", "skipped"), AttemptStage,
@@ -46,4 +48,5 @@ SocIncidents_CL
     Stage, Decision, Responder, LastStepTime = TimeGenerated, Steps, TicketSystem, TicketId,
     TicketNumber, TicketUrl, LastWorkflow = Workflow, LastRunId = RunId,
     Failed = Stage == "failed", TicketState,
-    TicketReason = iff(TicketState in ("failed", "skipped"), AttemptDetail, "")
+    TicketReason = case(TicketState in ("failed", "skipped"), AttemptDetail,
+        TicketState == "merged", TicketDetail, "")

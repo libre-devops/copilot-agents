@@ -20,6 +20,17 @@ cases:
         - {CorrelationId: i2, TicketState: failed, TicketReason: Responder did not finish in 30 minutes}
         - {CorrelationId: i3, TicketState: pending}
         - {CorrelationId: i4, TicketState: closed, TicketNumber: INC4}
+  - name: A ticket closed as merged while the incident still shows open is listed as merged
+    expect: rows
+    count: 1
+    columns: [IncidentId, TicketState, TicketNumber, TicketReason]
+    output:
+      - {IncidentId: i6, TicketState: merged, TicketNumber: INC6, TicketReason: Merged into another incident. Ticket closed as merged.}
+    rows:
+      incidents:
+        - {IncidentId: i6, IncidentNumber: 6, Title: F, Severity: Medium, Status: Active, CreatedTime: -2h}
+      ticket_ledger:
+        - {CorrelationId: i6, TicketState: merged, TicketNumber: INC6, TicketReason: Merged into another incident. Ticket closed as merged.}
   - name: Every open incident has an open ticket
     expect: no_rows
     rows:

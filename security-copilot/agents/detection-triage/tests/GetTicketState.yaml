@@ -18,6 +18,16 @@ cases:
     rows:
       ticket_ledger:
         - {CorrelationId: inc-1, Stage: opened, TicketState: open, TicketNumber: INC0010001}
+  - name: A merged incident gives merged, with the merge Detail as the reason
+    inputs: {IncidentId: inc-3}
+    expect: rows
+    count: 1
+    columns: [CorrelationId, TicketState, TicketNumber, TicketReason]
+    output:
+      - {CorrelationId: inc-3, TicketState: merged, TicketNumber: INC0010003, TicketReason: Merged into another incident. Ticket closed as merged.}
+    rows:
+      ticket_ledger:
+        - {CorrelationId: inc-3, Stage: closed, TicketState: merged, TicketNumber: INC0010003, TicketReason: Merged into another incident. Ticket closed as merged., LastStepTime: -10m, Failed: false}
   - name: No incident id gives no rows
     inputs: {IncidentId: ""}
     expect: no_rows
