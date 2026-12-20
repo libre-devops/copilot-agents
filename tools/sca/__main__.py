@@ -145,7 +145,7 @@ def cmd_emulator(args) -> int:
     return 2
 
 
-def test_plan(root: Path, profile_id: str) -> list[dict]:
+def plan_runs(root: Path, profile_id: str) -> list[dict]:
     """The `ldo copilot test` runs for one profile's test-mode render: one per agent and one for the
     dataset adapters. Only queries that have a case file are passed."""
     base = test_dir(profile_id, root)
@@ -187,7 +187,7 @@ def cmd_test(args) -> int:
     root = _root(args)
     ldo = shlex.split(args.ldo)
     failed = 0
-    for run in test_plan(root, args.profile):
+    for run in plan_runs(root, args.profile):
         for stem in run["untested"]:
             print(f"WARN  {run['name']}: {stem} has no cases")
         if not run["queries"]:

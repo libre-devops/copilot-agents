@@ -2,7 +2,7 @@
 id: default
 publisher: {name: Fixture Org}
 security_copilot:
-  descriptor_prefix: Fixture
+  descriptor_prefix: Fx
   publisher: Fixture Org
   product: Fixture Agents
   cadence_seconds: {}
