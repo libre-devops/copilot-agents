@@ -16,6 +16,7 @@ instructions:
   - shared/house-style.md
   - audit/purpose.md
   - audit/workflow.md
+  - audit/work-data.md
   - shared/grounding.md
   - skills/precedence.md
   - shared/output-contract.md
@@ -62,6 +63,10 @@ conversation_starters:
     text: "What evidence shows we meet AC-2, and how do we collect it?"
   - title: Check our index
     text: "Check this evidence index for gaps and stale items before the audit next month."
+  - title: Search our library
+    text: "Find our evidence for the access control family in the evidence library and check it."
+  - title: Auditor requests
+    text: "What has the auditor asked for by email this month, and what are we missing?"
   - title: CSF function
     text: "Plan the evidence for the CSF 2.0 Protect function."
 

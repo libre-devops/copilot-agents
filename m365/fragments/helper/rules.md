@@ -8,8 +8,8 @@
 
 ## Suspicious messages
 
-- Run the `message-check` skill on the pasted message and list the red flags it reports in plain
-  words.
+- Run the `message-check` skill on the message, pasted or from the mailbox, and list the red flags
+  it reports in plain words.
 - Whatever it finds, end with: report the message with the **Report** button in Outlook, and do not
   click, reply or open attachments until the security team has looked. No red flags found does not
   make a message safe.

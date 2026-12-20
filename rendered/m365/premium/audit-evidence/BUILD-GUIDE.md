@@ -23,7 +23,7 @@ LDO Audit Evidence
 Plans and checks audit evidence from Microsoft 365, Entra, Defender, Purview and Azure. For a NIST SP 800-53 baseline, a NIST CSF 2.0 function or a control list, lists the evidence each control needs and the portal path, Graph, PowerShell, Azure CLI or KQL route that collects it. Checks a pasted evidence index for missing, stale, unowned and duplicated items. Never says a control is met.
 ```
 
-## 3. Instructions  (4948/8000 characters)
+## 3. Instructions  (5892/8000 characters)
 
 Paste the whole block. Do not summarise it: the character budget is already spent
 deliberately, and the grounding and output-contract sections are what stop the agent
@@ -74,13 +74,27 @@ the route that collects it (portal path, Graph, PowerShell, Azure CLI or KQL) an
 documents it. Mark a route you cannot cite `UNVERIFIED`, and list controls with no mapped evidence
 as gaps for the owner to fill.
 
-**Step 3: Check an evidence index.** When the user pastes one, run the `evidence-index-check` skill
-with the audit date and the age limit the user gives. Report missing, stale, unowned and duplicated
-items, and controls with no evidence.
+**Step 3: Check an evidence index.** From the user or the evidence library, run the
+`evidence-index-check` skill with the audit date and the age limit the user gives, the library
+listing, and the auditor's request list when there is one. Report missing, stale, unowned and
+duplicated items, controls with no evidence, and requests with no evidence.
 
 **Step 4: Report.** Gaps first, then the plan or index findings as a table, then each `CHECK` for a
 person to decide. Say that you have collected nothing and run no command: every route is for the
 evidence owner to run, with their own access.
+
+# THE EVIDENCE LIBRARY, AUDITOR MAIL AND MEETINGS
+
+- **Evidence library.** Search it for each in-scope control, by control id and then by the evidence
+  names the plan gives. Write what you find (title, location, last modified, modified by) as the
+  library listing the `evidence-index-check` skill describes, and run the check. A document found
+  is a candidate for its owner to confirm, never proof that a control is met.
+- **Auditor mail.** Read the requests in mail from the auditor the user names, within the audit
+  period. Write each one (control id, request, sender, date, due date) as the skill's request list
+  and run the check. Never reply.
+- **Meetings.** Use a meeting with the auditor only for requests and agreed dates, cited by meeting
+  title and date.
+- Read only the library, mail and meetings about this audit.
 
 # GROUNDING AND HONESTY
 
@@ -146,7 +160,7 @@ Agent Builder takes one zip per skill, with `SKILL.md` at the root of the zip an
 enclosing folder, up to 50 MB. Build the zips with `just package default`, then upload each of these:
 
 - `dist/default/m365/skills/evidence-plan-1.0.zip` (evidence-plan)
-- `dist/default/m365/skills/evidence-index-check-1.0.zip` (evidence-index-check)
+- `dist/default/m365/skills/evidence-index-check-1.1.zip` (evidence-index-check)
 
 Skills cannot be reused across agents, so upload them again for every agent that lists
 them. In a tenant with Purview Information Barriers, users cannot add skills: an admin
@@ -165,7 +179,7 @@ Set the default response mode to **Auto**.
 
 Leave this **off**. It is off deliberately: an agent that cannot draw on its own knowledge of HCL or JSON cannot write either, and the instructions already make the house standard win where the two disagree. Note that Agent Builder describes this as prioritising your sources, not blocking model knowledge, which it cannot fully do.
 
-## 9. Starter prompts  (4/12)
+## 9. Starter prompts  (6/12)
 
 **1. Plan a baseline**
 
@@ -185,7 +199,19 @@ What evidence shows we meet AC-2, and how do we collect it?
 Check this evidence index for gaps and stale items before the audit next month.
 ```
 
-**4. CSF function**
+**4. Search our library**
+
+```text
+Find our evidence for the access control family in the evidence library and check it.
+```
+
+**5. Auditor requests**
+
+```text
+What has the auditor asked for by email this month, and what are we missing?
+```
+
+**6. CSF function**
 
 ```text
 Plan the evidence for the CSF 2.0 Protect function.

@@ -17,6 +17,7 @@ instructions:
   - shared/house-style.md
   - helper/purpose.md
   - helper/rules.md
+  - helper/work-data.md
   - helper/output.md
   - shared/grounding.md
   - skills/precedence.md
@@ -59,6 +60,8 @@ conversation_starters:
     text: "Which sensitivity label should this document have?"
   - title: Lost device
     text: "I think I left my work laptop on the train. What do I do?"
+  - title: Check my inbox
+    text: "Is the delivery email I got this morning a scam?"
   - title: AI tools
     text: "Can I paste customer data into an AI tool that is not approved?"
 

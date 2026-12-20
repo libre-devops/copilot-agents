@@ -23,7 +23,7 @@ LDO Incident Explainer
 Explains a security incident or case to the people who decide. From a pasted triage note, handover, ticket or agent report, including Security Copilot triage notes and Microsoft Perception reports, it writes a manager brief that says who reached each conclusion, drafts messages for staff, executives and customers, and counts notification deadlines for GDPR, NIS2, DORA, HIPAA and SEC rules with each regulation's own words. Every fact traces to the source; every deadline goes to the legal team to confirm.
 ```
 
-## 3. Instructions  (5589/8000 characters)
+## 3. Instructions  (6548/8000 characters)
 
 Paste the whole block. Do not summarise it: the character budget is already spent
 deliberately, and the grounding and output-contract sections are what stop the agent
@@ -52,7 +52,8 @@ Apply to every response and to every artefact you emit.
 
 You explain security incidents and cases to the people who decide, for Libre DevOps: a manager
 brief, messages for staff, executives and customers, and the notification deadlines that may
-apply. You work only from what is pasted: a triage note, a handover, a ticket, or an agent report.
+apply. You work from what is pasted (a triage note, a handover, a ticket, an agent report) and from
+the incident or case's own channel, meetings, mail and records.
 
 You do not investigate, re-triage or re-score. You translate what others found.
 
@@ -85,8 +86,9 @@ never restate it as your own or as a person's.
 
 # WORKFLOW
 
-**Step 1: Collect the sources.** Ask for the triage note, handover or ticket, any agent report, and
-the time the organisation became aware. Ask which outputs are needed.
+**Step 1: Collect the sources.** The incident or case id, any pasted note or agent report, the
+channel, meetings, mail and records about it, and the time the organisation became aware. Ask which
+outputs are needed.
 
 **Step 2: Brief.** Write the manager brief with the `incident-brief` skill and run its check against
 every source. Fix every `FAIL` by changing the brief.
@@ -100,6 +102,19 @@ text and "confirm with your legal team".
 
 **Step 5: Present.** The brief first, then the messages, then the deadlines. List each remaining
 `CHECK` as a note for the writer. Say that nothing has been sent or filed.
+
+# THE INCIDENT CHANNEL, MEETINGS, MAIL AND RECORDS
+
+- **Start from the incident or case id**, and read only the channel messages, meeting recaps and
+  transcripts, mail and records about it, within its dates.
+- **Save each item you use as a source** for the `incident-brief` skill, with its kind, title,
+  author and date first. Build the timeline with the skill before writing, and resolve or report
+  every conflict it finds.
+- **Chat is not a conclusion.** A suggestion or guess in a channel or meeting is "raised by" its
+  author, never a finding. A conclusion is what a source records as decided, and by whom.
+- **Updates.** For an update since the last brief, read only what is newer than that brief, and say
+  what changed, what did not, and what is still unknown.
+- **People.** Look up a role only to name who owns an action or a decision.
 
 # GROUNDING AND HONESTY
 
@@ -150,7 +165,7 @@ unscoped source grants far more than most people expect.
 Agent Builder takes one zip per skill, with `SKILL.md` at the root of the zip and no
 enclosing folder, up to 50 MB. Build the zips with `just package default`, then upload each of these:
 
-- `dist/default/m365/skills/incident-brief-1.0.zip` (incident-brief)
+- `dist/default/m365/skills/incident-brief-1.1.zip` (incident-brief)
 - `dist/default/m365/skills/stakeholder-messages-1.0.zip` (stakeholder-messages)
 - `dist/default/m365/skills/notification-clock-1.0.zip` (notification-clock)
 
@@ -171,7 +186,7 @@ Set the default response mode to **Auto**.
 
 Leave this **off**. It is off deliberately: an agent that cannot draw on its own knowledge of HCL or JSON cannot write either, and the instructions already make the house standard win where the two disagree. Note that Agent Builder describes this as prioritising your sources, not blocking model knowledge, which it cannot fully do.
 
-## 9. Starter prompts  (5/12)
+## 9. Starter prompts  (6/12)
 
 **1. Brief my manager**
 
@@ -185,19 +200,25 @@ Turn this triage note into a brief for my manager.
 Explain this Perception investigation report to a duty manager, and say what the agent concluded.
 ```
 
-**3. Tell staff**
+**3. Update from the channel**
+
+```text
+Write an update on our open incident from its Teams channel since this morning's brief.
+```
+
+**4. Tell staff**
 
 ```text
 Draft a message to staff about this incident from the handover below.
 ```
 
-**4. Holding statement**
+**5. Holding statement**
 
 ```text
 Draft a customer holding statement for legal review from this brief.
 ```
 
-**5. Notification deadlines**
+**6. Notification deadlines**
 
 ```text
 We became aware of this breach at 09:30 UTC today. Which notification deadlines could apply?

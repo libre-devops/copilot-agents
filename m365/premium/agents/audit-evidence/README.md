@@ -25,7 +25,7 @@ without changing who the agent is for. See [docs/editions.md](../../../../docs/e
 | Skill | Job |
 |---|---|
 | `evidence-plan` | NIST control lists and baselines, and the evidence and route for each control |
-| `evidence-index-check` | Gaps, stale items and defects in an evidence index |
+| `evidence-index-check` | Gaps, stale items and defects in an evidence index, compared with the evidence library and the auditor's requests |
 
 The control lists come from NIST's published OSCAL files (public domain). ISO/IEC 27001, SOC 2
 and CIS text is licensed and not included: the agent works from the control ids you give it.

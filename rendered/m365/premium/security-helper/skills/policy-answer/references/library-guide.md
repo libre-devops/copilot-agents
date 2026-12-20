@@ -39,9 +39,12 @@ Review by: 2027-06-30
   outside any clause, and the check reports it.
 - Headings (`##`) group clauses; they are not clauses.
 - Keep rules as text in the Markdown. A rule in a picture cannot be found or quoted.
+- `Source:` is optional: the document's title and library, shown in each citation in place of the
+  file name. Use it for a policy copied from SharePoint.
 
 ## Size
 
 Every file in this folder is packaged with the skill, and the platform limits how many files an
 agent's skills hold. A large library belongs in SharePoint as the agent's knowledge source instead,
-which needs a Microsoft 365 Copilot licence or metered usage.
+which needs a Microsoft 365 Copilot licence or metered usage. The agent then copies the policies a
+question needs into files in this format at run time and searches them with `--file`.

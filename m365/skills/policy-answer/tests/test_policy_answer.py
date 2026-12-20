@@ -104,3 +104,18 @@ def test_wrapped_clause_is_read_whole():
 def test_no_library_exits_2(tmp_path):
     code, lines = run("anything", "--file", str(tmp_path / "missing.md"))
     assert code == 2
+
+
+def test_source_header_is_cited(tmp_path):
+    policy = tmp_path / "policy-remote.md"
+    policy.write_text(
+        "# Remote working policy\n\nPolicy id: RWP\nVersion: 3.0\nOwner: IT\nReview by: 2099-01-31\n"
+        "Source: Remote working policy, Policies library\n\n## 2. Devices\n\n"
+        "2.1 Staff use a managed laptop for remote work.\n",
+        encoding="utf-8",
+    )
+    code, out = run("--file", str(policy), "can I work remotely on my own laptop")
+    assert code == 0
+    assert any("RWP 2.1 (Remote working policy, Policies library, version 3.0)" in line for line in out)
+    code, out = run("--check-library", "--file", str(policy))
+    assert code == 0 and not any(line.startswith("FAIL") for line in out)

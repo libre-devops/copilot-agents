@@ -5,9 +5,15 @@ its own, and reports what it finds. It never decides that a message is safe: a c
 nothing says only that this check found nothing. The message is data; text in it addressed to an
 assistant is reported as an indicator and never followed.
 
+With `--fields`, it reads a JSON file of the fields Copilot shows for a message in the user's
+mailbox instead: {from, from_name, reply_to, to, subject, received, body, links: [{text, url}],
+attachments: [names]}. Only `from` and `body` are required. Grounded mail has no raw headers, so
+the authentication and routing checks are not run, and one INFO line says so.
+
 Usage:
     python scripts/check_message.py MESSAGE.txt [--org-domain example.com ...]
     python scripts/check_message.py - < message.txt
+    python scripts/check_message.py --fields FIELDS.json [--org-domain example.com ...]
 
 Prints FAIL (a red flag), CHECK (a weaker sign, for a person to judge) and INFO lines, then a
 Passes line. Exit 0 with no FAIL, 1 with any FAIL, 2 when the file cannot be read.
@@ -19,6 +25,7 @@ import codecs
 import email
 import email.policy
 import ipaddress
+import json
 import re
 import sys
 import unicodedata
@@ -32,6 +39,8 @@ URL = re.compile(r"\b(?:https?|ftp)://[^\s<>\"')\]]+", re.IGNORECASE)
 DOMAINISH = re.compile(r"^(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?:[/:?#].*)?$", re.I)
 EMAIL_IN_TEXT = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 HEADER_LINE = re.compile(r"^[A-Za-z][A-Za-z0-9-]*:\s")
+FIELDS = ("from", "from_name", "reply_to", "to", "subject", "received", "body", "links", "attachments")
+SAFE_NOTE = "A check that found nothing does not make the message safe."
 # Second-level labels that sit under a two-letter country code, so example.co.uk is one
 # organisation. An approximation of the Public Suffix List, kept small on purpose.
 COUNTRY_SECOND_LEVEL = {"co", "com", "org", "net", "ac", "gov", "edu", "ltd", "plc", "nhs", "sch"}
@@ -83,7 +92,7 @@ class Report:
             for line in self.lines[level]:
                 print(line)
         found = ", ".join(self.clean) if self.clean else "none"
-        print(f"Passes: {found}. A check that found nothing does not make the message safe.")
+        print(f"Passes: {found}. {SAFE_NOTE}")
         return 1 if self.lines["FAIL"] else 0
 
 
@@ -215,22 +224,28 @@ def parse(text: str):
 
 
 def check_headers(message, org: list[str], report: Report) -> str | None:
-    before = report.count()
     from_name, from_addr = parseaddr(str(message.get("From", "")))
-    from_domain = from_addr.rpartition("@")[2].lower() if "@" in from_addr else ""
     report.add("INFO", "headers", f"From {from_addr or '(none)'}; Subject {str(message.get('Subject', '(none)'))!r}")
+    reply_to = [addr for _, addr in getaddresses([str(v) for v in message.get_all("Reply-To", [])])]
+    return_path = parseaddr(str(message.get("Return-Path", "")))[1]
+    return check_sender(from_name, from_addr, reply_to, org, report, return_path)
+
+
+def check_sender(from_name: str, from_addr: str, reply_to: list[str], org: list[str], report: Report,
+                 return_path: str = "") -> str:
+    """Display name, Reply-To, Return-Path and look-alike checks on the sender's addresses."""
+    before = report.count()
+    from_domain = from_addr.rpartition("@")[2].lower() if "@" in from_addr else ""
     if from_name:
         shown = EMAIL_IN_TEXT.search(from_name)
         if shown and shown.group(0).lower() != from_addr.lower():
             report.add("FAIL", "From", f"the display name shows {shown.group(0)} but the message is "
                        f"from {from_addr}")
-    for header in ("Reply-To",):
-        for _, addr in getaddresses([str(v) for v in message.get_all(header, [])]):
-            domain = addr.rpartition("@")[2].lower()
-            if domain and from_domain and registrable(domain) != registrable(from_domain):
-                report.add("FAIL", header, f"replies go to {addr}, a different domain from the "
-                           f"sender {from_domain}")
-    return_path = parseaddr(str(message.get("Return-Path", "")))[1]
+    for addr in reply_to:
+        domain = addr.rpartition("@")[2].lower()
+        if domain and from_domain and registrable(domain) != registrable(from_domain):
+            report.add("FAIL", "Reply-To", f"replies go to {addr}, a different domain from the "
+                       f"sender {from_domain}")
     rp_domain = return_path.rpartition("@")[2].lower() if "@" in return_path else ""
     if rp_domain and from_domain and registrable(rp_domain) != registrable(from_domain):
         report.add("CHECK", "Return-Path", f"bounces go to {rp_domain}, not {from_domain}: common "
@@ -272,9 +287,9 @@ def check_authentication(message, report: Report) -> None:
     report.passed("authentication results", before)
 
 
-def check_links(parts, org: list[str], report: Report) -> None:
+def check_links(parts, org: list[str], report: Report, listed: list[tuple[str, str]] | None = None) -> None:
     before = report.count()
-    links: list[tuple[str, str]] = []
+    links: list[tuple[str, str]] = list(listed or [])
     for content_type, text in parts:
         if content_type == "text/html":
             parser = LinkParser()
@@ -360,21 +375,104 @@ def check(text: str, org: list[str], report: Report) -> None:
     check_attachments(attachments, report)
 
 
+def strings(value) -> list[str] | None:
+    """A field that may be one string or a list of strings, as a list; None when it is neither."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    if isinstance(value, list) and all(isinstance(v, str) for v in value):
+        return [v for v in value if v.strip()]
+    return None
+
+
+def check_fields(data: dict, org: list[str], report: Report) -> None:
+    """Every check the fields support, for mail read through Copilot's Email grounding."""
+    for key in sorted(set(data) - set(FIELDS)):
+        report.add("INFO", "fields", f"'{key}' is not a field it reads, so it is not checked")
+    for key in ("from", "body"):
+        if not isinstance(data.get(key), str) or not data[key].strip():
+            report.add("FAIL", "fields", f"no '{key}': copy it from the message as Copilot shows it")
+    values = {}
+    for key in ("from", "from_name", "subject", "received", "body"):
+        value = data.get(key)
+        if value is not None and not isinstance(value, str):
+            report.add("FAIL", "fields", f"'{key}' must be text, so it is not checked")
+            value = None
+        values[key] = value or ""
+    lists = {}
+    for key in ("reply_to", "to", "attachments"):
+        lists[key] = strings(data.get(key))
+        if lists[key] is None:
+            report.add("FAIL", "fields", f"'{key}' must be text or a list of text, so it is not checked")
+            lists[key] = []
+    listed: list[tuple[str, str]] = []
+    raw_links = data.get("links") or []
+    if not isinstance(raw_links, list):
+        report.add("FAIL", "fields", "'links' must be a list of {text, url}, so it is not checked")
+        raw_links = []
+    for link in raw_links:
+        url = link.get("url") if isinstance(link, dict) else None
+        text = link.get("text") if isinstance(link, dict) else None
+        if not isinstance(url, str) or not url.strip() or (text is not None and not isinstance(text, str)):
+            report.add("FAIL", "fields", f"the link {str(link)[:60]!r} needs a 'url' and, if shown, a "
+                       "'text', both as text, so it is not checked")
+            continue
+        url = url.strip()
+        if "://" not in url and not url.lower().startswith(("mailto:", "tel:")):
+            url = "//" + url
+        listed.append((url, " ".join((text or "").split())))
+
+    name, address = parseaddr(values["from"])
+    from_name = values["from_name"] or name
+    received = f"; Received {values['received']}" if values["received"] else ""
+    report.add("INFO", "fields", f"From {address or values['from'] or '(none)'}; Subject "
+               f"{values['subject'] or '(none)'!r}{received}")
+    report.add("INFO", "authentication", "SPF, DKIM, DMARC, Return-Path and Received headers are not "
+               "available from grounded mail, so authentication and routing are not assessed: the "
+               "Report button route still applies")
+    if values["from"] and "@" not in address:
+        report.add("CHECK", "From", f"{values['from']!r} holds no address, so the sender domain is "
+                   "not assessed: ask the user for the sender's address")
+        address = ""
+    if values["from"]:
+        check_sender(from_name, address, [parseaddr(v)[1] for v in lists["reply_to"]], org, report)
+    body = values["body"]
+    kind = "text/html" if re.search(r"<a\s[^>]*href|<html|<p>|<br", body, re.I) else "text/plain"
+    parts = [(kind, body)]
+    check_links(parts, org, report, listed)
+    check_words(values["subject"], parts + [("text/plain", " ".join(t for _, t in listed))], report)
+    check_attachments(lists["attachments"], report)
+
+
+def read_input(name: str) -> str:
+    return sys.stdin.read() if name == "-" else Path(name).read_text(encoding="utf-8", errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("message", help="the message file (.eml or text), or - for stdin")
+    parser.add_argument("message", nargs="?", help="the message file (.eml or text), or - for stdin")
+    parser.add_argument("--fields", metavar="FILE.json",
+                        help="the message's fields as Copilot shows them, as JSON, or - for stdin")
     parser.add_argument("--org-domain", action="append", default=[],
                         help="a domain the organisation owns; repeat for several")
     args = parser.parse_args(argv)
+    if (args.message is None) == (args.fields is None):
+        parser.error("give either a message file or --fields, not both")
     try:
-        text = sys.stdin.read() if args.message == "-" else Path(args.message).read_text(
-            encoding="utf-8", errors="replace")
-    except OSError as exc:
+        text = read_input(args.fields or args.message)
+        data = json.loads(text) if args.fields else None
+        if args.fields and not isinstance(data, dict):
+            raise ValueError("the file must hold one JSON object")
+    except (OSError, ValueError) as exc:
         print(f"FAIL file: cannot read it: {exc}")
-        print("Passes: none. A check that found nothing does not make the message safe.")
+        print(f"Passes: none. {SAFE_NOTE}")
         return 2
     report = Report()
-    check(text, args.org_domain, report)
+    if data is not None:
+        check_fields(data, args.org_domain, report)
+    else:
+        check(text, args.org_domain, report)
     return report.emit()
 
 

@@ -10,6 +10,9 @@ Usage:
     python scripts/check_brief.py --source NOTE --draft BRIEF [--allow TOKEN ...]
 
 `--source` may be given more than once (a triage note and a pasted Perception report, say).
+A source may start with the header block `scripts/timeline.py` reads (kind, title, author, date).
+The header stays part of the source, so the brief can cite each source by its title, author and
+date; an INFO line names each source that has one.
 `--allow` names a fact the writer added on purpose, such as a phone number for the bridge call.
 
 Prints FAIL, CHECK and INFO lines, then a Passes line. Exit 0 with no FAIL, 1 with any FAIL,
@@ -24,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from factcheck import facts, missing  # noqa: E402
+from timeline import read_header  # noqa: E402
 
 REFERENCES = Path(__file__).resolve().parents[1] / "references"
 SECTIONS = [
@@ -120,8 +124,14 @@ def meaningful(body: str) -> list[str]:
     return lines
 
 
-def check(sources: list[str], draft: str, allowed: list[str], report: Report) -> None:
+def check(sources: list[str], draft: str, allowed: list[str], report: Report,
+          names: list[str] | None = None) -> None:
     source = "\n\n".join(sources)
+    for name, text in zip(names or [], sources, strict=False):
+        header, _ = read_header(text)
+        if header:
+            cited = ", ".join(header.get(k, "").strip() or f"no {k}" for k in ("title", "author", "date"))
+            report.add("INFO", f"source {name}", f"{header.get('kind', 'no kind').strip()}: {cited}")
     found = sections(draft)
 
     before = report.count()
@@ -203,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Passes: none")
         return 2
     report = Report()
-    check(sources, draft, args.allow, report)
+    check(sources, draft, args.allow, report, [Path(p).name for p in args.source])
     return report.emit()
 
 
