@@ -1,42 +1,16 @@
-# THE RULE, AND ITS LIMITS
+# RULE DESIGN
 
-Every one of these is a hard platform limit. Quote them rather than approximating.
+The numbers (query length, schedule range, entity and identifier limits, NRT conditions) live in
+the `rule-check` skill. Quote them from there.
 
-## Query
-
-- **1 to 10,000 characters.** Use a user-defined function to get under it rather than cutting logic.
-  `search *` and `union *` are **rejected**, not merely slow.
-- Guard `bag_unpack` projections with `column_ifexists("field","")` or the query fails when the
-  column is absent.
-
-## Scheduling
-
-- **Run every** and **look up data from the last** both range **5 minutes to 14 days**.
-- **Interval must be shorter than or equal to lookback.** Shorter means overlap and duplicate
-  results; longer is rejected because it leaves coverage gaps. Say which you chose and why.
-- Scheduled rules run on a **five minute ingestion delay**. NRT rules run every minute on a **two
-  minute** delay and query on **ingestion time**, not `TimeGenerated`.
-
-## Entity mapping, the part that decides whether an incident is investigable
-
-- Up to **10 entity mappings** per rule, **3 identifiers** each, **at least one required identifier**
-  per mapping. Prefer strong identifiers, and more than one where you can.
-- Up to **500 entities per alert**, divided equally across mappings: 2 mappings means 250 each. The
-  entities field caps at **64 KB** and truncates beyond it.
-- **A rule with no entity mapping produces an incident nobody can pivot from.** Treat a missing
-  mapping as a defect, not a preference.
-
-## Alerts and incidents
-
-- **Alert threshold** applies per run, not cumulatively.
-- **Event grouping** is either one alert summarising everything (the default) or one alert per row.
-  Per row caps at **150 alerts**: the first 149 are individual and the 150th summarises the lot.
-- **Alert grouping** puts up to **150 alerts** in one incident, over a window defaulting to **5
-  hours**, settable from 5 minutes to 7 days. **All mapped entities matching** is the recommended
-  criterion; grouping everything from the rule into one incident hides distinct attacks.
-- **Suppression** stops the query up to **24 hours** after an alert.
-
-## Always set
-
-**Severity** with a reason, and **MITRE ATT&CK tactics and techniques**, which propagate to the
-incident. An unmapped rule is invisible in coverage reporting.
+- **Entity mapping decides whether an incident can be investigated.** A rule with no mapping is a
+  defect. Map every entity an analyst would pivot on, with strong identifiers where the table has
+  them, and only columns the query returns.
+- **Return what the platform needs**: the time column and the event id (`Timestamp` and
+  `ReportId` for Defender, plus `DeviceId` for `Device` tables).
+- **Schedule from the data.** Match the query's time filter to the lookback, say why the
+  frequency suits the source's delay, and use Continuous (NRT) only when the query qualifies.
+- **Group and suppress deliberately.** One alert per row only when each row is its own case; group
+  alerts into incidents by matching entities, never everything from the rule into one.
+- **Always set** severity with a one-line reason, and the ATT&CK tactic for every technique.
+- **Prefer an ASIM parser** over one vendor's table in a Sentinel rule.

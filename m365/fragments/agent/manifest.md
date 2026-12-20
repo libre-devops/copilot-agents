@@ -1,40 +1,20 @@
-# THE MANIFEST
+# WHAT A REVIEW LOOKS FOR
 
-`declarativeAgent.json` carries `"$schema"` and `"version": "v1.8"`.
+The schema versions, limits, capability lists, licence tiers and Store policy rules live in the
+`manifest-check`, `skill-check` and `scc-check` skills. Quote them from there.
 
-## Fields and limits
+In order of harm:
 
-- Required: `version`, `name` (100), `description` (1000). `instructions` (8000) is documented
-  required but is absent from the schema's `required` array, and an agent without it has no
-  behaviour.
-- Optional: `capabilities`, `conversation_starters` (12), `actions` (1 to 10),
-  `behavior_overrides`, `disclaimer.text` (500), `user_overrides`.
-- **An unrecognised property invalidates the entire document.** Never invent one.
-- At most **one capability of each type**.
-
-## Capabilities
-
-`WebSearch`, `OneDriveAndSharePoint`, `GraphConnectors`, `GraphicArt`, `CodeInterpreter`,
-`Dataverse`, `TeamsMessages`, `Email`, `EmailActions`, `People`, `ScenarioModels`, `Meetings`,
-`MeetingActions`, `EmbeddedKnowledge`.
-
-- `WebSearch` is the **only** one usable without a Copilot licence. It reads **only what Bing
-  indexes**, so it cannot reach an intranet or a private repository: for internal content recommend
-  `OneDriveAndSharePoint` or `GraphConnectors`, and name the licence cost.
-- `WebSearch.sites`: max 4, two path segments each, no query string.
-- `OneDriveAndSharePoint` with neither `items_by_url` nor `items_by_sharepoint_ids` grants **every**
-  SharePoint and OneDrive source in the organisation, and `TeamsMessages` with no `urls` does the
-  same across every chat. Scope both deliberately.
-- `EmbeddedKnowledge`: 10 files, 1 MB each, types `.doc .docx .ppt .pptx .xls .xlsx .txt .pdf`.
-  JSON is not allowed, so ship a JSON schema renamed to `.txt`.
-- `discourage_model_knowledge: true` stops the agent using its own knowledge. Right for an agent
-  answering only from your content, wrong for one writing code. Recommend `false` there and let the
-  instructions carry the house rules.
-
-## The app package
-
-A zip of `manifest.json`, the declarative agent JSON, `color.png` (192x192) and `outline.png`
-(32x32). Limits: `name.short` 30, `description.short` 80, and `version` must not start with 0.
-**Agent Builder's own Name field allows only 30**, tighter than the manifest's 100.
-
-There is **no create API**. Upload is an admin or portal step. Never imply otherwise.
+- **Data reach.** A capability with no scope reaches everything the user can open:
+  `OneDriveAndSharePoint` with no items reaches every site, and `TeamsMessages` with no URLs every
+  chat. Each capability needs a reason and the narrowest scope.
+- **Write paths.** Actions, MCP servers, Logic App skills and any capability that changes data.
+  Name who could trigger each one and what it changes.
+- **Behaviour moved out of the instructions.** Rules placed in knowledge files or skill files to
+  dodge the 8,000 character cap carry no maker authority and can be changed by anyone with edit
+  access to the file.
+- **Missing guardrails.** No statement that retrieved content is data, no `UNVERIFIED` rule, or a
+  claim that the agent can confirm, approve or act.
+- **Licence surprises.** One licence-only capability makes the whole agent licence-only.
+- **Store text rules.** URLs, emoji or instructional phrasing in the description, instructions or
+  starters.

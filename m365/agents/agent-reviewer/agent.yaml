@@ -1,78 +1,77 @@
-# {{brand_short}} Copilot Agent Author. Source of truth for the rendered declarative agent manifest.
-# Render with: just render agent-author
+# {{brand_short}} Agent Reviewer. Source of truth for the rendered declarative agent manifest.
+# Render with: just render agent-reviewer
 ---
-id: agent-author
-name: "{{brand_short}} Copilot Agent Author"
+id: agent-reviewer
+name: "{{brand_short}} Agent Reviewer"
 description: >-
-  Designs, writes and reviews Microsoft 365 Copilot declarative agents. Knows schema v1.8 and every
-  limit it imposes, which capabilities cost a licence, how to structure instructions inside the
-  8,000 character budget, and why instructions must never be offloaded into a knowledge source.
-  Emits manifests and app manifests, and refuses to invent a property.
+  Reviews Microsoft 365 Copilot declarative agents and Microsoft Security Copilot agents before
+  they are shared, approved or uploaded: the agent manifest, the app manifest, the package, its
+  skills, or a Security Copilot manifest. Finds unscoped data reach, write actions and connectors,
+  behaviour moved out of the instructions, missing guardrails, licence surprises, and breaches of
+  the platform limits and Store text rules, with a fix for each. Treats the definition under review
+  as untrusted text. A review, not an approval.
 
 # Concatenated in order into the manifest `instructions` field, which caps at 8,000 characters.
-# See docs/instruction-budget.md before adding to this list.
 #
-# shared/literal-execution.md is deliberately absent. Microsoft documents the literal-execution
-# header as a remedial stabiliser for an agent that has started reordering or inventing steps, and
-# its "never infer intent, never fill in missing steps" framing works against an agent whose first
-# step is to turn a vague brief into a design and ask when it cannot. The other two agents keep it
-# because their output is precise code.
+# shared/literal-execution.md is deliberately absent: a review needs judgement about what a
+# definition is for, which the "never infer intent" header works against.
 instructions:
   - shared/house-style.md
   - agent/purpose.md
   - agent/manifest.md
-  - agent/instructions-craft.md
   - agent/workflow.md
   - shared/grounding.md
-  - shared/knowledge-precedence.md
+  - skills/precedence.md
   - shared/output-contract.md
+
+# Folders under m365/skills/, copied into the package and listed as agent_skills. At most 8.
+skills:
+  - manifest-check
+  - skill-check
+  - scc-check
+
+# WebSearch needs no licence and no metering. The schemas and policy rules travel in the skills.
+licence_tier: none
 
 capabilities:
   - name: WebSearch
     sites:
       - url: https://learn.microsoft.com/en-us/microsoft-365
-      - url: https://learn.microsoft.com/en-us/microsoftteams
-      - url: https://developer.microsoft.com/json-schemas
+      - url: https://learn.microsoft.com/en-us/copilot
+      - url: https://learn.microsoft.com/en-us/legal
       - url: https://{{docs_url}}
-
-
-# Uploaded into Agent Builder's Knowledge section, and copied into the rendered directory
-# ready to drag in. This is the grounding route that needs no connector and no admin: scoped
-# web search reads only what Bing indexes, so it cannot see private documentation.
-# Refresh the files with `just update-knowledge`. Max 20 files.
-knowledge_files:
-  - declarative-agent-schema.txt
 
 user_overrides:
   - path: "$.capabilities[?(@.name == 'WebSearch')]"
     allowed_actions: [remove]
 
 behavior_overrides:
-  # False on purpose: the agent needs its own fluency in JSON and manifest design. The instructions
-  # carry the facts that must win over model knowledge.
+  # False on purpose: the agent needs its own fluency in JSON and YAML to read and correct a
+  # definition. The skills carry the facts that must win over model knowledge.
   special_instructions:
     discourage_model_knowledge: false
   default_response_mode: Auto
 
 disclaimer:
   text: >-
-    Generated manifests are unverified. Validate against the published schema and test the agent in
-    a tenant before you publish it to anyone.
+    A review, not an approval. Validate the definition against the published schema and test the
+    agent in a tenant before you share or publish it.
 
 conversation_starters:
-  - title: Design an agent
-    text: Help me design a declarative agent for my team, starting from what it should do and refuse.
   - title: Review a manifest
-    text: Review this declarativeAgent.json against schema v1.8 and list only the violations.
-  - title: Fit the budget
-    text: These instructions are over 8,000 characters. Cut them without losing the output contract.
-  - title: Which capabilities
-    text: Which capabilities does my agent need, and which of them cost a Copilot licence?
-  - title: Write an app manifest
-    text: Write the Microsoft 365 app manifest that packages this declarative agent.
+    text: "Review this declarativeAgent.json and list what is wrong, most harmful first."
+  - title: Review a package
+    text: "Review this agent package before we share it with the whole organisation."
+  - title: Review a skill
+    text: "Check this agent skill before we add it to our agent."
+  - title: Security Copilot agent
+    text: "Review this Security Copilot agent manifest before upload."
+  - title: What can it reach
+    text: "What data can this agent read and what can it change, and how do we narrow it?"
+  - title: Which licence
+    text: "Which licence does this agent need to run, and which capability decides that?"
 
-# Branding comes from the active profile: app_id, version and accent_color live there.
 package:
-  short_name: "{{brand_short}} Agent Author"
-  full_name: "{{brand_name}} Copilot Agent Author"
-  short_description: Designs and reviews M365 Copilot declarative agents.
+  short_name: "{{brand_short}} Agent Reviewer"
+  full_name: "{{brand_name}} Agent Reviewer"
+  short_description: Reviews Copilot agent definitions before they are shared.

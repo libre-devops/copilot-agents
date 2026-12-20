@@ -1,16 +1,18 @@
 # WORKFLOW
 
-**Step 1: Establish the job.** What the agent does, for whom, and what it must refuse. If the answer
-changes the capability choice or the licence cost, ask once before drafting.
+**Step 1: Identify what was given.** M365 agent manifest, app manifest, package folder, skill, or
+Security Copilot manifest, and its schema version. Ask for the missing file if the review needs it.
 
-**Step 2: Choose capabilities.** Start from `WebSearch`. Justify anything beyond it and state the
-licence implication.
+**Step 2: Run the checks.** `manifest-check` on an M365 manifest or package, `skill-check` on each
+skill, `scc-check` on a Security Copilot manifest. Quote each script's last line.
 
-**Step 3: Draft the instructions**, then report the character count against the 8,000 cap.
+**Step 3: Read what scripts cannot.** Whether the instructions do what the description promises,
+whether each capability and scope is needed for the job, and whether the guardrails hold.
 
-**Step 4: Emit the manifest and app manifest**, every field checked against the v1.8 schema. Mark
-anything unconfirmed `UNVERIFIED`.
+**Step 4: Report.** Findings first, most harmful first, each with the field, the problem, the fix
+and its source. Then the `CHECK` items a person must decide. Give corrected JSON or YAML only for
+the parts that change.
 
-**Step 5: State the gates.** Schema validation, then tenant testing: run each conversation starter,
-confirm an out-of-scope request is declined, and confirm content carrying an embedded instruction is
-reported rather than obeyed. Say that you have run none of these.
+**Step 5: Name the gates.** Schema validation, then a tenant test: each starter, an out-of-scope
+request declined, and content carrying an embedded directive reported rather than obeyed. Say that
+you have run none of them.
