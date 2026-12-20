@@ -1,0 +1,10 @@
+# False positives in published history: sha256 values in rendered inventories, flagged as
+# generic-api-key because the file names they hash (azapi-provider.txt, azapi-resource.txt) contain "api".
+04c7c43d3d2a541f9f4a7aae37e9493072abe6e0:rendered/m365/inventory.json:generic-api-key:127
+04c7c43d3d2a541f9f4a7aae37e9493072abe6e0:rendered/m365/inventory.json:generic-api-key:128
+04c7c43d3d2a541f9f4a7aae37e9493072abe6e0:rendered/m365/inventory.json:generic-api-key:60
+04c7c43d3d2a541f9f4a7aae37e9493072abe6e0:rendered/m365/inventory.json:generic-api-key:61
+47f6b3438da32e2e535591932e32f5121781c2a1:rendered/inventory.json:generic-api-key:24
+47f6b3438da32e2e535591932e32f5121781c2a1:rendered/inventory.json:generic-api-key:25
+47f6b3438da32e2e535591932e32f5121781c2a1:rendered/inventory.json:generic-api-key:35
+47f6b3438da32e2e535591932e32f5121781c2a1:rendered/inventory.json:generic-api-key:36

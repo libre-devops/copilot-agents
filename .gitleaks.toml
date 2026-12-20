@@ -1,0 +1,7 @@
+# gitleaks configuration: the default rules, plus one narrow exception.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Deliberately fake secret in skill test fixtures: base64 of 'not-a-key'"
+regexes = ['''bm90LWEta2V5''']
