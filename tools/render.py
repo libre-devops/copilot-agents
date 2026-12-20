@@ -823,10 +823,13 @@ def render_security_copilot(profile: dict, selected: list[str] | None, args: arg
 
     def run(out_dir: Path) -> list[dict] | None:
         try:
-            return sca.render(profile, ROOT, out_dir, agents=selected, test_mode=args.test_mode)
+            entries = sca.render(profile, ROOT, out_dir, agents=selected, test_mode=args.test_mode)
         except sca_error as exc:
             print(f"\nERROR security-copilot: {exc}", file=sys.stderr)
             return None
+        # --check renders into a temporary folder. Entries that record where they were written must
+        # name the live folder, or the inventory would differ from the committed one every time.
+        return [relocate(entry, out_dir, live_root) for entry in entries]
 
     mode = " in test mode" if args.test_mode else ""
     if args.check:
@@ -853,6 +856,19 @@ def render_security_copilot(profile: dict, selected: list[str] | None, args: arg
     write_inventory(live_root / "inventory.json", profile["id"], index_entries(entries))
     print(f"  {len(entries)} agent(s) into {live_root.relative_to(ROOT).as_posix()}/")
     return 0
+
+
+def relocate(value, written: Path, live: Path):  # noqa: ANN001, ANN201 (any JSON value)
+    """Replace the folder a render was written to with the live folder, in every string."""
+    if isinstance(value, dict):
+        return {key: relocate(item, written, live) for key, item in value.items()}
+    if isinstance(value, list):
+        return [relocate(item, written, live) for item in value]
+    if isinstance(value, str) and written != live:
+        target = live.relative_to(ROOT).as_posix() if live.is_relative_to(ROOT) else live.as_posix()
+        for form in {written.as_posix(), written.resolve().as_posix()}:
+            value = value.replace(form, target)
+    return value
 
 
 def index_entries(entries: list[dict]) -> dict:

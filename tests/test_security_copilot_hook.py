@@ -31,7 +31,12 @@ def render(profile, root, out_dir, *, agents=None, test_mode=False):
     out = Path(out_dir) / "fake-agent"
     out.mkdir(parents=True, exist_ok=True)
     (out / "fake-agent.yaml").write_text("Descriptor: {}\\n", encoding="utf-8")
-    return [{"id": "fake-agent", "skills": 1}]
+    # Like the real renderer: a folder outside the repository is recorded as an absolute path.
+    try:
+        where = out.resolve().relative_to(Path(root).resolve()).as_posix()
+    except ValueError:
+        where = out.as_posix()
+    return [{"id": "fake-agent", "skills": 1, "dir": where}]
 
 
 def lint(profile, root, rendered_dir):

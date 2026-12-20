@@ -51,7 +51,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.isort]
 # tools/ and tests/ import their siblings by name, so tell isort those are first party.
-known-first-party = ["common", "skills", "make_icons", "sca", "helpers"]
+known-first-party = ["common", "skills", "make_icons", "helpers"]
 
 [tool.pytest.ini_options]
 # Skills each bring a tests/ folder, and two may hold a file with the same name. importlib mode
