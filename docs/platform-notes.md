@@ -41,6 +41,20 @@ Checked **2026-12-20** against the
 **Decision:** the renderer and the linter enforce all three; the profile schema caps the Teams and
 mailbox lists.
 
+### `Email.group_mailboxes`: whether the user's own mailbox is still searched is not documented
+
+Checked **2026-12-20** against the
+[declarative agent 1.9 reference](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9)
+(updated 2026-11-30).
+
+The Email object "can search through email messages in the mailboxes that the user has access to".
+`group_mailboxes` is "An array of SMTP address of Microsoft 365 Groups or shared mailboxes", and
+`folders` limits the search to those folders. The page does not say whether the user's own
+mailbox is still searched when `group_mailboxes` is set.
+
+**Decision:** an agent whose job is the user's own mail (`security-helper`) declares `Email` with
+no scope. Test a scoped `Email` with a licensed account before relying on the user's own mailbox.
+
 ### Microsoft Learn MCP server: not in 1.0.0
 
 Checked **2026-12-20** against the

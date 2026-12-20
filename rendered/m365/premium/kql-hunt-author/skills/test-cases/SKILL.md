@@ -4,8 +4,8 @@ description: >-
   Writes and checks the test cases that prove a detection rule or a hunting query: rows that must
   alert or return rows, and the closest legitimate lookalikes that must stay quiet. Use when asked
   to write tests for a rule or hunt, add a lookalike, check a test file, or turn a rule or hunt
-  into something a pull request can prove. Covers the case format the Kusto emulator runs
-  (ldo xdr detections test and ldo xdr hunts test). Skill version 1.0.
+  into something a pull request can prove. Covers the case format that the xdr-detections rule
+  and hunt tests run in the Kusto emulator. Skill version 1.0.
 license: MIT
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---

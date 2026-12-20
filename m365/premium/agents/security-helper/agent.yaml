@@ -20,6 +20,7 @@ instructions:
   - helper/work-data.md
   - helper/output.md
   - shared/grounding.md
+  - shared/work-data.md
   - skills/precedence.md
 
 # Folders under m365/skills/, copied into the package and listed as agent_skills. At most 8.
@@ -38,6 +39,13 @@ capabilities:
   # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
   # declared; it needs no licence (docs/platform-notes.md).
   - name: CodeInterpreter
+  # Premium grounding. A scope names a profile purpose: filled in org mode, left out in store mode.
+  # Email has no scope: the job is the user's own mailbox (see the README).
+  - name: Email
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.security_policies
+  # Basic organisational information only, to name a contact.
+  - name: People
 
 behavior_overrides:
   # False: the agent explains phishing and labels in plain words, which needs its own knowledge.
@@ -62,6 +70,9 @@ conversation_starters:
     text: "I think I left my work laptop on the train. What do I do?"
   - title: Check my inbox
     text: "Is the delivery email I got this morning a scam?"
+    depends_on:
+      - name: capabilities
+        id: Email
   - title: AI tools
     text: "Can I paste customer data into an AI tool that is not approved?"
 

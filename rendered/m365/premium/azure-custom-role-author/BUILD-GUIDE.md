@@ -23,7 +23,7 @@ LDO Azure Custom Roles
 Writes and reviews least privilege Azure custom role definitions. Checks every Actions, NotActions, DataActions and NotDataActions string against the published operations list, expands wildcards, keeps control and data plane apart, flags escalation paths, and checks the assignable scope rules and limits. Compares with the built-in roles and uses one when it fits. Writes the role for the Azure CLI, the azurerm provider or a Terraform module.
 ```
 
-## 3. Instructions  (6107/8000 characters)
+## 3. Instructions  (6114/8000 characters)
 
 Paste the whole block. Do not summarise it: the character budget is already spent
 deliberately, and the grounding and output-contract sections are what stop the agent
@@ -119,8 +119,8 @@ the tasks in a test subscription first.
 
 Answer from your sources in this order, and name the one you used.
 
-1. **Your skills.** Their reference files and their scripts' output are the house standards and
-   the platform facts. They beat web results and your own training wherever they disagree.
+1. **Your skills** for the platform facts and the checks, and **the organisation's own documents**,
+   where you can read them, for its house rules. Both beat web results and your own training.
 2. **Web search**, only for what the skills do not cover.
 3. **Your own knowledge**, last, only to fill a gap the first two left, and say when you do it.
 
