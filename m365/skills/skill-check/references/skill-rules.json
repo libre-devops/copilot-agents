@@ -1,0 +1,91 @@
+{
+ "read": "2026-12-20",
+ "extracted_by": "m365/skills/skill-check/extract/build_skill_rules.py",
+ "sources": [
+  {
+   "name": "Skills in declarative agents (Microsoft Learn)",
+   "url": "https://learn.microsoft.com/en-us/plugins/declarative-agent-skills",
+   "sha256": "033e05068594d1a923fee38318c42874ae8ae947ccc7f8cec837409a52c2c259"
+  },
+  {
+   "name": "Agent Skills specification",
+   "url": "https://agentskills.io/specification.md",
+   "sha256": "acbdc4d59714f24ec5a47031c9ea1e55c7f7074388406dbf5a11135f7d95b788"
+  }
+ ],
+ "microsoft": {
+  "page_updated": "2026-11-19",
+  "max_skills_per_agent": 8,
+  "builder_zip_max_mb": 50,
+  "toolkit_zip_supported": false,
+  "builder_file_max_mb": 25,
+  "toolkit_app_package_max_mb": 10,
+  "max_files_across_skills": 350,
+  "max_directory_depth": 3,
+  "skill_md_max_chars": 20000,
+  "resource_types": [
+   ".json",
+   ".xml",
+   ".yaml",
+   ".yml",
+   ".ini",
+   ".config",
+   ".utf8",
+   ".docx",
+   ".doc",
+   ".docm",
+   ".pdf",
+   ".txt",
+   ".rtf",
+   ".md",
+   ".ppt",
+   ".pptx",
+   ".ppsm",
+   ".xlsx",
+   ".xls",
+   ".xlsm",
+   ".csv",
+   ".tsv",
+   ".html",
+   ".htm",
+   ".png",
+   ".jpg",
+   ".jpeg",
+   ".gif",
+   ".bmp",
+   ".log"
+  ],
+  "script_types": [
+   ".py",
+   ".js",
+   ".mjs",
+   ".cjs",
+   ".ts",
+   ".mts",
+   ".sh",
+   ".bash"
+  ],
+  "sandbox_network": "The sandbox has no network access at runtime, except during browser use.",
+  "sandbox_package_install": "Not supported. A skill can't install packages at runtime."
+ },
+ "agent_skills": {
+  "fields": [
+   "name",
+   "description",
+   "license",
+   "compatibility",
+   "metadata",
+   "allowed-tools"
+  ],
+  "required": [
+   "name",
+   "description"
+  ],
+  "name_max": 64,
+  "description_max": 1024,
+  "compatibility_max": 500,
+  "name_pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+  "name_matches_folder": true,
+  "no_consecutive_hyphens": true
+ }
+}

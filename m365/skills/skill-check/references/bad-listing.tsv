@@ -1,0 +1,9 @@
+# path<TAB>bytes for each file in a skill package with the defects the check finds
+README
+summarise.py	5300
+references/a/b/c/deep.md	100
+references/a/b/edge.md	100
+assets/model.bin	1000
+assets/video.mp4	30000000
+tests/test_summarise.py	2000
+../outside.md	10

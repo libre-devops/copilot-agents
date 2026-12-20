@@ -1,0 +1,6 @@
+control_id,evidence_item,owner,location,collected,method,collect,source,notes
+AC-2,"Entra user accounts with enabled state, type and last sign-in",Identity team,evidence/AC-2/users-2026-12.json,2026-12-01,graph,GET /users,https://learn.microsoft.com/en-us/graph/api/user-list?view=graph-rest-1.0,
+AC-2,Access review definitions and their schedule,Identity team,evidence/AC-2/access-reviews.json,2026-11-15,graph,GET /identityGovernance/accessReviews/definitions,,
+AC-2(1),Lifecycle workflow export for joiners and leavers,Identity team,evidence/AC-2.1/workflows.json,2026-11-20,portal,,,
+IA-2,Conditional Access policies exported in full,Identity team,evidence/IA-2/ca-policies.json,2026-12-02,graph,GET /identity/conditionalAccess/policies,,
+AU-2,Unified audit log ingestion setting,Compliance team,evidence/AU-2/audit-config.txt,2026-10-30,powershell,Get-AdminAuditLogConfig,,

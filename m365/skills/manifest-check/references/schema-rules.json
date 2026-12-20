@@ -1,0 +1,373 @@
+{
+ "read": "2026-12-20",
+ "extracted_by": "m365/skills/manifest-check/extract/build_schema_rules.py",
+ "sources": [
+  {
+   "name": "Declarative agent manifest schema v1.9",
+   "url": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.9/schema.json",
+   "sha256": "102abde77894ed0d30c5e097a1b17181a16527865fdcd2f824e2578799abd3a5"
+  },
+  {
+   "name": "Microsoft 365 app manifest schema v1.31",
+   "url": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+   "sha256": "240d4cf3c285b4106bc767cb08daf2a71d833b3e5d20dd078ec4ae7611572ebc"
+  }
+ ],
+ "declarative_agent": {
+  "version": "v1.9",
+  "required": [
+   "version",
+   "name",
+   "description"
+  ],
+  "root_keys": [
+   "id",
+   "version",
+   "name",
+   "description",
+   "disclaimer",
+   "instructions",
+   "capabilities",
+   "behavior_overrides",
+   "conversation_starters",
+   "actions",
+   "user_overrides",
+   "editorial_answers",
+   "worker_agents",
+   "$schema",
+   "sensitivity_label",
+   "agent_skills"
+  ],
+  "strings": {
+   "name": {
+    "min": 1,
+    "max": 100
+   },
+   "description": {
+    "min": 1,
+    "max": 1000
+   },
+   "instructions": {
+    "min": 1,
+    "max": 8000
+   }
+  },
+  "arrays": {
+   "capabilities": {},
+   "conversation_starters": {
+    "min": 1,
+    "max": 12
+   },
+   "actions": {
+    "min": 1,
+    "max": 10
+   },
+   "user_overrides": {},
+   "worker_agents": {},
+   "agent_skills": {
+    "max": 8
+   }
+  },
+  "disclaimer_text": {
+   "min": 1,
+   "max": 500
+  },
+  "conversation_starter_keys": [
+   "text",
+   "title",
+   "depends_on"
+  ],
+  "action_keys": [
+   "id",
+   "file"
+  ],
+  "agent_skill_key_pattern": "^(folder|x-.*)$",
+  "agent_skill_folder": {
+   "min": 1
+  },
+  "behavior_override_keys": [
+   "special_instructions",
+   "suggestions",
+   "default_response_mode"
+  ],
+  "default_response_modes": [
+   "Auto",
+   "Quick response",
+   "Think deeper"
+  ],
+  "capabilities": {
+   "People": {
+    "definition": "people",
+    "keys": [
+     "name",
+     "include_related_content"
+    ],
+    "arrays": {},
+    "required": []
+   },
+   "ScenarioModels": {
+    "definition": "scenario-models",
+    "keys": [
+     "name",
+     "models"
+    ],
+    "arrays": {
+     "models": {}
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "Email": {
+    "definition": "email",
+    "keys": [
+     "name",
+     "folders",
+     "shared_mailbox",
+     "group_mailboxes"
+    ],
+    "arrays": {
+     "folders": {},
+     "group_mailboxes": {
+      "max": 25
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "Dataverse": {
+    "definition": "dataverse",
+    "keys": [
+     "name",
+     "knowledge_sources"
+    ],
+    "arrays": {
+     "knowledge_sources": {}
+    },
+    "required": []
+   },
+   "TeamsMessages": {
+    "definition": "teams-messages",
+    "keys": [
+     "name",
+     "urls"
+    ],
+    "arrays": {
+     "urls": {
+      "max": 5
+     }
+    },
+    "required": []
+   },
+   "WebSearch": {
+    "definition": "web-search",
+    "keys": [
+     "name",
+     "sites"
+    ],
+    "arrays": {
+     "sites": {
+      "min": 1,
+      "max": 4
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "CodeInterpreter": {
+    "definition": "code-interpreter",
+    "keys": [
+     "name"
+    ],
+    "arrays": {},
+    "required": [
+     "name"
+    ]
+   },
+   "GraphicArt": {
+    "definition": "graphic-art",
+    "keys": [
+     "name"
+    ],
+    "arrays": {},
+    "required": [
+     "name"
+    ]
+   },
+   "OneDriveAndSharePoint": {
+    "definition": "onedrive-and-sharepoint",
+    "keys": [
+     "name",
+     "items_by_sharepoint_ids",
+     "items_by_url"
+    ],
+    "arrays": {
+     "items_by_sharepoint_ids": {
+      "min": 1
+     },
+     "items_by_url": {
+      "min": 1
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "GraphConnectors": {
+    "definition": "graph-connectors",
+    "keys": [
+     "name",
+     "connections"
+    ],
+    "arrays": {
+     "connections": {
+      "min": 1
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "Meetings": {
+    "definition": "meetings",
+    "keys": [
+     "name",
+     "items_by_id"
+    ],
+    "arrays": {
+     "items_by_id": {}
+    },
+    "required": []
+   },
+   "EmailActions": {
+    "definition": "email-actions",
+    "keys": [
+     "name"
+    ],
+    "arrays": {},
+    "required": [
+     "name"
+    ]
+   },
+   "MeetingActions": {
+    "definition": "meeting-actions",
+    "keys": [
+     "name"
+    ],
+    "arrays": {},
+    "required": [
+     "name"
+    ]
+   },
+   "Fabric": {
+    "definition": "fabric",
+    "keys": [
+     "name"
+    ],
+    "arrays": {},
+    "required": [
+     "name"
+    ]
+   },
+   "EmbeddedKnowledge": {
+    "definition": "embedded-knowledge",
+    "keys": [
+     "name",
+     "embedded_resource_snapshot_id",
+     "files"
+    ],
+    "arrays": {
+     "files": {
+      "max": 10
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  }
+ },
+ "app_manifest": {
+  "manifest_version": "1.31",
+  "required": [
+   "manifestVersion",
+   "version",
+   "id",
+   "developer",
+   "name",
+   "description",
+   "icons",
+   "accentColor"
+  ],
+  "root_keys": [
+   "$schema",
+   "accentColor",
+   "activities",
+   "agentConnectors",
+   "agentSkills",
+   "agenticUserTemplates",
+   "authorization",
+   "backgroundLoadConfiguration",
+   "bots",
+   "composeExtensions",
+   "configurableProperties",
+   "configurableTabs",
+   "connectors",
+   "copilotAgents",
+   "dashboardCards",
+   "defaultBlockUntilAdminAction",
+   "defaultGroupCapability",
+   "defaultInstallScope",
+   "description",
+   "developer",
+   "devicePermissions",
+   "elementRelationshipSet",
+   "extensions",
+   "graphConnector",
+   "icons",
+   "id",
+   "intuneInfo",
+   "isFullScreen",
+   "localizationInfo",
+   "manifestVersion",
+   "meetingExtensionDefinition",
+   "name",
+   "permissions",
+   "publisherDocsUrl",
+   "showLoadingIndicator",
+   "staticTabs",
+   "subscriptionOffer",
+   "supportedChannelTypes",
+   "supportsChannelFeatures",
+   "validDomains",
+   "version",
+   "webApplicationInfo"
+  ],
+  "additional_properties": false,
+  "name": {
+   "short": 30,
+   "full": 100
+  },
+  "description": {
+   "short": 80,
+   "full": 4000
+  },
+  "developer_required": [
+   "name",
+   "websiteUrl",
+   "privacyUrl",
+   "termsOfUseUrl"
+  ],
+  "developer_name": 32,
+  "declarative_agents": {
+   "min": 1,
+   "max": 1
+  },
+  "agent_skills": {
+   "max": 20
+  },
+  "url_pattern": "^[Hh][Tt][Tt][Pp][Ss]?://"
+ }
+}
