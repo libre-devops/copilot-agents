@@ -1,19 +1,26 @@
-// Rules ranked by wasted analyst time: how many of their closed incidents were classified false
-// or benign positive, then by the share of their incidents that were.
+// Rules ranked by wasted analyst time: how many of their closed incidents people classified false
+// or benign positive, then by the share of all their incidents that were. Verdicts set by a
+// Perception agent (agent tag, or an agent identity as owner or last modifier) count apart.
+let agents = {{list:perception_agent_owners}} | project Value = tolower(Value);
 {{dataset:incidents}}
 | where Status == "Closed" and ClosedTime > ago({{LookbackDays}}d)
+| extend SetByAgent = TriagedByAgent == true or tolower(Owner) in (agents)
+    or tolower(LastModifiedBy) in (agents)
 | mv-expand RuleId = RuleIds to typeof(string)
 | where isnotempty(RuleId)
 | summarize Incidents = dcount(IncidentId),
-    FalsePositive = dcountif(IncidentId, Classification == "FalsePositive"),
-    BenignPositive = dcountif(IncidentId, Classification == "BenignPositive"),
-    TruePositive = dcountif(IncidentId, Classification == "TruePositive"),
+    HumanFalsePositive = dcountif(IncidentId, not(SetByAgent) and Classification == "FalsePositive"),
+    HumanBenignPositive = dcountif(IncidentId, not(SetByAgent) and Classification == "BenignPositive"),
+    HumanTruePositive = dcountif(IncidentId, not(SetByAgent) and Classification == "TruePositive"),
+    AgentFalsePositive = dcountif(IncidentId, SetByAgent and Classification == "FalsePositive"),
+    AgentBenignPositive = dcountif(IncidentId, SetByAgent and Classification == "BenignPositive"),
+    AgentTruePositive = dcountif(IncidentId, SetByAgent and Classification == "TruePositive"),
     Undetermined = dcountif(IncidentId, Classification == "Undetermined" or isempty(Classification)),
     Reasons = make_set_if(ClassificationReason, Classification in ("FalsePositive", "BenignPositive"), 5),
     SampleTitles = make_set(Title, 3)
     by RuleId
 | where Incidents >= toint("{{MinimumIncidents}}")
-| extend Wasted = FalsePositive + BenignPositive
-| extend NoiseRate = round(todouble(Wasted) / Incidents, 2)
+| extend Wasted = HumanFalsePositive + HumanBenignPositive
+| extend NoiseRate = round(todouble(Wasted + AgentFalsePositive + AgentBenignPositive) / Incidents, 2)
 | order by Wasted desc, NoiseRate desc
 | take 15

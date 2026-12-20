@@ -25,18 +25,30 @@ and compare. In a randomised trial, analysts who saw an AI verdict missed more o
 
 ## How it picks alerts
 
-`FetchAlertsToTriage` is the only place that decides scope: alerts where `IsOwnDetection` is true,
-raised in the last `LookbackHours` (default 4), at or above `MinimumSeverity` (default Medium),
-highest severity first, at most `max_items` per run (profile, default 5). Change scope there and
-nowhere else.
+`FetchAlertsToTriage` decides scope: alerts where `IsOwnDetection` is true, raised in the last
+`LookbackHours` (default 4), at or above `MinimumSeverity` (default Medium), highest severity first,
+at most `max_items` per run (profile, default 5). Change scope there and nowhere else. It never
+re-triages another's work. It leaves out:
+
+- alerts already Resolved or Dismissed (Sentinel alerts only: Defender's alert table has no status);
+- alerts whose title is in the `perception_triage_titles` list (the Perception Triage Agent's);
+- alerts younger than `triage.min_alert_age_minutes` (profile, default 15), so Perception and the
+  sync to Sentinel act first.
+
+Incident signals are checked per alert by `CheckHandledElsewhere`, the first thing the triage skill
+calls: an incident already classified, closed, carrying `perception.agent_tag` (profile, default
+`Agent`), or owned by a name in the `perception_agent_owners` list ends the run with a short
+"Handled elsewhere" report. It is a separate skill because incidents come from Sentinel and alerts
+from Defender by default, and one KQL skill runs on one target. That check spends a little; the
+fetch skill's checks spend nothing.
 
 ## Datasets it reads
 
 | Dataset | Skill | If the profile turns it off |
 |---|---|---|
-| `alerts` | FetchAlertsToTriage | The agent cannot run: this is the trigger. |
+| `alerts`, list `perception_triage_titles` | FetchAlertsToTriage | The agent cannot run: this is the trigger. |
 | `alert_entities` | GetAlertEvidence | Evidence is not assessed; most verdicts become INCONCLUSIVE. |
-| `incidents` | GetIncidentForAlert | Incident status and owner are not assessed. |
+| `incidents`, list `perception_agent_owners` | CheckHandledElsewhere, GetIncidentForAlert | Whether someone else has the incident, and its status and owner, are not assessed. |
 | `identities`, lists `privileged_accounts`, `vip_users` | GetAccountContext | Account context is not assessed. |
 | `signins` | GetSigninSummary | Sign-in history is not assessed. |
 | `directory_changes` | GetDirectoryChangesForAccount | Role and consent changes are not assessed. |
@@ -96,6 +108,13 @@ limits live here:
   include ([inclusion](https://learn.microsoft.com/en-us/copilot/security/security-copilot-inclusion)).
   Start with High only and a low `max_items`.
 - Measure: run it three to five times, read the usage dashboard (Owner role) and take the average.
+
+### Next to Microsoft Perception
+
+Perception is billed per outcome (for example per alert triaged), separately from Security Copilot
+SCUs ([Perception costs](https://learn.microsoft.com/en-us/security/agentic-security/agentic-security-manage-costs)).
+No Microsoft page says the Microsoft 365 E5 SCU allowance covers it, so plan it as its own line.
+Triaging an alert Perception already triaged pays twice, which is why the skips above exist.
 
 ## Paired Microsoft 365 agent
 

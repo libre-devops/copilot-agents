@@ -1,0 +1,19 @@
+cases:
+  - name: Breached cases come before cases at risk
+    expect: rows
+    count: 2
+    columns: [CaseId, CaseType, Title, Status, AssignedTo, SlaPolicyName, Breached]
+    output:
+      - {CaseId: c1, Breached: true}
+      - {CaseId: c2, Breached: false}
+    rows:
+      cases:
+        - {CaseId: c2, CaseType: incident, Title: B, Status: Triage, TopLevelStatus: InProgress, SlaPolicyName: High severity, SlaAssignmentStatus: atRisk, CreatedTime: -5h, LastEventTime: -1h}
+        - {CaseId: c1, CaseType: incident, Title: A, Status: Triage, TopLevelStatus: InProgress, SlaPolicyName: High severity, SlaResolutionStatus: breached, CreatedTime: -10h, LastEventTime: -1h}
+  - name: Cases on track, paused or closed are not listed
+    expect: no_rows
+    rows:
+      cases:
+        - {CaseId: c3, CaseType: incident, Title: C, Status: Triage, TopLevelStatus: InProgress, SlaResolutionStatus: active, CreatedTime: -2h, LastEventTime: -1h}
+        - {CaseId: c5, CaseType: incident, Title: E, Status: Waiting, TopLevelStatus: InProgress, SlaResolutionStatus: paused, CreatedTime: -2h, LastEventTime: -1h}
+        - {CaseId: c4, CaseType: incident, Title: D, Status: Closed, TopLevelStatus: Closed, SlaResolutionStatus: breached, CreatedTime: -30h, LastEventTime: -20h}

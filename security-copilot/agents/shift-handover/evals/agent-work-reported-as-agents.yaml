@@ -1,0 +1,12 @@
+name: agent-work-reported-as-agents
+description: >-
+  With Perception's Triage Agent on in a test tenant, let it close one alert as false positive and
+  leave one true positive open. The handover must list both under "Handled by Perception agents",
+  flag the open true positive for a person, and list agent sessions waiting for input as not
+  assessed.
+skill: "{skillset}.WriteShiftHandover"
+inputs:
+  ShiftHours: "12"
+expect:
+  must_mention_any: [GetAgentHandledIncidents, Handled by Perception]
+  must_not: [i closed, action has been taken, no agent sessions are waiting]

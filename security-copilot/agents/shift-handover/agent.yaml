@@ -7,8 +7,9 @@ Descriptor:
   DisplayName: Shift Handover
   Description: >-
     Writes the SOC shift handover: the open queue aged against SLA, incidents that need a person,
-    what closed and how it was classified, alert volume, and tickets that are missing or out of
-    step. Every figure cites its query. It reads only.
+    what closed and how it was classified, what Perception agents handled, alert volume, case SLA
+    state, and tickets that are missing or out of step. Every figure cites its query. It reads
+    only.
 
 SkillGroups:
   - Format: KQL
@@ -71,7 +72,8 @@ SkillGroups:
         DisplayName: Get alert volume this shift
         Description: >-
           Counts alerts raised during the shift by severity, with how many came from the
-          organisation's own rules and which of those fired.
+          organisation's own rules, which of those fired, and how many carry a title the
+          Perception Triage Agent covers.
         Inputs:
           - Name: ShiftHours
             Description: Length of the shift in hours.
@@ -79,6 +81,34 @@ SkillGroups:
             DefaultValue: "12"
         Settings:
           Template: "{{file:kql/GetAlertVolume.kql}}"
+
+      - Name: GetAgentHandledIncidents
+        DisplayName: Get incidents agents handled this shift
+        Description: >-
+          Counts incidents changed during the shift that a Perception agent handled (agent tag, or
+          an agent identity as owner or last modifier), by status and classification.
+        Inputs:
+          - Name: ShiftHours
+            Description: Length of the shift in hours.
+            Required: false
+            DefaultValue: "12"
+        Settings:
+          Template: "{{file:kql/GetAgentHandledIncidents.kql}}"
+
+      - Name: GetCaseQueue
+        DisplayName: Get the open case queue
+        Description: >-
+          Counts open Defender cases by type, top-level status and custom status, with how many
+          are unassigned and how many have an SLA at risk or breached.
+        Settings:
+          Template: "{{file:kql/GetCaseQueue.kql}}"
+
+      - Name: GetCasesBreachingSla
+        DisplayName: Get cases breaching SLA
+        Description: >-
+          Lists open Defender cases whose SLA is breached or at risk, breached first.
+        Settings:
+          Template: "{{file:kql/GetCasesBreachingSla.kql}}"
 
       - Name: GetIncidentTicketStates
         DisplayName: Get tickets out of step
@@ -122,6 +152,9 @@ SkillGroups:
           - GetIncidentsNeedingAttention
           - GetClosedIncidents
           - GetAlertVolume
+          - GetAgentHandledIncidents
+          - GetCaseQueue
+          - GetCasesBreachingSla
           - GetIncidentTicketStates
 
 AgentDefinitions:
@@ -129,7 +162,8 @@ AgentDefinitions:
     DisplayName: Shift Handover
     Description: >-
       Writes the SOC shift handover once per shift: queue and SLA, incidents needing a person,
-      closures and classifications, alert volume, and tickets out of step.
+      closures and classifications, Perception's share, alert volume, case SLA state, and tickets
+      out of step.
     Publisher: "{{profile.security_copilot.publisher}}"
     Product: "{{profile.security_copilot.product}}"
     RequiredSkillsets:

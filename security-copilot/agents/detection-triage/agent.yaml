@@ -20,7 +20,8 @@ SkillGroups:
         Description: >-
           Decides which alerts this agent triages: the organisation's own detections in the
           lookback window, at or above the minimum severity, highest severity first, capped per
-          run. Returns one row per alert for the triage skill.
+          run. Leaves out alerts already resolved or dismissed, alerts the Perception Triage Agent
+          covers, and alerts younger than the profile's delay. Returns one row per alert.
         Inputs:
           - Name: LookbackHours
             Description: How many hours back to look for new alerts. Match it to the schedule.
@@ -32,6 +33,19 @@ SkillGroups:
             DefaultValue: Medium
         Settings:
           Template: "{{file:kql/FetchAlertsToTriage.kql}}"
+
+      - Name: CheckHandledElsewhere
+        DisplayName: Check whether someone else has the alert
+        Description: >-
+          Returns the incident holding the alert only when it is already classified, closed,
+          tagged by the Perception Triage Agent, or owned by an agent identity, with the reasons.
+          No row means triage goes ahead.
+        Inputs:
+          - Name: AlertId
+            Description: The alert id from the fetch skill.
+            Required: true
+        Settings:
+          Template: "{{file:kql/CheckHandledElsewhere.kql}}"
 
       - Name: GetAlertEvidence
         DisplayName: Get an alert's evidence
@@ -48,7 +62,8 @@ SkillGroups:
       - Name: GetIncidentForAlert
         DisplayName: Get the incident for an alert
         Description: >-
-          Finds the incident that holds an alert, with its status, owner and link.
+          Finds the incident that holds an alert, with its status, owner, classification, tags,
+          open tasks and link.
         Inputs:
           - Name: AlertId
             Description: The alert id from the fetch skill.
@@ -204,6 +219,7 @@ SkillGroups:
           Model: gpt-4.1
           Instructions: "{{file:instructions.md}}"
         ChildSkills:
+          - CheckHandledElsewhere
           - GetAlertEvidence
           - GetIncidentForAlert
           - GetAccountContext

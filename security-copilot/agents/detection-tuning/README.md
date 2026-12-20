@@ -21,7 +21,13 @@ rule's source.
 | `incidents` | RankNoisyRules, GetSilentRules | Noise and silence are not assessed. |
 | `alerts` | GetAlertVolumeByRule | Busiest rules are not assessed. |
 | `rule_health` | GetSilentRules, GetFailingRules | Silence and failures are not assessed. Needs the Sentinel health feature turned on. |
-| `detection_catalogue` (optional, off by default) | GetRuleNotes, GetRulesDueForReview | Known false positives and review dates are not assessed. |
+| `detection_catalogue` (optional, off by default) | GetRuleNotes, GetRulesDueForReview, GetCopilotOriginRules | Known false positives, review dates and the origin Copilot group are not assessed. |
+| list `perception_agent_owners` | RankNoisyRules | Only the agent tag marks a verdict as an agent's. |
+
+Verdicts a Microsoft Perception agent set (the agent tag, or an agent identity as owner or last
+modifier) are counted apart from people's: `Wasted` is analyst time only. Rules a person saved from
+a Perception Detection Authoring report carry origin Copilot in the catalogue and are reviewed as
+their own group.
 
 Noise is ranked by rule id from the incident's related analytics rules; the busiest list is by rule
 name from the alerts. Incidents from Defender custom detection rules carry no analytics rule id, so
@@ -55,10 +61,15 @@ One run a week, six queries and one report. The schedule ships off (`cadence_sec
 multi-step run (an assumption) that is about 8 to 26 SCUs a month. Measure with three to five runs
 and the usage dashboard.
 
+Perception is billed per outcome, separately from Security Copilot SCUs, and no Microsoft page says
+the E5 SCU allowance covers it
+([Perception costs](https://learn.microsoft.com/en-us/security/agentic-security/agentic-security-manage-costs)).
+A rule an agent keeps closing as false positive costs outcomes there, which is worth tuning too.
+
 ## Paired Microsoft 365 agent
 
-`detection-rule-author` takes a tuning proposal and drafts the rule change with its test cases for
-the owner to review.
+`detection-rule-author` takes a tuning proposal, or a pasted Perception Detection Authoring report,
+and drafts the rule change with its test cases for the owner to review.
 
 ## Limits
 

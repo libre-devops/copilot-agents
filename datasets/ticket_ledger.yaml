@@ -33,6 +33,26 @@ adapters:
   sentinel: null
   azure_soc_accelerator:
     target: Sentinel
+    tables:
+      SocIncidents_CL:
+        - {name: TimeGenerated, type: datetime}
+        - {name: CorrelationId, type: string}
+        - {name: IncidentNumber, type: int}
+        - {name: IncidentTitle, type: string}
+        - {name: Severity, type: string}
+        - {name: Status, type: string}
+        - {name: IncidentCreatedTime, type: datetime}
+        - {name: ProviderIncidentId, type: string}
+        - {name: Stage, type: string}
+        - {name: Decision, type: string}
+        - {name: Responder, type: string}
+        - {name: TicketSystem, type: string}
+        - {name: TicketId, type: string}
+        - {name: TicketNumber, type: string}
+        - {name: TicketUrl, type: string}
+        - {name: Workflow, type: string}
+        - {name: RunId, type: string}
+        - {name: Detail, type: string}
     query: |
       SocIncidents_CL
       | where Stage != "duplicate"

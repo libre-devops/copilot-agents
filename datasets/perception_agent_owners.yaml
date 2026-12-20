@@ -1,0 +1,13 @@
+name: perception_agent_owners
+description: >-
+  Reference list. Names of the Microsoft Perception agent identities as they appear in an
+  incident's Owner or ModifiedBy. Skills count an incident owned or last changed by one of them as
+  handled by an agent. Empty by default. It is a list rather than a profile value because a list of
+  names cannot be written into KQL as a single profile value.
+columns:
+  - {name: Value, type: string}
+adapters:
+  sentinel:
+    target: Sentinel
+    query: "datatable(Value: string) []"
+  defender: null

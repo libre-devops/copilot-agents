@@ -1,0 +1,10 @@
+// Open Defender cases by type and custom status, with SLA state. Custom statuses and SLA do not
+// sync to incidents, so they come only from the cases dataset.
+{{dataset:cases}}
+| where TopLevelStatus !~ "closed"
+| summarize Open = count(), Unassigned = countif(isempty(AssignedTo)),
+    SlaAtRisk = countif(SlaResolutionStatus =~ "atRisk" or SlaAssignmentStatus =~ "atRisk"),
+    SlaBreached = countif(SlaResolutionStatus =~ "breached" or SlaAssignmentStatus =~ "breached"),
+    Oldest = min(CreatedTime)
+    by CaseType, TopLevelStatus, Status
+| order by SlaBreached desc, SlaAtRisk desc, Open desc

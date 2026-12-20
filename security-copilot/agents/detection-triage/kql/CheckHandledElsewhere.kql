@@ -1,0 +1,15 @@
+// The incident gate: returns the incident holding the alert only when someone else already has
+// it: classified, closed, tagged by the Perception Triage Agent, or owned by an agent identity.
+// No row means triage goes ahead.
+let agents = {{list:perception_agent_owners}} | project Value = tolower(Value);
+{{dataset:incidents}}
+| where set_has_element(AlertIds, "{{AlertId}}")
+| extend Reasons = array_concat(
+    iff(isnotempty(Classification) and Classification != "Undetermined", pack_array(strcat("classified ", Classification)), dynamic([])),
+    iff(Status == "Closed", dynamic(["closed"]), dynamic([])),
+    iff(TriagedByAgent == true, dynamic(["agent tag"]), dynamic([])),
+    iff(tolower(Owner) in (agents), dynamic(["owned by an agent"]), dynamic([])))
+| where array_length(Reasons) > 0
+| project IncidentId, IncidentNumber, Title, Status, Classification, Owner, Tags, Reasons,
+    IncidentUrl
+| take 3

@@ -9,18 +9,52 @@ cases:
       - {AlertId: a2, Severity: High}
     rows:
       alerts:
-        - {AlertId: a1, TimeGenerated: -10m, Title: Encoded PowerShell from Office, Severity: High, RuleName: Encoded PowerShell from Office, DetectionSource: Custom detection, IsOwnDetection: true}
-        - {AlertId: a2, TimeGenerated: -20m, Title: Rare admin tool, Severity: High, RuleName: Rare admin tool, DetectionSource: Custom detection, IsOwnDetection: true}
-        - {AlertId: a3, TimeGenerated: -30m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
-        - {AlertId: a4, TimeGenerated: -40m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
-        - {AlertId: a5, TimeGenerated: -50m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
-        - {AlertId: a6, TimeGenerated: -60m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: a1, TimeGenerated: -20m, Title: Encoded PowerShell from Office, Severity: High, RuleName: Encoded PowerShell from Office, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: a2, TimeGenerated: -30m, Title: Rare admin tool, Severity: High, RuleName: Rare admin tool, DetectionSource: Custom detection, IsOwnDetection: true, Status: InProgress}
+        - {AlertId: a3, TimeGenerated: -40m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true, Status: New}
+        - {AlertId: a4, TimeGenerated: -50m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: a5, TimeGenerated: -60m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: a6, TimeGenerated: -70m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
   - name: Microsoft's own alerts, Low severity and old alerts are left to others
     description: Microsoft's Triage Agent covers its own alert types; this agent takes only the organisation's rules.
     inputs: {LookbackHours: "4", MinimumSeverity: Medium}
     expect: no_rows
     rows:
       alerts:
-        - {AlertId: b1, TimeGenerated: -10m, Title: Suspicious PowerShell command line, Severity: High, DetectionSource: EDR, IsOwnDetection: false}
-        - {AlertId: b2, TimeGenerated: -10m, Title: Rare admin tool, Severity: Low, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: b1, TimeGenerated: -30m, Title: Suspicious PowerShell command line, Severity: High, DetectionSource: EDR, IsOwnDetection: false}
+        - {AlertId: b2, TimeGenerated: -30m, Title: Rare admin tool, Severity: Low, DetectionSource: Custom detection, IsOwnDetection: true}
         - {AlertId: b3, TimeGenerated: -6h, Title: Rare admin tool, Severity: High, DetectionSource: Custom detection, IsOwnDetection: true}
+  - name: An alert younger than the delay is left for Perception and the sync
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    expect: no_rows
+    rows:
+      alerts:
+        - {AlertId: c1, TimeGenerated: -5m, Title: Rare admin tool, Severity: High, DetectionSource: Custom detection, IsOwnDetection: true}
+  - name: Resolved and dismissed alerts are skipped; an alert in progress is not
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    expect: rows
+    count: 1
+    output:
+      - {AlertId: d3}
+    rows:
+      alerts:
+        - {AlertId: d1, TimeGenerated: -30m, Title: Rare admin tool, Severity: High, DetectionSource: ASI Scheduled Alerts, IsOwnDetection: true, Status: Resolved}
+        - {AlertId: d2, TimeGenerated: -30m, Title: Rare admin tool, Severity: High, DetectionSource: ASI Scheduled Alerts, IsOwnDetection: true, Status: Dismissed}
+        - {AlertId: d3, TimeGenerated: -30m, Title: Rare admin tool, Severity: High, DetectionSource: ASI Scheduled Alerts, IsOwnDetection: true, Status: InProgress}
+  - name: An alert whose title the Perception Triage Agent covers is skipped
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    expect: no_rows
+    rows:
+      alerts:
+        - {AlertId: e1, TimeGenerated: -30m, Title: Okta suspicious sign-in, Severity: High, DetectionSource: Custom detection, IsOwnDetection: true}
+      perception_triage_titles:
+        - {Value: Okta suspicious sign-in}
+  - name: A title that only resembles a covered one is still triaged
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    expect: rows
+    count: 1
+    rows:
+      alerts:
+        - {AlertId: e2, TimeGenerated: -30m, Title: Okta suspicious sign-in from a new country, Severity: High, DetectionSource: Custom detection, IsOwnDetection: true}
+      perception_triage_titles:
+        - {Value: Okta suspicious sign-in}

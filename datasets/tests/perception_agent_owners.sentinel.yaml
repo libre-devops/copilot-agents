@@ -1,0 +1,5 @@
+cases:
+  - name: The default list is empty
+    description: The organisation names its Perception agent identities in its profile.
+    expect: no_rows
+    rows: {}

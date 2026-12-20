@@ -5,7 +5,7 @@ cases:
     columns: [AlertId, TimeGenerated, RuleName, IsOwnDetection]
     output:
       - {AlertId: da-1, RuleName: Encoded PowerShell from Office, IsOwnDetection: true}
-      - {AlertId: da-2, IsOwnDetection: false}
+      - {AlertId: da-2, IsOwnDetection: false, Status: ""}
     rows:
       AlertInfo:
         - {Timestamp: -1h, AlertId: da-1, Title: Encoded PowerShell from Office, Severity: High, DetectionSource: Custom detection, ServiceSource: Microsoft Defender XDR}

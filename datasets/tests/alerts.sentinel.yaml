@@ -10,13 +10,15 @@ cases:
       SecurityAlert:
         - {TimeGenerated: -1h, SystemAlertId: s-1, AlertName: Rare admin tool on server, AlertSeverity: Medium, ProductName: Azure Sentinel, ProviderName: ASI Scheduled Alerts, ExtendedProperties: '{"Analytic Rule Name": "Rare admin tool", "Analytic Rule Ids": "[\"5A9E-RULE\"]"}'}
         - {TimeGenerated: -1h, SystemAlertId: s-2, AlertName: Impossible travel, AlertSeverity: Medium, ProductName: Microsoft Defender for Cloud Apps, ProviderName: MCAS}
-  - name: Only the latest copy of an alert is kept
+  - name: Only the latest copy of an alert is kept, with its latest status
     expect: rows
     count: 1
+    output:
+      - {AlertId: s-3, Severity: High, Status: Resolved}
     rows:
       SecurityAlert:
-        - {TimeGenerated: -2h, SystemAlertId: s-3, AlertName: Rare admin tool on server, AlertSeverity: Low, ProductName: Azure Sentinel, ProviderName: ASI Scheduled Alerts}
-        - {TimeGenerated: -1h, SystemAlertId: s-3, AlertName: Rare admin tool on server, AlertSeverity: High, ProductName: Azure Sentinel, ProviderName: ASI Scheduled Alerts}
+        - {TimeGenerated: -2h, SystemAlertId: s-3, AlertName: Rare admin tool on server, AlertSeverity: Low, ProductName: Azure Sentinel, ProviderName: ASI Scheduled Alerts, Status: New}
+        - {TimeGenerated: -1h, SystemAlertId: s-3, AlertName: Rare admin tool on server, AlertSeverity: High, ProductName: Azure Sentinel, ProviderName: ASI Scheduled Alerts, Status: Resolved}
   - name: No alerts, no rows
     expect: no_rows
     rows:

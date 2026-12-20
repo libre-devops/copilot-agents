@@ -29,6 +29,10 @@ Interactive and pay per use: each question spends SCUs, more when it calls sever
 no schedule (`DefaultPollPeriodSeconds` is 0). Ask about one alert at a time; the queue tool returns
 at most `max_items` alerts (profile, default 5).
 
+Perception is billed per outcome, separately from Security Copilot SCUs, and no Microsoft page says
+the E5 SCU allowance covers it. Asking this agent about an alert Perception already triaged spends
+SCUs on top: `CheckHandledElsewhere` says so first.
+
 ## Paired Microsoft 365 agent
 
 `incident-explainer`: paste the triage answer into it for a manager brief.

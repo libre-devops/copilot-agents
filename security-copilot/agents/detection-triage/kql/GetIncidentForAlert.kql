@@ -1,6 +1,7 @@
-// The incident that holds an alert, if the incident record carries the alert's id.
+// The incident that holds an alert, if the incident record carries the alert's id, with what
+// people and agents have already done on it (classification, tags, open tasks).
 {{dataset:incidents}}
 | where set_has_element(AlertIds, "{{AlertId}}")
 | project IncidentId, IncidentNumber, ProviderIncidentId, Title, Severity, Status, Owner,
-    Classification, CreatedTime, IncidentUrl
+    Classification, Tags, TriagedByAgent, OpenTaskCount, CreatedTime, IncidentUrl
 | take 3

@@ -1,8 +1,14 @@
-// Scope: the one place that decides which alerts this agent triages. The organisation's own
+// Scope: the one place that decides which alerts this agent picks up. The organisation's own
 // detections, at or above the minimum severity, highest severity and newest first, capped per run.
+// Never re-triage another's work: alerts already resolved or dismissed, alerts the Perception
+// Triage Agent covers, and alerts younger than the profile's delay (so Perception and the sync to
+// Sentinel act first) are left out. Incident signals are checked by CheckHandledElsewhere.
 {{dataset:alerts}}
 | where TimeGenerated > ago({{LookbackHours}}h)
+| where TimeGenerated < ago({{profile.triage.min_alert_age_minutes}}m)
 | where IsOwnDetection
+| where Status !in ("Resolved", "Dismissed")
+| where Title !in ({{list:perception_triage_titles}})
 | extend SeverityRank = case(Severity =~ "High", 3, Severity =~ "Medium", 2, Severity =~ "Low", 1, 0)
 | where SeverityRank >= case("{{MinimumSeverity}}" =~ "High", 3, "{{MinimumSeverity}}" =~ "Low", 1, 2)
 | order by SeverityRank desc, TimeGenerated desc

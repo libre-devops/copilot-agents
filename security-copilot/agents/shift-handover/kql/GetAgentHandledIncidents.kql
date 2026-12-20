@@ -1,0 +1,11 @@
+// Incidents changed during the shift that a Perception agent handled: the agent tag, or an agent
+// identity as owner or last modifier. Grouped by status and classification, so an agent's false
+// positive closures and its true positives left open for a person show apart.
+let agents = {{list:perception_agent_owners}} | project Value = tolower(Value);
+{{dataset:incidents}}
+| where LastModifiedTime > ago({{ShiftHours}}h)
+| where TriagedByAgent == true or tolower(Owner) in (agents) or tolower(LastModifiedBy) in (agents)
+| summarize Incidents = count(), IncidentNumbers = make_list(IncidentNumber, 10)
+    by Status, Classification
+| extend NeedsPerson = Status != "Closed" and Classification == "TruePositive"
+| order by NeedsPerson desc, Incidents desc

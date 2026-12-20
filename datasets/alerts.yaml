@@ -3,7 +3,9 @@ description: >-
   One row per alert, latest state. IsOwnDetection marks alerts from the organisation's own
   detections: Defender custom detection rules (AlertInfo) or Sentinel scheduled analytics rules
   (SecurityAlert). A profile can widen it with its own query, for example for Sentinel rule alerts
-  read through Defender.
+  read through Defender. Status is the alert's life cycle state (New, InProgress, Resolved,
+  Dismissed, Unknown) and only SecurityAlert has it. Whether an alert the Perception Triage Agent
+  resolves shows as Resolved there is not documented.
 columns:
   - {name: AlertId, type: string}
   - {name: TimeGenerated, type: datetime}
@@ -16,7 +18,8 @@ columns:
   - {name: RuleName, type: string}
   - {name: RuleId, type: string}
   - {name: IsOwnDetection, type: bool}
-optional_columns: [Category, AttackTechniques, RuleId]
+  - {name: Status, type: string}
+optional_columns: [Category, AttackTechniques, RuleId, Status]
 adapters:
   defender:
     target: Defender
@@ -25,7 +28,8 @@ adapters:
       | summarize arg_max(Timestamp, *) by AlertId
       | project AlertId, TimeGenerated = Timestamp, Title, Severity, Category, DetectionSource,
           ServiceSource, AttackTechniques, RuleName = Title, RuleId = "",
-          IsOwnDetection = DetectionSource == "Custom detection"
+          IsOwnDetection = DetectionSource == "Custom detection",
+          Status = ""
   sentinel:
     target: Sentinel
     query: |
@@ -38,4 +42,5 @@ adapters:
           AttackTechniques = Techniques,
           RuleName = coalesce(tostring(Properties["Analytic Rule Name"]), AlertName),
           RuleId = tolower(tostring(split(tostring(RuleIdList[0]), "/")[-1])),
-          IsOwnDetection = ProductName == "Azure Sentinel" and ProviderName == "ASI Scheduled Alerts"
+          IsOwnDetection = ProductName == "Azure Sentinel" and ProviderName == "ASI Scheduled Alerts",
+          Status

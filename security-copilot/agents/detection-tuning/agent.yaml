@@ -18,8 +18,8 @@ SkillGroups:
         DisplayName: Rank noisy rules
         Description: >-
           Ranks rules by wasted analyst time: how many of their closed incidents in the window
-          were classified false positive or benign positive, then by that share, with the
-          classification reasons.
+          people classified false positive or benign positive, then by the share of all their
+          incidents that were, with verdicts a Perception agent set counted apart.
         Inputs:
           - Name: LookbackDays
             Description: How many days of closed incidents to read.
@@ -93,6 +93,14 @@ SkillGroups:
         Settings:
           Template: "{{file:kql/GetRulesDueForReview.kql}}"
 
+      - Name: GetCopilotOriginRules
+        DisplayName: Get rules saved from Perception reports
+        Description: >-
+          Lists rules with origin Copilot (saved by a person from a Perception Detection
+          Authoring report), for review as their own group.
+        Settings:
+          Template: "{{file:kql/GetCopilotOriginRules.kql}}"
+
   - Format: Agent
     Skills:
       - Name: ReviewDetections
@@ -117,6 +125,7 @@ SkillGroups:
           - GetFailingRules
           - GetRuleNotes
           - GetRulesDueForReview
+          - GetCopilotOriginRules
 
 AgentDefinitions:
   - Name: DetectionTuningAgent

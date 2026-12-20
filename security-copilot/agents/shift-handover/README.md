@@ -2,7 +2,8 @@
 
 A triggered Security Copilot agent that writes the SOC shift handover: the open queue aged against
 your SLAs, the incidents that need a person (past or near SLA, High and unassigned, reopened), what
-closed and how it was classified, alert volume, and tickets that are missing or out of step. Every
+closed and how it was classified, what Microsoft Perception agents handled, alert volume, case SLA
+state when cases are on, and tickets that are missing or out of step. Every
 figure cites the query it came from, and the report ends with a JSON block a Microsoft 365 agent
 can read.
 
@@ -19,8 +20,13 @@ It reads only. It never assigns, closes or changes an incident or a ticket.
 | Dataset | Skills | If the profile turns it off |
 |---|---|---|
 | `incidents` | GetIncidentQueue, GetIncidentsNeedingAttention, GetClosedIncidents, GetIncidentTicketStates | The queue, SLA and closures are not assessed. A Defender-only tenant has no default `incidents` adapter and gets the alert view only. |
-| `alerts` | GetAlertVolume | Alert volume is not assessed. |
+| `alerts`, list `perception_triage_titles` | GetAlertVolume | Alert volume is not assessed. |
+| `incidents`, list `perception_agent_owners` | GetAgentHandledIncidents | Perception's share is not assessed. |
+| `cases` (optional, off by default) | GetCaseQueue, GetCasesBreachingSla | Custom case statuses and case SLA are not assessed. They do not sync to incidents, so nothing else can report them. |
 | `ticket_ledger` (optional, off by default) | GetIncidentTicketStates | The Tickets section says not assessed. |
+
+Agent sessions waiting for a person's input have no KQL source, so the handover always lists them
+as not assessed. Incident data reaches the workspace up to about 10 minutes late.
 
 An open incident the ticket ledger has no row for is reported as not assessed, never as "no
 ticket": the ticketing system may never have seen it. An empty queue is reported with its window,
@@ -58,6 +64,11 @@ against the 400 a month that 1,000 Microsoft 365 E5 seats include
 Measure with three to five runs and the usage dashboard (Owner role), and take the average. The
 long-form writing belongs in the paired Microsoft 365 agent, which spends no SCUs.
 
+Microsoft Perception, if you run it, is billed per outcome, separately from Security Copilot SCUs
+([Perception costs](https://learn.microsoft.com/en-us/security/agentic-security/agentic-security-manage-costs)).
+No Microsoft page says the E5 SCU allowance covers it. This agent only counts Perception's work; it
+adds no Perception outcomes.
+
 ## Paired Microsoft 365 agent
 
 `incident-explainer` turns the handover into an answer for a duty manager. Paste the report; the
@@ -65,7 +76,11 @@ JSON block carries the counts and incident numbers.
 
 ## Limits
 
-- Attack disruption events and Microsoft agents' activity are not in 1.0.0.
+- Attack disruption events are not in 1.0.0.
+- Generic (manual, multi-incident) cases appear only through `cases`; no case links to its incident
+  in KQL, so case and incident figures are reported side by side, never joined.
+- The `cases` dataset replays `SecurityCaseEvent`, which needs a Sentinel workspace; SLA status
+  values were taken from Microsoft's case API and are not yet seen in a tenant's events.
 - Reopened incidents are found by a close time on an open incident; an incident reopened before
   the incidents adapter's latest row may not show.
 - Nothing here was run in a tenant before release. The evals in `evals/` are for a test workspace.
