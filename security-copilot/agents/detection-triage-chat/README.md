@@ -4,10 +4,9 @@ The chat half of [Detection Triage](../detection-triage/README.md). An analyst o
 agent** and asks about the alert queue, one alert, an account, a device or a procedure; the agent
 runs the same read-only skills as the triggered agent and answers with citations.
 
-It is its own manifest because a manifest holds one agent definition, and a definition that mixed a
-schedule with chat sent chat questions to the scheduled skill in an earlier live test. The KQL and
-the SOP lookup live in `../detection-triage/`; the cases in `tests/` are copies of that agent's and
-must stay identical.
+It is its own manifest because a manifest holds one agent definition. The KQL and the SOP lookup
+live in `../detection-triage/`; the cases in `tests/` are copies of that agent's and must stay
+identical.
 
 ## When to use it
 
