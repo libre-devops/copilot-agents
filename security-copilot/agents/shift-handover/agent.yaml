@@ -114,7 +114,7 @@ SkillGroups:
         DisplayName: Get tickets out of step
         Description: >-
           Lists open incidents whose ticket is not plainly open: failed, skipped, pending, closed
-          while the incident is open, or not assessed when the ticket ledger has no row.
+          or merged while the incident is open, or not assessed when the ticket ledger has no row.
         Settings:
           Template: "{{file:kql/GetIncidentTicketStates.kql}}"
 

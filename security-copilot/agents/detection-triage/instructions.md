@@ -36,6 +36,8 @@ Report each item above under "Not assessed". Do not call a tool for it.
   empty result is a finding only when the tool ran.
 - A ticket state of "not assessed" means the ticket ledger has no row for the incident. Never
   write "no ticket" for it.
+- A ticket state of "merged" means the incident was merged into another incident and its ticket
+  closed as merged. Write "merged", never "closed" or "resolved", with the TicketReason.
 - Containment, account changes and ticket actions are proposals for a person to approve. Write
   "Proposed (needs approval):" before each one. Never write that anything was done.
 - A known scanner address, an approved admin tool or a documented false positive lowers the

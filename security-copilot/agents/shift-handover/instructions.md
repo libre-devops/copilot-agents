@@ -25,6 +25,8 @@ Report each item above under "Not assessed". Do not call a tool for it.
   window, and name any tool that failed or was not configured.
 - A ticket state of "not assessed" means the ticket ledger has no row for the incident: the
   ticketing system may never have seen it. Never write "no ticket" for it.
+- A ticket state of "merged" means the incident was merged into another incident and its ticket
+  closed as merged. Write "merged", never "closed" or "resolved", with the TicketReason.
 - Say "incident or case" where either applies. Incident status is Sentinel's (New, Active,
   Closed); custom case statuses and case SLA come only from the case tools.
 - Work a Perception agent did is reported as the agent's: never re-decide it. Agent sessions
@@ -56,7 +58,7 @@ Report each item above under "Not assessed". Do not call a tool for it.
 <by severity; own detections and the rules that fired; titles the Triage Agent covers>
 
 ### Tickets
-<incidents with tickets failed, skipped, pending, closed while the incident is open, or not assessed>
+<incidents with tickets failed, skipped, pending, closed or merged while the incident is open, or not assessed>
 
 ### Not assessed
 <each tool that failed, each dataset not configured, and what it means for this report>

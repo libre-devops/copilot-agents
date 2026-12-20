@@ -1,6 +1,6 @@
 cases:
   - name: Own detections at Medium and above, High first, capped at max_items
-    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium, MinAlertAgeMinutes: "15"}
     expect: rows
     count: 5
     columns: [AlertId, Title, Severity, RuleName, DetectionSource, AlertTime]
@@ -17,7 +17,7 @@ cases:
         - {AlertId: a6, TimeGenerated: -70m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
   - name: Microsoft's own alerts, Low severity and old alerts are left to others
     description: Microsoft's Triage Agent covers its own alert types; this agent takes only the organisation's rules.
-    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium, MinAlertAgeMinutes: "15"}
     expect: no_rows
     rows:
       alerts:
@@ -25,13 +25,22 @@ cases:
         - {AlertId: b2, TimeGenerated: -30m, Title: Rare admin tool, Severity: Low, DetectionSource: Custom detection, IsOwnDetection: true}
         - {AlertId: b3, TimeGenerated: -6h, Title: Rare admin tool, Severity: High, DetectionSource: Custom detection, IsOwnDetection: true}
   - name: An alert younger than the delay is left for Perception and the sync
-    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium, MinAlertAgeMinutes: "15"}
     expect: no_rows
     rows:
       alerts:
         - {AlertId: c1, TimeGenerated: -5m, Title: Rare admin tool, Severity: High, DetectionSource: Custom detection, IsOwnDetection: true}
+  - name: With the delay set to 0 the same young alert is triaged
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium, MinAlertAgeMinutes: "0"}
+    expect: rows
+    count: 1
+    output:
+      - {AlertId: c1}
+    rows:
+      alerts:
+        - {AlertId: c1, TimeGenerated: -5m, Title: Rare admin tool, Severity: High, DetectionSource: Custom detection, IsOwnDetection: true}
   - name: Resolved and dismissed alerts are skipped; an alert in progress is not
-    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium, MinAlertAgeMinutes: "15"}
     expect: rows
     count: 1
     output:
@@ -42,7 +51,7 @@ cases:
         - {AlertId: d2, TimeGenerated: -30m, Title: Rare admin tool, Severity: High, DetectionSource: ASI Scheduled Alerts, IsOwnDetection: true, Status: Dismissed}
         - {AlertId: d3, TimeGenerated: -30m, Title: Rare admin tool, Severity: High, DetectionSource: ASI Scheduled Alerts, IsOwnDetection: true, Status: InProgress}
   - name: An alert whose title the Perception Triage Agent covers is skipped
-    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium, MinAlertAgeMinutes: "15"}
     expect: no_rows
     rows:
       alerts:
@@ -50,7 +59,7 @@ cases:
       perception_triage_titles:
         - {Value: Okta suspicious sign-in}
   - name: A title that only resembles a covered one is still triaged
-    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium, MinAlertAgeMinutes: "15"}
     expect: rows
     count: 1
     rows:

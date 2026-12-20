@@ -156,6 +156,122 @@ cases:
   - CorrelationId
   - TicketState
   - TicketReason
+- name: A closed row whose Detail starts with the merge prefix gives merged, with the Detail
+  expect: rows
+  count: 1
+  output:
+  - TicketState: merged
+    TicketReason: 'Merged into another incident. Ticket closed as merged.'
+    Stage: closed
+    TicketNumber: INC00510
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -60m
+      CorrelationId: inc-m
+      IncidentNumber: 510
+      IncidentTitle: Sign-in from two countries
+      Severity: Medium
+      Status: New
+      ProviderIncidentId: '90'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--60m
+      Decision: open
+    - TimeGenerated: -55m
+      CorrelationId: inc-m
+      IncidentNumber: 510
+      IncidentTitle: Sign-in from two countries
+      Severity: Medium
+      Status: New
+      ProviderIncidentId: '90'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--55m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-510
+      TicketNumber: INC00510
+      TicketUrl: https://example.service-now.com/inc/510
+    - TimeGenerated: -10m
+      CorrelationId: inc-m
+      IncidentNumber: 510
+      IncidentTitle: Sign-in from two countries
+      Severity: Medium
+      Status: Closed
+      ProviderIncidentId: '90'
+      Stage: closed
+      Workflow: sync
+      RunId: run-closed--10m
+      Decision: sync
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-510
+      TicketNumber: INC00510
+      TicketUrl: https://example.service-now.com/inc/510
+      Detail: 'Merged into another incident. Ticket closed as merged.'
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
+- name: A closed row that mentions a merge without the prefix stays closed
+  expect: rows
+  count: 1
+  output:
+  - TicketState: closed
+    TicketReason: ''
+    Stage: closed
+    TicketNumber: INC00511
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -60m
+      CorrelationId: inc-c
+      IncidentNumber: 511
+      IncidentTitle: Sign-in from two countries
+      Severity: Medium
+      Status: New
+      ProviderIncidentId: '91'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--60m
+      Decision: open
+    - TimeGenerated: -55m
+      CorrelationId: inc-c
+      IncidentNumber: 511
+      IncidentTitle: Sign-in from two countries
+      Severity: Medium
+      Status: New
+      ProviderIncidentId: '91'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--55m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-511
+      TicketNumber: INC00511
+      TicketUrl: https://example.service-now.com/inc/511
+    - TimeGenerated: -10m
+      CorrelationId: inc-c
+      IncidentNumber: 511
+      IncidentTitle: Sign-in from two countries
+      Severity: Medium
+      Status: Closed
+      ProviderIncidentId: '91'
+      Stage: closed
+      Workflow: sync
+      RunId: run-closed--10m
+      Decision: sync
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-511
+      TicketNumber: INC00511
+      TicketUrl: https://example.service-now.com/inc/511
+      Detail: 'Closed as resolved, not merged into another incident.'
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
 - name: A noted row after closed (the incident was reopened) gives open
   expect: rows
   count: 1

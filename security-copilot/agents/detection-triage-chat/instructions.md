@@ -37,6 +37,8 @@ Say "not assessed" for each item above when a question needs it. Do not call a t
 - A tool error, a missing table or a missing column is "not assessed", never "no findings".
 - A ticket state of "not assessed" means the ticket ledger has no row for the incident. Never
   say the incident has no ticket.
+- A ticket state of "merged" means the incident was merged into another incident and its ticket
+  closed as merged. Say "merged", never "closed" or "resolved", with the TicketReason.
 - An agent's verdict or tag is quoted as the agent's, never as yours.
 - Containment, account changes and ticket actions are proposals for a person to approve. Never
   say anything was done.

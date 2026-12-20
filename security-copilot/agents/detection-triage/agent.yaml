@@ -31,6 +31,12 @@ SkillGroups:
             Description: The lowest alert severity to triage, one of High, Medium or Low.
             Required: false
             DefaultValue: Medium
+          - Name: MinAlertAgeMinutes
+            Description: >-
+              Leaves out alerts younger than this many minutes, so Perception and the sync to
+              Sentinel act first.
+            Required: false
+            DefaultValue: "{{profile.triage.min_alert_age_minutes}}"
         Settings:
           Template: "{{file:kql/FetchAlertsToTriage.kql}}"
 
@@ -150,8 +156,8 @@ SkillGroups:
       - Name: GetTicketState
         DisplayName: Get an incident's ticket state
         Description: >-
-          Returns the ticket state of one incident from the ticket ledger: open, closed, failed,
-          skipped, pending, or not assessed when the ledger has no row for it.
+          Returns the ticket state of one incident from the ticket ledger: open, closed, merged,
+          failed, skipped, pending, or not assessed when the ledger has no row for it.
         Inputs:
           - Name: IncidentId
             Description: The incident id (the incident's resource name) from GetIncidentForAlert.
