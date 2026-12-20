@@ -15,8 +15,8 @@
 # - frozen: the date a copy was fetched from a public repository that is now gone. The copy stays
 #   as fetched, under the licence the repository granted then (archive: the same file in the
 #   Software Heritage archive), and is never refreshed.
-# - current: the live Learn page for a frozen copy. `just update-knowledge` saves it in local/
-#   (gitignored) for your own use, and a profile other than default ships it instead.
+# - current: the live Learn page for a frozen copy, as a reference link only. It is never fetched:
+#   Learn's terms are personal and non-commercial.
 # - licence: unconfirmed: never committed. `just update-knowledge` saves it in local/ for your
 #   own use, and only a profile other than default ships it.
 # - format: learn fetches a Learn page as Markdown (Accept: text/markdown).

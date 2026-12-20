@@ -94,10 +94,11 @@ from one repository and one profile.
 - Every knowledge source names its licence in `m365/knowledge/sources.yaml`, and each file's header
   and `m365/knowledge/ATTRIBUTION.md` carry its source, licence and copyright. The Defender and CAF
   files are frozen copies of what their public repositories, now gone, granted under CC BY 4.0 on
-  2026-08-24, each linked to its Software Heritage archive copy, and are never refreshed. `just
-  update-knowledge` saves the current Learn pages, and any source marked `licence: unconfirmed`, in
-  the gitignored `local/` only, and a profile other than `default` ships them. The build guide lists
-  an unconfirmed file not yet fetched under "Not shipped". See `docs/knowledge.md`.
+  2026-08-24, each linked to its Software Heritage archive copy and its current Learn page, never
+  refreshed, and shipped by every profile. No source fetches a Learn page. `just update-knowledge`
+  saves a source marked `licence: unconfirmed` in the gitignored `local/` only, and only a profile
+  other than `default` ships it; until then the build guide lists it under "Not shipped". See
+  `docs/knowledge.md`.
 - Packages moved from `dist/` to `dist/<profile>/`; `just package` replaces `render --package`.
 - `just rebrand` covers the Security Copilot names and takes every value as a flag.
 
