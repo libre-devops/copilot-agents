@@ -166,9 +166,18 @@ def lookback_hours(text: str) -> float:
 
 
 def ago_hours(query: str) -> list[float]:
+    """How far back each ago() reads, in hours, including ago(name) where name is a let duration."""
+    text = strip(query)
+    unit = {"d": 24, "h": 1, "m": 1 / 60}
+    names = {n: float(v) * unit[u] for n, v, u in
+             re.findall(r"\blet\s+(\w+)\s*=\s*(\d+(?:\.\d+)?)(d|h|m)\s*;", text)}
     hours = []
-    for value, unit in re.findall(r"\bago\(\s*(\d+(?:\.\d+)?)\s*(d|h|m)\s*\)", strip(query)):
-        hours.append(float(value) * {"d": 24, "h": 1, "m": 1 / 60}[unit])
+    for argument in re.findall(r"\bago\(\s*([^)]*?)\s*\)", text):
+        m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(d|h|m)", argument)
+        if m:
+            hours.append(float(m.group(1)) * unit[m.group(2)])
+        elif argument in names:
+            hours.append(names[argument])
     return hours
 
 
