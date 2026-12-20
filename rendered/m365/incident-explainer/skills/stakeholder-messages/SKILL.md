@@ -59,6 +59,10 @@ decide what may be disclosed, and cannot confirm anything the source does not st
 - `INFO`: the word count against the limit, and any fact allowed with `--allow`.
 - `Passes:` the checks that found nothing to report.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not send, post or schedule a message, or say one has been sent.

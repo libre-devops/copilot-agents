@@ -53,6 +53,10 @@ The script checks the file, not the query: it cannot run KQL and does not know t
 - `INFO`: what the script read.
 - `Passes:` the checks that found nothing. It is not a statement that the query is right.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not say a case passes, or that a query was tested. Nothing here runs KQL.

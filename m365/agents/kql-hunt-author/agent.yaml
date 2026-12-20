@@ -28,7 +28,7 @@ skills:
   - hunt-file
   - test-cases
 
-# WebSearch needs no licence and no metering. The schemas travel in kql-column-check, which is why
+# WebSearch and CodeInterpreter need no licence and no metering. The schemas travel in kql-column-check, which is why
 # the uploaded knowledge files are gone.
 licence_tier: none
 
@@ -40,6 +40,9 @@ capabilities:
       - url: https://learn.microsoft.com/en-us/defender-xdr
       - url: https://learn.microsoft.com/en-us/azure
       - url: https://{{docs_url}}
+  # Skill scripts run in a sandbox. Learn does not say whether that needs CodeInterpreter; it is
+  # declared so the scripts can run, and it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
 
 user_overrides:
   - path: "$.capabilities[?(@.name == 'WebSearch')]"

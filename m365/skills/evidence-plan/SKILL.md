@@ -59,6 +59,10 @@ the evidence shows a control operating is the assessor's judgement.
 - `INFO`: the plan rows, the framework version and the read date.
 - `Passes:` the checks that found nothing. It never means a control is met.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not say a control is met, compliant or passed. Say what evidence exists and where.

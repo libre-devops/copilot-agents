@@ -29,9 +29,14 @@ skills:
   - message-check
   - label-guide
 
-# No capabilities at all: the policies, red flags and labels travel in the skills, so every
+# Only CodeInterpreter, which needs no licence: the policies, red flags and labels travel in the skills, so every
 # Copilot Chat user can run it with no licence and no metering.
 licence_tier: none
+
+capabilities:
+  # Skill scripts run in a sandbox. Learn does not say whether that needs CodeInterpreter; it is
+  # declared so the scripts can run, and it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
 
 behavior_overrides:
   # False: the agent explains phishing and labels in plain words, which needs its own knowledge.

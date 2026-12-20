@@ -53,6 +53,10 @@ operating.
 - `INFO`: what was read, the date used, rows outside the scope.
 - `Passes:` the checks that found nothing. It never means a control is met.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not say a control is met or the pack is complete for audit. Say what the check found.

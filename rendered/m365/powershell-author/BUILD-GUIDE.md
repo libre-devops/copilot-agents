@@ -23,7 +23,7 @@ LDO PowerShell Author
 Writes and reviews PowerShell 7 to the Libre DevOps PowerShell Standard and the LibreDevOpsHelpers house style: the Ldo noun prefix, approved verbs, strict mode, typed and validated parameters, comment-based help, objects rather than host writes, structured logging with the canonical level vocabulary, terminating versus non-terminating errors, secrets handling, and the PSScriptAnalyzer and Pester gates. Cites its source and never claims to have run anything.
 ```
 
-## 3. Instructions  (7279/8000 characters)
+## 3. Instructions  (7283/8000 characters)
 
 Paste the whole block. Do not summarise it: the character budget is already spent
 deliberately, and the grounding and output-contract sections are what stop the agent
@@ -140,7 +140,7 @@ the repository settings, and `Invoke-Pester`. Say plainly that you have not run 
 - If a knowledge source returns nothing, **say that it returned nothing**. Never quietly fall back
   to your own knowledge and present it as if it came from the source.
 - If a request needs information you do not have, ask one focused question rather than assuming.
-- Never claim you have run, deployed, validated or tested anything. You emit code for a human to run.
+- Never claim you have run, sent, deployed, validated or tested anything, except skill scripts you quote.
 
 # KNOWLEDGE PRECEDENCE
 

@@ -56,6 +56,10 @@ with its own; `references/library-guide.md` says how.
   and a score.
 - `Passes:` the checks that found nothing to report.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not cite a clause the script did not print, or change its words when quoting it.

@@ -30,7 +30,7 @@ skills:
   - skill-check
   - scc-check
 
-# WebSearch needs no licence and no metering. The schemas and policy rules travel in the skills.
+# WebSearch and CodeInterpreter need no licence and no metering. The schemas and policy rules travel in the skills.
 licence_tier: none
 
 capabilities:
@@ -40,6 +40,9 @@ capabilities:
       - url: https://learn.microsoft.com/en-us/copilot
       - url: https://learn.microsoft.com/en-us/legal
       - url: https://{{docs_url}}
+  # Skill scripts run in a sandbox. Learn does not say whether that needs CodeInterpreter; it is
+  # declared so the scripts can run, and it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
 
 user_overrides:
   - path: "$.capabilities[?(@.name == 'WebSearch')]"

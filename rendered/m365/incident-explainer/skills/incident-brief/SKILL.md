@@ -70,6 +70,10 @@ whether the note is right, and it does not investigate.
 - `INFO`: how many facts were checked, and any allowed with `--allow`.
 - `Passes:` the checks that found nothing to report.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not add a fact, cause, impact, number or time the sources do not state, however likely.

@@ -53,6 +53,10 @@ or say whether it finds anything.
 - `INFO`: the tables read; a missing `promote`.
 - `Passes:` the checks that found nothing. A pass means the file is complete, not that the hunt works.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not say a hunt was run or found anything. Nothing here runs KQL.

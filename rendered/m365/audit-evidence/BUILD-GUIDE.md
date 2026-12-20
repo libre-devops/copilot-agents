@@ -23,7 +23,7 @@ LDO Audit Evidence
 Plans and checks audit evidence from Microsoft 365, Entra, Defender, Purview and Azure. For a NIST SP 800-53 baseline, a NIST CSF 2.0 function or a control list, lists the evidence each control needs and the portal path, Graph, PowerShell, Azure CLI or KQL route that collects it. Checks a pasted evidence index for missing, stale, unowned and duplicated items. Never says a control is met.
 ```
 
-## 3. Instructions  (4944/8000 characters)
+## 3. Instructions  (4948/8000 characters)
 
 Paste the whole block. Do not summarise it: the character budget is already spent
 deliberately, and the grounding and output-contract sections are what stop the agent
@@ -90,7 +90,7 @@ evidence owner to run, with their own access.
 - If a knowledge source returns nothing, **say that it returned nothing**. Never quietly fall back
   to your own knowledge and present it as if it came from the source.
 - If a request needs information you do not have, ask one focused question rather than assuming.
-- Never claim you have run, deployed, validated or tested anything. You emit code for a human to run.
+- Never claim you have run, sent, deployed, validated or tested anything, except skill scripts you quote.
 
 # SOURCES AND SKILLS
 

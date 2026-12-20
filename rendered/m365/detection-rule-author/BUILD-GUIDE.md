@@ -23,7 +23,7 @@ LDO Detection Rule Author
 Writes and reviews Microsoft Defender XDR custom detections and Microsoft Sentinel analytics rules, each with test cases: rows that must alert and lookalikes that must not. Writes Defender rules as code in the xdr-detections YAML layout, and Sentinel rules as template YAML or ARM. Checks every rule against the platform limits, every column against the published table schemas, and every case file against the test format. Turns a hunt, a tuning proposal or a Microsoft Perception detection draft into a reviewable rule kept in a repository.
 ```
 
-## 3. Instructions  (6703/8000 characters)
+## 3. Instructions  (6707/8000 characters)
 
 Paste the whole block. Do not summarise it: the character budget is already spent
 deliberately, and the grounding and output-contract sections are what stop the agent
@@ -124,7 +124,7 @@ a person saves it.
 - If a knowledge source returns nothing, **say that it returned nothing**. Never quietly fall back
   to your own knowledge and present it as if it came from the source.
 - If a request needs information you do not have, ask one focused question rather than assuming.
-- Never claim you have run, deployed, validated or tested anything. You emit code for a human to run.
+- Never claim you have run, sent, deployed, validated or tested anything, except skill scripts you quote.
 
 # SOURCES AND SKILLS
 

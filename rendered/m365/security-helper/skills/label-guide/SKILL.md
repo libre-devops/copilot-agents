@@ -55,6 +55,10 @@ organisation replaces it with its own; `references/label-format.md` says how.
   the suggested label with its reasons.
 - `Passes:` the checks that found nothing to report.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not repeat a card number, IBAN, password or key from the text, even partly beyond what the
