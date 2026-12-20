@@ -243,9 +243,10 @@ SkillGroups:
             1. Call RankNoisyRules with LookbackDays {{LookbackDays}}.
             2. Call GetAlertVolumeByRule with LookbackDays 7.
             3. Call GetSilentRules with LookbackDays {{LookbackDays}} and GetFailingRules with LookbackDays 7.
-            4. Call GetRulesDueForReview and GetCopilotOriginRules.
-            5. For the five noisiest rules, call GetRuleNotes with the rule's name (from SampleTitles or the
-               volume results) and compare the classification reasons with the known false positives.
+            4. Review dates and exclusion end dates are not assessed here: do not call a tool for them.
+               Rules saved from Perception reports are not assessed here: do not call a tool for them.
+            5. Rule notes are not assessed here: do not call a tool for them. Propose from the
+               classification reasons alone and say so.
             6. Write the report below from those results only.
 
             # Rules
@@ -276,7 +277,7 @@ SkillGroups:
             <a table: rule name, alerts, alerts a day, days with alerts>
 
             ### Rules saved from Perception reports (origin Copilot)
-            <each rule, its owner and review date, and what to check first>
+            Not assessed: no detection catalogue is configured here.
 
             ### Silent rules
             <rules that ran with no incident, and the test you propose>
@@ -285,7 +286,7 @@ SkillGroups:
             <rules with failed runs, the latest reason, and who should look>
 
             ### Due for review
-            <overdue reviews, reviews due soon, exclusions ending soon>
+            Not assessed: no detection catalogue is configured here.
 
             ### Tuning proposals (need the owner's approval)
             <numbered: rule, change, evidence with citations, what it could miss>

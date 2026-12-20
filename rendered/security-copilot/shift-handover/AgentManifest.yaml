@@ -322,8 +322,8 @@ SkillGroups:
             1. Call GetIncidentQueue and GetIncidentsNeedingAttention with the SLA hours above.
             2. Call GetClosedIncidents and GetAlertVolume with ShiftHours {{ShiftHours}}.
             3. Call GetAgentHandledIncidents with ShiftHours {{ShiftHours}}.
-            4. Call GetCaseQueue and GetCasesBreachingSla.
-            5. Call GetIncidentTicketStates.
+            4. Cases are not assessed here: do not call a tool for them.
+            5. Tickets are not assessed here: do not call a tool for them.
             6. Write the report below from those results only.
 
             # Rules
@@ -363,13 +363,13 @@ SkillGroups:
             <agent false positive closures; agent true positives still open, which need a person; with incident numbers>
 
             ### Cases
-            <open cases by type and custom status; cases with SLA breached or at risk, breached first>
+            Not assessed: no case source is configured here.
 
             ### Alert volume
             <by severity; own detections and the rules that fired; titles the Triage Agent covers>
 
             ### Tickets
-            <incidents with tickets failed, skipped, pending, closed or merged while the incident is open, or not assessed>
+            Not assessed: no ticket ledger is configured here.
 
             ### Not assessed
             <each tool that failed, each dataset not configured, and what it means for this report>

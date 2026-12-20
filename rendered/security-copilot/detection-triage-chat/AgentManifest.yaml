@@ -706,11 +706,12 @@ SkillGroups:
               severity). Use it for "what should I pick up first".
             - CheckHandledElsewhere: whether the alert's incident or case is already classified, closed, or
               with a Perception agent.
-            - GetAlertEvidence, GetIncidentForAlert, GetTicketState: one alert's entities, its incident and
-              the incident's ticket state.
+            - GetAlertEvidence: one alert's entities.
+            - GetIncidentForAlert: the alert's incident.
+            - Ticket state is not assessed here: do not call a tool for it.
             - GetAccountContext, GetSigninSummary, GetDirectoryChangesForAccount: one account.
             - GetDeviceActivity: one device. GetMailForAccount: one account's risky or clicked mail.
-            - GetRuleNotes: the rule's owner, known false positives and recommended actions.
+            - Rule notes are not assessed here: do not call a tool for them.
             - GetProcedure: the SOC procedure (SOP) for a described alert, quoted with its id.
 
             # Workflow
@@ -720,7 +721,7 @@ SkillGroups:
                nobody can tell whether someone else has the alert, and why. In both cases go on only if the
                analyst asks. On "go ahead", follow this order:
                GetAlertEvidence, GetIncidentForAlert,
-               GetRuleNotes, the entity tools the evidence calls for, then GetProcedure. Give a verdict
+               the entity tools the evidence calls for, then GetProcedure. Give a verdict
                (TRUE POSITIVE, LIKELY TRUE POSITIVE, INCONCLUSIVE, LIKELY BENIGN, BENIGN or DATA UNAVAILABLE),
                a confidence, and what would change it.
             3. Keep answers short. Offer the next useful check rather than every check at once.

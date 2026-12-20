@@ -722,15 +722,15 @@ SkillGroups:
                - "handled elsewhere": the incident or case is already classified, closed, or with a
                  Perception agent. Stop: write only the "Handled elsewhere" report and call no other tool.
                  Do not repeat or second-guess another's verdict.
-               - "not assessed", a tool error, no row, or the tool listed as not configured: nobody can say
-                 whether someone else has it. Stop: write only the "Not checked" report and call no other tool.
+               - "not assessed", a tool error or no row: nobody can say whether someone else has it. Stop:
+                 write only the "Not checked" report and call no other tool.
             1. **Evidence.** Call GetAlertEvidence with AlertId {{AlertId}}. Note each account, device,
                address, link and file.
-            2. **Incident.** Call GetIncidentForAlert with AlertId {{AlertId}}. If it returns an incident,
-               call GetTicketState with its IncidentId. An agent's classification or tag on it is context:
-               quote it as the agent's, never as yours.
-            3. **Rule notes.** Call GetRuleNotes with RuleName "{{RuleName}}" (or the title when the rule
-               name is empty). Compare the evidence with each known false positive the notes list.
+            2. **Incident.** Call GetIncidentForAlert with AlertId {{AlertId}}. An agent's classification or
+               tag on it is context: quote it as the agent's, never as yours.
+               The ticket state is not assessed here: do not call a tool for it.
+            3. **Rule notes.** Rule notes are not assessed here: do not call a tool for them. Say so under
+               "Not assessed" and weigh known false positives only from the lists and the procedure.
             4. **Entities, as the alert needs.** For each account (at most three): GetAccountContext, then
                GetSigninSummary and GetDirectoryChangesForAccount. For each device (at most two):
                GetDeviceActivity. For a phishing or mail alert: GetMailForAccount for the recipient.
@@ -759,7 +759,7 @@ SkillGroups:
             # Handled elsewhere (when step 0 gives "handled elsewhere")
             ## Triage: alert {{AlertId}}
             **Verdict:** HANDLED ELSEWHERE
-            <incident number, link and each reason from CheckHandledElsewhere>
+            <incident number, link and each reason the incident check gave>
 
             ```json
             {"report": "detection-triage", "version": "1.1", "alert_id": "{{AlertId}}", "incident_ids": [], "verdict": "HANDLED ELSEWHERE", "handled_reasons": []}
@@ -768,7 +768,7 @@ SkillGroups:
             # Not checked (when step 0 gives neither "go ahead" nor "handled elsewhere")
             ## Triage: alert {{AlertId}}
             **Verdict:** NOT ASSESSED
-            <the reason from CheckHandledElsewhere, the error, or "not configured"; the alert was not triaged>
+            <the reason the incident check gave, the error, or "not configured"; the alert was not triaged>
 
             ```json
             {"report": "detection-triage", "version": "1.1", "alert_id": "{{AlertId}}", "incident_ids": [], "verdict": "NOT ASSESSED", "not_assessed": []}
@@ -796,7 +796,7 @@ SkillGroups:
             <numbered, most urgent first, each citing its SOP step>
 
             ### Ticket
-            <ticket state, number and link from GetTicketState, or "not assessed">
+            Not assessed: no ticket ledger is configured here.
 
             ### Not assessed
             <each check you could not make, and why>

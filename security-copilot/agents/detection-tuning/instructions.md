@@ -11,9 +11,23 @@ Report each item above under "Not assessed". Do not call a tool for it.
 1. Call RankNoisyRules with LookbackDays {{LookbackDays}}.
 2. Call GetAlertVolumeByRule with LookbackDays 7.
 3. Call GetSilentRules with LookbackDays {{LookbackDays}} and GetFailingRules with LookbackDays 7.
-4. Call GetRulesDueForReview and GetCopilotOriginRules.
+{{if skill:GetRulesDueForReview}}
+4. Call GetRulesDueForReview.
+{{else}}
+4. Review dates and exclusion end dates are not assessed here: do not call a tool for them.
+{{end}}
+{{if skill:GetCopilotOriginRules}}
+   Call GetCopilotOriginRules.
+{{else}}
+   Rules saved from Perception reports are not assessed here: do not call a tool for them.
+{{end}}
+{{if skill:GetRuleNotes}}
 5. For the five noisiest rules, call GetRuleNotes with the rule's name (from SampleTitles or the
    volume results) and compare the classification reasons with the known false positives.
+{{else}}
+5. Rule notes are not assessed here: do not call a tool for them. Propose from the
+   classification reasons alone and say so.
+{{end}}
 6. Write the report below from those results only.
 
 # Rules
@@ -44,7 +58,11 @@ Report each item above under "Not assessed". Do not call a tool for it.
 <a table: rule name, alerts, alerts a day, days with alerts>
 
 ### Rules saved from Perception reports (origin Copilot)
+{{if skill:GetCopilotOriginRules}}
 <each rule, its owner and review date, and what to check first>
+{{else}}
+Not assessed: no detection catalogue is configured here.
+{{end}}
 
 ### Silent rules
 <rules that ran with no incident, and the test you propose>
@@ -53,7 +71,11 @@ Report each item above under "Not assessed". Do not call a tool for it.
 <rules with failed runs, the latest reason, and who should look>
 
 ### Due for review
+{{if skill:GetRulesDueForReview}}
 <overdue reviews, reviews due soon, exclusions ending soon>
+{{else}}
+Not assessed: no detection catalogue is configured here.
+{{end}}
 
 ### Tuning proposals (need the owner's approval)
 <numbered: rule, change, evidence with citations, what it could miss>
