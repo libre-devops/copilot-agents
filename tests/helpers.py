@@ -8,6 +8,8 @@ import sys
 import textwrap
 from pathlib import Path
 
+import yaml
+
 REPO = Path(__file__).resolve().parents[1]
 TOOLS = REPO / "tools"
 if str(TOOLS) not in sys.path:
@@ -51,9 +53,31 @@ def add_skill(root: Path, name: str, *, version: str = "1.0", extra: dict[str, s
     return skill
 
 
-def attach_skill(root: Path, agent: str, skill: str, *, edition: str = "premium") -> None:
-    """List a skill in an agent's agent.yaml."""
+class _Indented(yaml.SafeDumper):
+    """Lists indented under their key, as agent.yaml writes them, so text edits still match."""
+
+    def increase_indent(self, flow: bool = False, indentless: bool = False) -> None:
+        return super().increase_indent(flow, False)
+
+
+def plain_agent(root: Path, agent: str, *, edition: str = "premium") -> Path:
+    """Reduce an agent in a copy to WebSearch, no skills and no starter dependencies, so a test
+    can add exactly what it is about. Every Premium agent now carries skills and scoped grounding."""
     path = root / "m365" / edition / "agents" / agent / "agent.yaml"
+    spec = yaml.safe_load(path.read_text(encoding="utf-8"))
+    spec.pop("skills", None)
+    spec["capabilities"] = [c for c in spec.get("capabilities", []) if c.get("name") == "WebSearch"]
+    spec["conversation_starters"] = [s for s in spec["conversation_starters"] if "depends_on" not in s]
+    swap = {"skills/precedence.md": "shared/knowledge-precedence.md"}
+    spec["instructions"] = [swap.get(f, f) for f in spec["instructions"] if f != "shared/work-data.md"]
+    text = yaml.dump(spec, Dumper=_Indented, sort_keys=False, width=1000, allow_unicode=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def attach_skill(root: Path, agent: str, skill: str, *, edition: str = "premium") -> None:
+    """List a skill in an agent's agent.yaml, in place of any it had."""
+    path = plain_agent(root, agent, edition=edition)
     text = path.read_text(encoding="utf-8")
     assert "\nskills:" not in text
     text = text.replace("\ninstructions:", f"\nskills:\n  - {skill}\n\ninstructions:", 1)
@@ -77,7 +101,7 @@ def make_basic(
     new_id = new_id or f"{source}-basic"
     target = root / "m365" / "basic" / "agents" / new_id
     shutil.copytree(root / "m365" / "premium" / "agents" / source, target)
-    path = target / "agent.yaml"
+    path = plain_agent(root, new_id, edition="basic")
     lines = []
     for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
         if line.startswith("id:"):

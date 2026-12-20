@@ -23,8 +23,14 @@ instructions:
   - powershell/standard.md
   - powershell/workflow.md
   - shared/grounding.md
-  - shared/knowledge-precedence.md
+  - shared/work-data.md
+  - skills/precedence.md
   - shared/output-contract.md
+
+# Folders under m365/skills/. The renderer copies each into the package as skills/<id>/ and lists
+# it as agent_skills in declarativeAgent.json (declarative agent 1.9). At most 8.
+skills:
+  - powershell-script-check
 
 capabilities:
   # Max 4 sites. Each URL takes at most two path segments and no query string.
@@ -34,6 +40,14 @@ capabilities:
       - url: https://www.powershellgallery.com/packages
       - url: https://learn.microsoft.com/en-us/azure
       - url: https://{{docs_url}}
+  # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
+  # declared; it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
+  # Premium grounding. A scope names a profile purpose: filled in org mode, left out in store mode.
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.engineering_standards
+  - name: GraphConnectors
+    scope: connectors.code_repositories
 
 knowledge_files:
   - powershell-standards.txt
@@ -68,6 +82,11 @@ conversation_starters:
     text: "Explain terminating versus non-terminating errors here, and show me the correct try/catch."
   - title: Add tests
     text: "Write the Pester tests for this function, covering the happy path and the failure branches."
+  - title: Our scripts
+    text: "Find our scripts that call this cmdlet in our code repositories and check them against the standard."
+    depends_on:
+      - name: capabilities
+        id: GraphConnectors
 
 package:
   full_name: "{{brand_name}} PowerShell Author"

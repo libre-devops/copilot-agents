@@ -23,8 +23,15 @@ instructions:
   - azure/standard.md
   - azure/workflow.md
   - shared/grounding.md
-  - shared/knowledge-precedence.md
+  - shared/work-data.md
+  - skills/precedence.md
   - shared/output-contract.md
+
+# Folders under m365/skills/. The renderer copies each into the package as skills/<id>/ and lists
+# it as agent_skills in declarativeAgent.json (declarative agent 1.9). At most 8.
+skills:
+  - azure-region-check
+  - azure-name-check
 
 capabilities:
   # Max 4 sites. Each URL takes at most two path segments and no query string.
@@ -36,6 +43,14 @@ capabilities:
       - url: https://learn.microsoft.com/en-us/cloud-adoption-framework
       - url: https://{{registry_url}}
       - url: https://{{docs_url}}
+  # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
+  # declared; it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
+  # Premium grounding. A scope names a profile purpose: filled in org mode, left out in store mode.
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.engineering_standards
+  - name: GraphConnectors
+    scope: connectors.code_repositories
 
 knowledge_files:
   - terraform-standards.txt
@@ -51,7 +66,7 @@ user_overrides:
 
 behavior_overrides:
   # NOT discouraging model knowledge: an Azure consultant needs breadth across services no uploaded
-  # document covers. Knowledge precedence makes the house standards win where they have a position.
+  # document covers. The skills and the house standards win where they have a position.
   special_instructions:
     discourage_model_knowledge: false
   default_response_mode: Auto
@@ -76,6 +91,13 @@ conversation_starters:
     text: "What actually happens when a zone, a region, or a careless human takes this out?"
   - title: Name it
     text: "Give me the {{brand_name}} names and tags for every resource in this design."
+  - title: Pick regions
+    text: "Which regions in our geography have availability zones, and which pair suits disaster recovery?"
+  - title: Our standards
+    text: "Check this design against our own engineering standards and say where they differ from the house position."
+    depends_on:
+      - name: capabilities
+        id: OneDriveAndSharePoint
 
 package:
   full_name: "{{brand_name}} Azure Infra Consultant"

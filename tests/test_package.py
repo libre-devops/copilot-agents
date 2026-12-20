@@ -43,9 +43,14 @@ def test_app_package_holds_only_what_the_manifests_reference(repo: Path) -> None
     build(repo)
     with zipfile.ZipFile(repo / "dist" / "default" / "m365" / "premium" / "logic-app-author-1.0.0.zip") as z:
         names = sorted(z.namelist())
-        assert names == ["color.png", "declarativeAgent.json", "manifest.json", "outline.png"]
+        assert [n for n in names if not n.startswith("skills/")] == [
+            "color.png", "declarativeAgent.json", "manifest.json", "outline.png"
+        ]
         da = json.loads(z.read("declarativeAgent.json"))
         app = json.loads(z.read("manifest.json"))
+    folders = {s["folder"].removeprefix("./") + "/" for s in da.get("agent_skills", [])}
+    assert all(any(n.startswith(f) for f in folders) for n in names if n.startswith("skills/"))
+    assert all(f + "SKILL.md" in names for f in folders)
     assert common.schema_errors(common.SCHEMA_FILES[("declarative-agent", "v1.9")], da) == []
     assert common.schema_errors(common.SCHEMA_FILES[("app-manifest", "1.31")], app) == []
 

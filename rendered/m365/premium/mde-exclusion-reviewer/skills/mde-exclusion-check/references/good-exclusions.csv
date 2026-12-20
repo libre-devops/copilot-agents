@@ -1,0 +1,3 @@
+type,value,platform,owner,review_date,justification,workload
+contextual,"C:\ProgramData\LineApp\Cache\*.dat\:{PathType:file,Process:""C:\Program Files\LineApp\Agent\lineagent.exe""}",windows,Platform engineering,2027-06-30,"Change 4411: lineagent.exe cache writes take 380 ms with real-time protection and 40 ms without, measured on 12 test devices",lineapp
+path,D:\LineApp\Data\*.ldb,windows,Platform engineering,2027-06-30,"Change 4412: the LineApp database engine reports lock timeouts (error 1205) during on-access scans of its data files",lineapp

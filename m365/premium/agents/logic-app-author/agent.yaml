@@ -23,8 +23,14 @@ instructions:
   - logic-app/wdl.md
   - logic-app/workflow.md
   - shared/grounding.md
-  - shared/knowledge-precedence.md
+  - shared/work-data.md
+  - skills/precedence.md
   - shared/output-contract.md
+
+# Folders under m365/skills/. The renderer copies each into the package as skills/<id>/ and lists
+# it as agent_skills in declarativeAgent.json (declarative agent 1.9). At most 8.
+skills:
+  - logic-app-workflow-check
 
 capabilities:
   - name: WebSearch
@@ -32,6 +38,14 @@ capabilities:
       - url: https://{{docs_url}}
       - url: https://learn.microsoft.com/en-us/azure
       - url: https://learn.microsoft.com/en-us/connectors
+  # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
+  # declared; it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
+  # Premium grounding. A scope names a profile purpose: filled in org mode, left out in store mode.
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.engineering_standards
+  - name: GraphConnectors
+    scope: connectors.code_repositories
 
 
 # Uploaded into Agent Builder's Knowledge section, and copied into the rendered directory
@@ -72,6 +86,13 @@ conversation_starters:
     text: Draft a Consumption workflow triggered by a Sentinel incident that posts an enrichment comment.
   - title: Review a definition
     text: Review this definition against the {{brand_name}} Logic App standard and list only the violations.
+  - title: Check a definition
+    text: "Check this workflow definition for broken runAfter edges, missing variables and plain-text secrets."
+  - title: Our playbooks
+    text: "Find this playbook in our code repositories and check its workflow definition."
+    depends_on:
+      - name: capabilities
+        id: GraphConnectors
 
 # Branding comes from the active profile: app_id, version and accent_color live there.
 package:

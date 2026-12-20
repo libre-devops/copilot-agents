@@ -1,0 +1,900 @@
+{
+ "name": "Defender exclusion rules",
+ "read": "2026-12-20",
+ "extracted_by": "extract/build_exclusion_rules.py",
+ "sources": {
+  "avoid": {
+   "url": "https://learn.microsoft.com/en-us/defender-endpoint/defender-endpoint-exclusions-common-mistakes",
+   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "updated_at": "2026-12-05T08:32:00.0000000Z",
+   "sha256": "2f9ce8d30c7711a209b7cd587662e16647bbd3a9401013ff5737c58fc7f24edf"
+  },
+  "overview": {
+   "url": "https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-exclusions-overview",
+   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "updated_at": "2026-12-05T08:32:00.0000000Z",
+   "sha256": "b450c306c87486cfb5fb8f770cf1dcde1cc22b1a1dfb214b1e4b0d1c4b1d347b"
+  },
+  "server": {
+   "url": "https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-exclusions-windows-server",
+   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "updated_at": "2026-11-17T23:36:00.0000000Z",
+   "sha256": "c6c074720d000b3c95e21c83269af7c9338670dfd70d1fb64a379e64779033bb"
+  },
+  "asr": {
+   "url": "https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-overview",
+   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "updated_at": "2026-12-14T08:35:00.0000000Z",
+   "sha256": "4c85b038208b2d4fb7f3b1f5281100f4f53932c3f9bc1d7a81700eb3d0bfc45b"
+  },
+  "linux": {
+   "url": "https://learn.microsoft.com/en-us/defender-endpoint/linux-exclusions",
+   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "updated_at": "2026-12-14T08:35:00.0000000Z",
+   "sha256": "309dd2bb6c44e16dd8bb164040cd026612b0666853b1c3f9fe5107484829eaf0"
+  },
+  "macos": {
+   "url": "https://learn.microsoft.com/en-us/defender-endpoint/mac-exclusions",
+   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "updated_at": "2026-12-14T08:35:00.0000000Z",
+   "sha256": "6b05514b3bd00abf21962fe520d8f19dee9105f804914a2406d1d0e768bcd717"
+  }
+ },
+ "never_folders": {
+  "windows": [
+   {
+    "entry": "`%systemdrive%`",
+    "forms": [
+     "%systemdrive%"
+    ]
+   },
+   {
+    "entry": "`C:`, `C:\\`, or `C:\\*`",
+    "forms": [
+     "C:",
+     "C:\\",
+     "C:\\*"
+    ]
+   },
+   {
+    "entry": "`%ProgramFiles%\\Java` or `C:\\Program Files\\Java`",
+    "forms": [
+     "%ProgramFiles%\\Java",
+     "C:\\Program Files\\Java"
+    ]
+   },
+   {
+    "entry": "Program folders for installed apps. For example, `%ProgramFiles%\\Contoso\\`, `C:\\Program Files\\Contoso\\`, `%ProgramFiles(x86)%\\Contoso\\`, or `C:\\Program Files (x86)\\Contoso\\`",
+    "forms": [
+     "%ProgramFiles%\\Contoso\\",
+     "C:\\Program Files\\Contoso\\",
+     "%ProgramFiles(x86)%\\Contoso\\",
+     "C:\\Program Files (x86)\\Contoso\\"
+    ]
+   },
+   {
+    "entry": "`C:\\Temp`, `C:\\Temp\\`, or `C:\\Temp\\*`",
+    "forms": [
+     "C:\\Temp",
+     "C:\\Temp\\",
+     "C:\\Temp\\*"
+    ]
+   },
+   {
+    "entry": "`C:\\Users\\` or `C:\\Users\\*`",
+    "forms": [
+     "C:\\Users\\",
+     "C:\\Users\\*"
+    ]
+   },
+   {
+    "entry": "`C:\\Users\\<UserProfileName>\\AppData\\Local\\Temp\\` or `C:\\Users\\<UserProfileName>\\AppData\\LocalLow\\Temp\\`",
+    "forms": [
+     "C:\\Users\\<UserProfileName>\\AppData\\Local\\Temp\\",
+     "C:\\Users\\<UserProfileName>\\AppData\\LocalLow\\Temp\\"
+    ]
+   },
+   {
+    "entry": "`%Windir%\\Prefetch`, `C:\\Windows\\Prefetch`, `C:\\Windows\\Prefetch\\`, or `C:\\Windows\\Prefetch\\*`",
+    "forms": [
+     "%Windir%\\Prefetch",
+     "C:\\Windows\\Prefetch",
+     "C:\\Windows\\Prefetch\\",
+     "C:\\Windows\\Prefetch\\*"
+    ]
+   },
+   {
+    "entry": "`%Windir%\\System32\\Spool` or `C:\\Windows\\System32\\Spool`",
+    "forms": [
+     "%Windir%\\System32\\Spool",
+     "C:\\Windows\\System32\\Spool"
+    ]
+   },
+   {
+    "entry": "`C:\\Windows\\System32\\CatRoot2`",
+    "forms": [
+     "C:\\Windows\\System32\\CatRoot2"
+    ]
+   },
+   {
+    "entry": "`%Windir%\\Temp`, `C:\\Windows\\Temp`, `C:\\Windows\\Temp\\`, or `C:\\Windows\\Temp\\*`",
+    "forms": [
+     "%Windir%\\Temp",
+     "C:\\Windows\\Temp",
+     "C:\\Windows\\Temp\\",
+     "C:\\Windows\\Temp\\*"
+    ]
+   }
+  ],
+  "unix": [
+   {
+    "entry": "`/`",
+    "forms": [
+     "/"
+    ]
+   },
+   {
+    "entry": "`/bin` or `/sbin`",
+    "forms": [
+     "/bin",
+     "/sbin"
+    ]
+   },
+   {
+    "entry": "`/usr/lib`",
+    "forms": [
+     "/usr/lib"
+    ]
+   }
+  ]
+ },
+ "never_extensions": [
+  ".7z",
+  ".bat",
+  ".bin",
+  ".cab",
+  ".cmd",
+  ".com",
+  ".cpl",
+  ".dll",
+  ".exe",
+  ".fla",
+  ".gif",
+  ".gz",
+  ".hta",
+  ".inf",
+  ".jar",
+  ".java",
+  ".job",
+  ".jpeg",
+  ".jpg",
+  ".js",
+  ".ko",
+  ".ko.gz",
+  ".msi",
+  ".ocx",
+  ".png",
+  ".ps1",
+  ".py",
+  ".rar",
+  ".reg",
+  ".scr",
+  ".sys",
+  ".tar",
+  ".tmp",
+  ".url",
+  ".vbe",
+  ".vbs",
+  ".wsf",
+  ".zip"
+ ],
+ "image_extensions": [
+  ".gif",
+  ".jpg",
+  ".jpeg",
+  ".png"
+ ],
+ "never_processes": {
+  "windows": [
+   {
+    "entry": "`AcroRd32.exe`",
+    "forms": [
+     "AcroRd32.exe"
+    ]
+   },
+   {
+    "entry": "`addinprocess.exe`",
+    "forms": [
+     "addinprocess.exe"
+    ]
+   },
+   {
+    "entry": "`addinprocess32.exe`",
+    "forms": [
+     "addinprocess32.exe"
+    ]
+   },
+   {
+    "entry": "`addinutil.exe`",
+    "forms": [
+     "addinutil.exe"
+    ]
+   },
+   {
+    "entry": "`bash.exe`",
+    "forms": [
+     "bash.exe"
+    ]
+   },
+   {
+    "entry": "`bginfo.exe`",
+    "forms": [
+     "bginfo.exe"
+    ]
+   },
+   {
+    "entry": "`bitsadmin.exe`",
+    "forms": [
+     "bitsadmin.exe"
+    ]
+   },
+   {
+    "entry": "`cdb.exe`",
+    "forms": [
+     "cdb.exe"
+    ]
+   },
+   {
+    "entry": "`cmd.exe`",
+    "forms": [
+     "cmd.exe"
+    ]
+   },
+   {
+    "entry": "`cscript.exe`",
+    "forms": [
+     "cscript.exe"
+    ]
+   },
+   {
+    "entry": "`csi.exe`",
+    "forms": [
+     "csi.exe"
+    ]
+   },
+   {
+    "entry": "`dbghost.exe`",
+    "forms": [
+     "dbghost.exe"
+    ]
+   },
+   {
+    "entry": "`dbgsvc.exe`",
+    "forms": [
+     "dbgsvc.exe"
+    ]
+   },
+   {
+    "entry": "`dnx.exe`",
+    "forms": [
+     "dnx.exe"
+    ]
+   },
+   {
+    "entry": "`dotnet.exe`",
+    "forms": [
+     "dotnet.exe"
+    ]
+   },
+   {
+    "entry": "`excel.exe`",
+    "forms": [
+     "excel.exe"
+    ]
+   },
+   {
+    "entry": "`fsi.exe`",
+    "forms": [
+     "fsi.exe"
+    ]
+   },
+   {
+    "entry": "`fsiAnyCpu.exe`",
+    "forms": [
+     "fsiAnyCpu.exe"
+    ]
+   },
+   {
+    "entry": "`iexplore.exe`",
+    "forms": [
+     "iexplore.exe"
+    ]
+   },
+   {
+    "entry": "`java.exe`",
+    "forms": [
+     "java.exe"
+    ]
+   },
+   {
+    "entry": "`kd.exe`",
+    "forms": [
+     "kd.exe"
+    ]
+   },
+   {
+    "entry": "`lxssmanager.dll`",
+    "forms": [
+     "lxssmanager.dll"
+    ]
+   },
+   {
+    "entry": "`msbuild.exe`",
+    "forms": [
+     "msbuild.exe"
+    ]
+   },
+   {
+    "entry": "`mshta.exe`",
+    "forms": [
+     "mshta.exe"
+    ]
+   },
+   {
+    "entry": "`ntkd.exe`",
+    "forms": [
+     "ntkd.exe"
+    ]
+   },
+   {
+    "entry": "`ntsd.exe`",
+    "forms": [
+     "ntsd.exe"
+    ]
+   },
+   {
+    "entry": "`outlook.exe`",
+    "forms": [
+     "outlook.exe"
+    ]
+   },
+   {
+    "entry": "`powerpnt.exe`",
+    "forms": [
+     "powerpnt.exe"
+    ]
+   },
+   {
+    "entry": "`powershell.exe`",
+    "forms": [
+     "powershell.exe"
+    ]
+   },
+   {
+    "entry": "`psexec.exe`",
+    "forms": [
+     "psexec.exe"
+    ]
+   },
+   {
+    "entry": "`rcsi.exe`",
+    "forms": [
+     "rcsi.exe"
+    ]
+   },
+   {
+    "entry": "`schtasks.exe`",
+    "forms": [
+     "schtasks.exe"
+    ]
+   },
+   {
+    "entry": "`svchost.exe`",
+    "forms": [
+     "svchost.exe"
+    ]
+   },
+   {
+    "entry": "`system.management.automation.dll`",
+    "forms": [
+     "system.management.automation.dll"
+    ]
+   },
+   {
+    "entry": "`windbg.exe`",
+    "forms": [
+     "windbg.exe"
+    ]
+   },
+   {
+    "entry": "`winword.exe`",
+    "forms": [
+     "winword.exe"
+    ]
+   },
+   {
+    "entry": "`wmic.exe`",
+    "forms": [
+     "wmic.exe"
+    ]
+   },
+   {
+    "entry": "`wscript.exe`",
+    "forms": [
+     "wscript.exe"
+    ]
+   },
+   {
+    "entry": "`wuauclt.exe`",
+    "forms": [
+     "wuauclt.exe"
+    ]
+   }
+  ],
+  "unix": [
+   {
+    "entry": "`bash`",
+    "forms": [
+     "bash"
+    ]
+   },
+   {
+    "entry": "`java`",
+    "forms": [
+     "java"
+    ]
+   },
+   {
+    "entry": "`python` and `python3`",
+    "forms": [
+     "python",
+     "python3"
+    ]
+   },
+   {
+    "entry": "`sh`",
+    "forms": [
+     "sh"
+    ]
+   },
+   {
+    "entry": "`zsh`",
+    "forms": [
+     "zsh"
+    ]
+   }
+  ]
+ },
+ "system_variables": {
+  "%ALLUSERSPROFILE%": {
+   "name": "%ALLUSERSPROFILE%",
+   "resolves_to": "C:\\ProgramData",
+   "same_as_user": true
+  },
+  "%APPDATA%": {
+   "name": "%APPDATA%",
+   "resolves_to": "C:\\Windows\\System32\\config\\systemprofile\\AppData\\Roaming",
+   "same_as_user": false
+  },
+  "%COMMONPROGRAMFILES%": {
+   "name": "%CommonProgramFiles%",
+   "resolves_to": "C:\\Program Files\\Common Files",
+   "same_as_user": true
+  },
+  "%COMMONPROGRAMFILES(X86)%": {
+   "name": "%CommonProgramFiles(x86)%",
+   "resolves_to": "C:\\Program Files (x86)\\Common Files",
+   "same_as_user": true
+  },
+  "%LOCALAPPDATA%": {
+   "name": "%LOCALAPPDATA%",
+   "resolves_to": "C:\\Windows\\System32\\config\\systemprofile\\AppData\\Local",
+   "same_as_user": false
+  },
+  "%PROGRAMDATA%": {
+   "name": "%ProgramData%",
+   "resolves_to": "C:\\ProgramData",
+   "same_as_user": true
+  },
+  "%PROGRAMFILES%": {
+   "name": "%ProgramFiles%",
+   "resolves_to": "C:\\Program Files",
+   "same_as_user": true
+  },
+  "%PROGRAMFILES(X86)%": {
+   "name": "%ProgramFiles(x86)%",
+   "resolves_to": "C:\\Program Files (x86)",
+   "same_as_user": true
+  },
+  "%PUBLIC%": {
+   "name": "%PUBLIC%",
+   "resolves_to": "C:\\Users\\Public",
+   "same_as_user": true
+  },
+  "%SYSTEMDRIVE%": {
+   "name": "%SystemDrive%",
+   "resolves_to": "C:",
+   "same_as_user": true
+  },
+  "%SYSTEMROOT%": {
+   "name": "%SystemRoot%",
+   "resolves_to": "C:\\Windows",
+   "same_as_user": true
+  },
+  "%TEMP%": {
+   "name": "%TEMP%",
+   "resolves_to": "C:\\Windows\\TEMP",
+   "same_as_user": false
+  },
+  "%TMP%": {
+   "name": "%TMP%",
+   "resolves_to": "C:\\Windows\\TEMP",
+   "same_as_user": false
+  },
+  "%USERPROFILE%": {
+   "name": "%USERPROFILE%",
+   "resolves_to": "C:\\Windows\\System32\\config\\systemprofile",
+   "same_as_user": false
+  },
+  "%WINDIR%": {
+   "name": "%windir%",
+   "resolves_to": "C:\\Windows",
+   "same_as_user": true
+  }
+ },
+ "max_wildcards": 6,
+ "contextual_keywords": {
+  "PathType": [
+   "file",
+   "folder"
+  ],
+  "ScanType": [
+   "quick",
+   "full"
+  ],
+  "ScanTrigger": [
+   "OnDemand",
+   "OnAccess",
+   "BM"
+  ],
+  "Process": [
+   "<path>"
+  ]
+ },
+ "asr_rules": [
+  {
+   "name": "Block abuse of exploited vulnerable signed drivers (Device)",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Block credential stealing from the Windows local security authority subsystem",
+   "honours_antivirus_file_folder_exclusions": false
+  },
+  {
+   "name": "Block persistence through WMI event subscription",
+   "honours_antivirus_file_folder_exclusions": false
+  },
+  {
+   "name": "Block Adobe Reader from creating child processes",
+   "honours_antivirus_file_folder_exclusions": false
+  },
+  {
+   "name": "Block all Office applications from creating child processes",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Block executable content from email client and webmail",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Block executable files from running unless they meet a prevalence, age, or trusted list criterion",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Block execution of potentially obfuscated scripts",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Block JavaScript or VBScript from launching downloaded executable content",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Block Office applications from creating executable content",
+   "honours_antivirus_file_folder_exclusions": false
+  },
+  {
+   "name": "Block Office applications from injecting code into other processes",
+   "honours_antivirus_file_folder_exclusions": false
+  },
+  {
+   "name": "Block Office communication application from creating child processes",
+   "honours_antivirus_file_folder_exclusions": false
+  },
+  {
+   "name": "Block process creations originating from PSExec and WMI commands",
+   "honours_antivirus_file_folder_exclusions": false
+  },
+  {
+   "name": "Block rebooting machine in Safe Mode",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Block untrusted and unsigned processes that run from USB",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Block use of copied or impersonated system tools",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Block Webshell creation for Servers",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Block Win32 API calls from Office macros",
+   "honours_antivirus_file_folder_exclusions": true
+  },
+  {
+   "name": "Use advanced protection against ransomware",
+   "honours_antivirus_file_folder_exclusions": true
+  }
+ ],
+ "server_exclusions": [
+  {
+   "source": "Windows Internet Name Service (WINS) exclusions",
+   "built_in": true,
+   "values": [
+    "%systemroot%\\System32\\Wins\\*\\*.chk",
+    "%systemroot%\\System32\\Wins\\*\\*.log",
+    "%systemroot%\\System32\\Wins\\*\\*.mdb",
+    "%systemroot%\\System32\\LogFiles\\",
+    "%systemroot%\\SysWow64\\LogFiles\\"
+   ]
+  },
+  {
+   "source": "File Replication Service (FRS) exclusions",
+   "built_in": true,
+   "values": [
+    "%windir%\\Ntfrs\\jet\\sys\\*\\edb.chk",
+    "%windir%\\Ntfrs\\jet\\*\\Ntfrs.jdb",
+    "%windir%\\Ntfrs\\jet\\log\\*\\*.log",
+    "%windir%\\Ntfrs\\*\\Edb\\*.log",
+    "%systemroot%\\Sysvol\\*\\Ntfrs_cmp*\\",
+    "Replica_root\\DO_NOT_REMOVE_NtFrs_PreInstall_Directory",
+    "%systemroot%\\SYSVOL\\domain\\DO_NOT_REMOVE_NtFrs_PreInstall_Directory\\*\\Ntfrs*\\",
+    "%systemdrive%\\System Volume Information\\DFSR\\$db_normal$",
+    "%systemdrive%\\System Volume Information\\DFSR\\FileIDTable_*",
+    "%systemdrive%\\System Volume Information\\DFSR\\SimilarityTable_*",
+    "%systemdrive%\\System Volume Information\\DFSR\\*.XML",
+    "%systemdrive%\\System Volume Information\\DFSR\\$db_dirty$",
+    "%systemdrive%\\System Volume Information\\DFSR\\$db_clean$",
+    "%systemdrive%\\System Volume Information\\DFSR\\$db_lostl$",
+    "%systemdrive%\\System Volume Information\\DFSR\\Dfsr.db",
+    "%systemdrive%\\System Volume Information\\DFSR\\*.frx",
+    "%systemdrive%\\System Volume Information\\DFSR\\*.log",
+    "%systemdrive%\\System Volume Information\\DFSR\\Fsr*.jrs",
+    "%systemdrive%\\System Volume Information\\DFSR\\Tmp.edb"
+   ]
+  },
+  {
+   "source": "Process exclusions for built-in operating system files",
+   "built_in": true,
+   "values": [
+    "%systemroot%\\System32\\dfsr.exe",
+    "%systemroot%\\System32\\dfsrs.exe"
+   ]
+  },
+  {
+   "source": "Active Directory exclusions",
+   "built_in": false,
+   "values": [
+    "%windir%\\Ntds\\ntds.dit",
+    "%windir%\\Ntds\\ntds.pat",
+    "%windir%\\Ntds\\EDB*.log",
+    "%windir%\\Ntds\\Res*.log",
+    "%windir%\\Ntds\\Edb*.jrs",
+    "%windir%\\Ntds\\Ntds*.pat",
+    "%windir%\\Ntds\\TEMP.edb",
+    "%windir%\\Ntds\\Temp.edb",
+    "%windir%\\Ntds\\Edb.chk",
+    "%systemroot%\\System32\\ntfrs.exe",
+    "%systemroot%\\System32\\lsass.exe"
+   ]
+  },
+  {
+   "source": "DHCP Server exclusions",
+   "built_in": false,
+   "values": [
+    "%systemroot%\\System32\\DHCP\\*\\*.mdb",
+    "%systemroot%\\System32\\DHCP\\*\\*.pat",
+    "%systemroot%\\System32\\DHCP\\*\\*.log",
+    "%systemroot%\\System32\\DHCP\\*\\*.chk",
+    "%systemroot%\\System32\\DHCP\\*\\*.edb"
+   ]
+  },
+  {
+   "source": "DNS Server exclusions",
+   "built_in": false,
+   "values": [
+    "%systemroot%\\System32\\Dns\\*\\*.log",
+    "%systemroot%\\System32\\Dns\\*\\*.dns",
+    "%systemroot%\\System32\\Dns\\*\\*.scc",
+    "%systemroot%\\System32\\Dns\\*\\BOOT",
+    "%systemroot%\\System32\\dns.exe"
+   ]
+  },
+  {
+   "source": "File and Storage Services exclusions",
+   "built_in": false,
+   "values": [
+    "%SystemDrive%\\ClusterStorage",
+    "%clusterserviceaccount%\\Local Settings\\Temp",
+    "%SystemDrive%\\mscs"
+   ]
+  },
+  {
+   "source": "Hyper-V exclusions",
+   "built_in": false,
+   "values": [
+    "*.avhd",
+    "*.avhdx",
+    "*.iso",
+    "*.rct",
+    "*.vhd",
+    "*.vhdx",
+    "*.vmcx",
+    "*.vmrs",
+    "*.vsv",
+    "%ProgramData%\\Microsoft\\Windows\\Hyper-V",
+    "%ProgramFiles%\\Hyper-V",
+    "%SystemDrive%\\ProgramData\\Microsoft\\Windows\\Hyper-V\\Snapshots",
+    "%Public%\\Documents\\Hyper-V\\Virtual Hard Disks",
+    "%systemroot%\\System32\\Vmms.exe",
+    "%systemroot%\\System32\\Vmwp.exe"
+   ]
+  },
+  {
+   "source": "Print Server exclusions",
+   "built_in": false,
+   "values": [
+    "*.shd",
+    "*.spl",
+    "%systemroot%\\system32\\spool\\printers\\*",
+    "spoolsv.exe"
+   ]
+  },
+  {
+   "source": "SYSVOL folder exclusions",
+   "built_in": false,
+   "values": [
+    "%systemroot%\\Sysvol\\Domain\\*.adm",
+    "%systemroot%\\Sysvol\\Domain\\*.admx",
+    "%systemroot%\\Sysvol\\Domain\\*.adml",
+    "%systemroot%\\Sysvol\\Domain\\Registry.pol",
+    "%systemroot%\\Sysvol\\Domain\\*.aas",
+    "%systemroot%\\Sysvol\\Domain\\*.inf",
+    "%systemroot%\\Sysvol\\Domain\\*Scripts.ini",
+    "%systemroot%\\Sysvol\\Domain\\*.ins",
+    "%systemroot%\\Sysvol\\Domain\\Oscfilter.ini"
+   ]
+  },
+  {
+   "source": "Web Server exclusions",
+   "built_in": false,
+   "values": [
+    "%SystemRoot%\\IIS Temporary Compressed Files",
+    "%SystemDrive%\\inetpub\\temp\\IIS Temporary Compressed Files",
+    "%SystemDrive%\\inetpub\\temp\\ASP Compiled Templates",
+    "%systemDrive%\\inetpub\\logs",
+    "%systemDrive%\\inetpub\\wwwroot",
+    "%SystemRoot%\\system32\\inetsrv\\w3wp.exe",
+    "%SystemRoot%\\SysWOW64\\inetsrv\\w3wp.exe",
+    "%SystemDrive%\\PHP5433\\php-cgi.exe"
+   ]
+  },
+  {
+   "source": "Windows Server Update Services exclusions",
+   "built_in": false,
+   "values": [
+    "%systemroot%\\WSUS\\WSUSContent",
+    "%systemroot%\\WSUS\\UpdateServicesDBFiles",
+    "%systemroot%\\SoftwareDistribution\\Datastore",
+    "%systemroot%\\SoftwareDistribution\\Download"
+   ]
+  }
+ ],
+ "quotes": {
+  "never-exclude": {
+   "source": "avoid",
+   "quote": "Don't exclude the files, file types, folders, or processes described in this article, even if you trust that the items aren't malicious."
+  },
+  "image-types": {
+   "source": "avoid",
+   "quote": "You can choose to exclude file types (for example, `.gif`, `.jpg`, `.jpeg`, or `.png`) if your organization uses modern, up-to-date software with strict update policies to handle vulnerabilities."
+  },
+  "full-path": {
+   "source": "avoid",
+   "quote": "A bare file name like `Filename.exe` isn't a reliable file exclusion and doesn't dependably exclude the file."
+  },
+  "name-only-unix": {
+   "source": "avoid",
+   "quote": "macOS and Linux provide a file-name exclusion option in addition to full-path exclusions."
+  },
+  "one-list": {
+   "source": "avoid",
+   "quote": "Don't use a single exclusion list to define exclusions for multiple server workloads."
+  },
+  "system-context": {
+   "source": "avoid",
+   "quote": "Microsoft Defender Antivirus resolves environment variables in exclusions by using the **system** (LocalSystem) account."
+  },
+  "process-blast": {
+   "source": "overview",
+   "quote": "Process exclusions on any platform also prevent network protection and attack surface reduction (ASR) rules from inspecting traffic or enforcing rules for the excluded processes."
+  },
+  "iocs": {
+   "source": "overview",
+   "quote": "They also affect features that depend on the antivirus engine, such as malware protection, file Indicators of Compromise (IOCs), and certificate IOCs."
+  },
+  "all-asr-honour-process": {
+   "source": "asr",
+   "quote": "All ASR rules honor **process** exclusions in Microsoft Defender Antivirus."
+  },
+  "folder-subfolders": {
+   "source": "overview",
+   "quote": "The exclusion covers every file and subfolder in the folder, except reparse point subfolders."
+  },
+  "extension-anywhere": {
+   "source": "overview",
+   "quote": "An extension exclusion, such as `.test` (the leading dot is optional), applies to any file with that extension, anywhere on the device."
+  },
+  "image-name": {
+   "source": "overview",
+   "quote": "Excludes files opened by any process with that name, no matter where it runs from, including removable media."
+  },
+  "image-name-wildcards": {
+   "source": "overview",
+   "quote": "**Image name exclusions**: Wildcards aren't allowed."
+  },
+  "max-wildcards": {
+   "source": "overview",
+   "quote": "You can use a maximum of six wildcards per entry."
+  },
+  "drive-letter": {
+   "source": "overview",
+   "quote": "You can't use a wildcard in place of a drive letter."
+  },
+  "contextual-windows-only": {
+   "source": "overview",
+   "quote": "Contextual file and folder exclusions are a Windows-only feature."
+  },
+  "contextual-backslash": {
+   "source": "overview",
+   "quote": "In contextual exclusions, a backslash (`\\`) is always required immediately before the colon (`:`) that separates the path and the `{}` restrictions"
+  },
+  "contextual-case": {
+   "source": "overview",
+   "quote": "The contextual keyword restrictions (such as `PathType`) and their values (such as `file`, `OnAccess`, and `BM`) are case sensitive"
+  },
+  "contextual-and": {
+   "source": "overview",
+   "quote": "Multiple `ScanType`, `ScanTrigger`, or `PathType` keyword-value pairs in the same contextual exclusion use AND logic."
+  },
+  "mapped-drives": {
+   "source": "overview",
+   "quote": "Don't exclude mapped network drives. Specify the actual network path instead."
+  },
+  "server-rtp-only": {
+   "source": "server",
+   "quote": "Automatic exclusions apply only to real-time protection (RTP)."
+  },
+  "server-2016": {
+   "source": "server",
+   "quote": "On Windows Server 2016 and later, you don't need to define exclusions for server roles."
+  },
+  "symlinks": {
+   "source": "linux",
+   "quote": "Exclusion paths must be hard links, not symbolic links."
+  }
+ }
+}

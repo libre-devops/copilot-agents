@@ -1,0 +1,112 @@
+{
+ "name": "Terraform standard rules",
+ "source": "https://raw.githubusercontent.com/libre-devops/libredevops-dot-org/main/content/docs/documents/terraform-standards.mdx",
+ "page": "https://libredevops.org/docs/documents/terraform-standards",
+ "licence": "MIT (libre-devops/libredevops-dot-org)",
+ "read": "2026-12-20",
+ "sha256": "5d6b67d708687f7d04ca711ca41c0e5008322d061245f7969fbcb62bc268ef44",
+ "extracted_by": "extract/build_standard.py",
+ "note": "Each quote is the standard's own sentence, checked on the page when this file was built.",
+ "rules": {
+  "module-files": {
+   "section": "File Structure",
+   "quote": "Every module must contain these files:"
+  },
+  "file-split": {
+   "section": "File Structure",
+   "quote": "Never put variable declarations in `main.tf` or resource definitions in `variables.tf`."
+  },
+  "terraform-tf": {
+   "section": "Provider Pinning",
+   "quote": "Every `terraform.tf` must declare `required_version` and `required_providers` with explicit version constraints."
+  },
+  "upper-bound": {
+   "section": "Provider Pinning",
+   "quote": "Never use `>= X` alone without an upper bound in a module."
+  },
+  "exact-pin": {
+   "section": "Provider Pinning",
+   "quote": "Only for a diagnosed provider regression - overly brittle, blocks security fixes"
+  },
+  "provider-in-root": {
+   "section": "Provider Pinning",
+   "quote": "The provider **configuration** block (`features {}`, credentials, alias) belongs in the workspace root, not in a reusable module."
+  },
+  "azapi-comment": {
+   "section": "Provider selection",
+   "quote": "use azapi only for that resource and azurerm for everything else. Document the exception in a code comment."
+  },
+  "oidc": {
+   "section": "Provider authentication",
+   "quote": "All CI/CD pipelines must authenticate to Azure using **OIDC (federated identity)** - never a client secret, certificate, or long-lived key."
+  },
+  "snake-case": {
+   "section": "Variables",
+   "quote": "Use `snake_case` for all names."
+  },
+  "bool-prefix": {
+   "section": "Variables",
+   "quote": "Booleans: prefix with `enable_`, `create_`, or `is_`"
+  },
+  "variable-type-description": {
+   "section": "Variables",
+   "quote": "Include `type` and `description` for every variable without exception."
+  },
+  "validation": {
+   "section": "Variables",
+   "quote": "Add `validation` blocks to catch bad inputs at plan time, before any API call."
+  },
+  "local-wraps-var": {
+   "section": "Locals",
+   "quote": "A local that wraps a single variable reference (`local.name = var.name`) adds no value and adds an indirection layer for readers."
+  },
+  "locals-file": {
+   "section": "Locals",
+   "quote": "If the locals block exceeds ~10 entries, move it to `locals.tf`. Do not put locals in `main.tf`."
+  },
+  "this-label": {
+   "section": "Resources",
+   "quote": "When a module manages exactly one resource of a given type, name it `\"this\"`."
+  },
+  "no-type-echo": {
+   "section": "Resources",
+   "quote": "Do not echo the resource type in the label"
+  },
+  "for-each": {
+   "section": "Resources",
+   "quote": "Use `count` only for genuinely boolean resource existence: \"create this resource or not\". Use `for_each` for any named collection."
+  },
+  "meta-first": {
+   "section": "Resources",
+   "quote": "Meta-arguments first, separated by a blank line from the rest"
+  },
+  "dynamic-after-arguments": {
+   "section": "Resources",
+   "quote": "4. Nested dynamic blocks"
+  },
+  "lifecycle-last": {
+   "section": "Resources",
+   "quote": "Meta-argument blocks last, separated by blank line"
+  },
+  "null-check": {
+   "section": "Resources",
+   "quote": "When `optional()` is declared with a default, the value is **never null** at resource evaluation time. Do not null-check it:"
+  },
+  "output-description": {
+   "section": "Outputs",
+   "quote": "**Include `description` for every output.**"
+  },
+  "output-sensitive": {
+   "section": "Outputs",
+   "quote": "**Mark `sensitive = true`** for any output containing credentials, private keys, connection strings, or SAS tokens."
+  },
+  "backend-file": {
+   "section": "State Management",
+   "quote": "Configure a remote backend in `backend.tf`."
+  },
+  "no-secrets": {
+   "section": "File Structure",
+   "quote": "Non-sensitive defaults only. Never commit secrets."
+  }
+ }
+}
