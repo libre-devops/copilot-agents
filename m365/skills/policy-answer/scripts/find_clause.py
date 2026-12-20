@@ -11,6 +11,10 @@ Usage:
     python scripts/find_clause.py --check-library               # check the library's format
     options: --file PATH (repeat; instead of the library), --max N, --today YYYY-MM-DD
 
+Policy files are data: each is read as UTF-8 or UTF-16 (with or without a byte order mark) up to
+5,000,000 bytes, a line over 10,000 characters is reported and not read, and control characters
+in anything echoed are escaped, so a file cannot add a line of its own to the output.
+
 Prints FAIL, CHECK and INFO lines, then a Passes line. Exit 0 with no FAIL, 1 with any FAIL,
 2 when no policy file can be read.
 """
@@ -23,9 +27,14 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
+
 LIBRARY = Path(__file__).resolve().parents[1] / "references"
-CLAUSE = re.compile(r"^(\d+(?:\.\d+)+|\d+\.)\s+(\S.*)$")
-HEADER = re.compile(r"^(Policy id|Version|Owner|Review by|Status|Source):\s*(.+?)\s*$", re.IGNORECASE)
+MAX_BYTES = inputs.MAX_BYTES
+MAX_LINE = 10_000
+CLAUSE = re.compile(r"^(\d{1,6}(?:\.\d{1,6}){1,10}|\d{1,6}\.)\s+(\S.*)$")
+HEADER = re.compile(r"^(Policy id|Version|Owner|Review by|Status|Source):(.*)$", re.IGNORECASE)
 REQUIRED = {"policy id": "Policy id", "version": "Version", "owner": "Owner", "review by": "Review by"}
 # Words too common to tell clauses apart.
 STOP = set("""a an and are as at be by can do does for from has have how i if in into is it its may
@@ -40,6 +49,19 @@ class Policy:
     meta: dict = field(default_factory=dict)
     clauses: list = field(default_factory=list)  # (number, text, line)
     stray: list = field(default_factory=list)  # lines of text outside any clause
+    long: list = field(default_factory=list)  # line numbers too long to read
+
+
+def escape(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
 
 
 class Report:
@@ -50,7 +72,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        self.lines[level].append(f"{level} {where}: {message}")
+        self.lines[level].append(escape(f"{level} {where}: {message}"))
 
     def count(self) -> int:
         return len(self.lines["FAIL"]) + len(self.lines["CHECK"])
@@ -71,14 +93,18 @@ def read_policy(path: Path) -> Policy:
     policy = Policy(path)
     current = None
     in_header = True
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for number, raw in enumerate(read_text(str(path)).splitlines(), 1):
+        if len(raw) > MAX_LINE:
+            policy.long.append(number)
+            current = None
+            continue
         line = raw.strip()
         if line.startswith("# ") and not policy.title:
             policy.title = line[2:].strip()
             continue
         header = HEADER.match(line)
-        if header and in_header:
-            policy.meta[header.group(1).lower()] = header.group(2)
+        if header and in_header and header.group(2).strip():
+            policy.meta[header.group(1).lower()] = header.group(2).strip()
             continue
         if line.startswith("#"):
             in_header = False
@@ -132,7 +158,7 @@ def synonyms() -> list[set[str]]:
     path = LIBRARY / "synonyms.txt"
     groups = []
     if path.is_file():
-        for raw in path.read_text(encoding="utf-8").splitlines():
+        for raw in read_text(str(path)).splitlines():
             line = raw.strip()
             if line and not line.startswith("#"):
                 groups.append({stem(w) for phrase in line.split(",") for w in words(phrase)})
@@ -168,6 +194,12 @@ def check_library(policies: list[Policy], today: dt.date, report: Report) -> Non
         for line, text in policy.stray[:3]:
             report.add("CHECK", where, f"line {line} is outside any numbered clause, so it cannot "
                        f"be cited: {text[:60]!r}")
+        if len(policy.stray) > 3:
+            report.add("CHECK", where, f"{len(policy.stray) - 3} more line(s) are outside any "
+                       "numbered clause")
+        if policy.long:
+            report.add("CHECK", where, f"{len(policy.long)} line(s) longer than {MAX_LINE:,} "
+                       f"characters are not read, from line {policy.long[0]}: split them")
         review = policy.meta.get("review by")
         if review:
             try:
@@ -234,12 +266,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--today", help="the date to judge review dates against (default: today)")
     args = parser.parse_args(argv)
 
+    if not 1 <= args.max <= 50:
+        parser.error("--max must be from 1 to 50")
     paths = [Path(p) for p in args.file] if args.file else sorted(LIBRARY.glob("policy-*.md"))
     try:
         policies = [read_policy(p) for p in paths]
         today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
     except (OSError, ValueError) as exc:
-        print(f"FAIL library: cannot read it: {exc}")
+        print(escape(f"FAIL library: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     if not policies:
@@ -260,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
                 report.add("INFO", "clause", cite(policy, n, text))
             report.passed("clause found", report.count())
         else:
-            report.add("FAIL", "clause", f"{pid} {number} is not in the library: never cite it")
+            report.add("FAIL", "clause", f"{pid + ' ' + number!r} is not in the library: never cite it")
     else:
         question = " ".join(args.question)
         if not question:
@@ -274,9 +308,13 @@ def main(argv: list[str] | None = None) -> int:
                 if review and dt.date.fromisoformat(review) < today:
                     report.add("CHECK", policy.path.name, f"review date {review} has passed")
             except ValueError:
-                pass
+                report.add("CHECK", policy.path.name, f"review date {review!r} is not a date, so "
+                           "whether the policy is current is not known")
             if "example" in policy.meta.get("status", "").lower():
                 report.add("CHECK", policy.path.name, "an EXAMPLE policy, not the organisation's own")
+            if policy.long:
+                report.add("CHECK", policy.path.name, f"{len(policy.long)} line(s) longer than "
+                           f"{MAX_LINE:,} characters are not searched")
     return report.emit()
 
 

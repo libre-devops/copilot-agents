@@ -6,6 +6,9 @@ must alert and lookalikes that must not.
 
 **For** detection engineers and SOC analysts who keep rules as code.
 
+**Status:** not yet run in a Microsoft 365 tenant. Its skill scripts are tested locally with
+Python and have not yet run in Copilot's skill sandbox.
+
 ## What it does
 
 - Writes Defender rules in the xdr-detections YAML layout, with the `metadata` block and a test

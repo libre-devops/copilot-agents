@@ -6,7 +6,7 @@ description: >-
   to write tests for a rule or hunt, add a lookalike, check a test file, or turn a rule or hunt
   into something a pull request can prove. Covers the case format that the xdr-detections rule
   and hunt tests run in the Kusto emulator. Skill version 1.0.
-license: MIT
+license: MIT; all files are our own, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -21,6 +21,7 @@ The script checks the file, not the query: it cannot run KQL and does not know t
 
 | File | What it is |
 |---|---|
+| `references/sources.md` | Where each reference and asset came from, its licence, date and sha256 |
 | `scripts/check_cases.py` | Checks a case file. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
 | `scripts/yamlish.py` | Reads YAML with the standard library; used by the check |
 | `references/case-format.md` | The format: keys, row values, times, what a case proves and what it does not |

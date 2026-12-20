@@ -106,7 +106,7 @@ def test_iana_tz():
 def test_unknown_tz_fails_and_reads_utc():
     code, lines = run(GOOD[0], "--tz", "Not/AZone")
     assert code == 1
-    assert any(line.startswith("FAIL --tz: Not/AZone") for line in lines)
+    assert any(line.startswith("FAIL --tz: 'Not/AZone'") for line in lines)
 
 
 @pytest.mark.parametrize(
@@ -170,7 +170,7 @@ def test_header_zone_is_used_without_a_check(tmp_path):
         ("# Notes\n\n09:12 UTC sign-in\n", "no header block"),
         ("kind: chat\ntitle: T\nauthor: A\ndate: 18 Dec 2026\n\n09:12 UTC x\n", "kind 'chat' is not one of"),
         ("kind: note\ntitle: T\nauthor: A\ndate: last Friday\n\n09:12 UTC x\n", "date 'last Friday'"),
-        ("kind: note\ntitle: T\nauthor: A\ndate: 18 Dec 2026\nzone: IST\n\n09:12 x\n", "IST can mean more"),
+        ("kind: note\ntitle: T\nauthor: A\ndate: 18 Dec 2026\nzone: IST\n\n09:12 x\n", "'IST' can mean more"),
         ("kind: note\nauthor: A\ndate: 18 Dec 2026\n\n09:12 UTC x\n", "no 'title'"),
     ],
 )
@@ -214,8 +214,8 @@ def test_brief_cites_a_header_source(tmp_path):
     sources = [a for path in GOOD for a in ("--source", path)]
     code, lines = run(*sources, "--source", str(out), "--draft", str(draft), script=BRIEF)
     assert code == 0, lines
-    assert ("INFO source timeline-good-meeting.md: meeting: Incident 4821 bridge call recap, "
-            "Tom Okafor, 18 Dec 2026") in lines
+    assert ("INFO source timeline-good-meeting.md: 'meeting': 'Incident 4821 bridge call recap', "
+            "'Tom Okafor', '18 Dec 2026'") in lines
 
 
 def test_duration_wording():

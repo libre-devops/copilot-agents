@@ -6,6 +6,9 @@ notification deadlines that may apply.
 
 **For** incident managers, communications, legal and duty managers.
 
+**Status:** not yet run in a Microsoft 365 tenant. Its skill scripts are tested locally with
+Python and have not yet run in Copilot's skill sandbox.
+
 ## What it does
 
 - Works from pasted text (a triage note, a handover, a ticket, a Security Copilot triage note, or a
@@ -41,6 +44,9 @@ all.
 
 In store mode the scopes are left out, so each capability reads everything the user can reach. In
 org mode the profile's `m365.scopes` fill them. See [docs/editions.md](../../../../docs/editions.md).
+
+Web search is limited to the published texts of the regulations the notification clock counts:
+EUR-Lex, legislation.gov.uk, the eCFR and the SEC.
 
 ## Skills
 

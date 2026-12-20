@@ -5,6 +5,9 @@ A **Microsoft 365 Copilot declarative agent** that writes and reviews threat hun
 
 **For** threat hunters and detection engineers.
 
+**Status:** not yet run in a Microsoft 365 tenant. Its skill scripts are tested locally with
+Python and have not yet run in Copilot's skill sandbox.
+
 ## What it does
 
 - Names the target product before writing: the language is shared, the schemas are not, and a

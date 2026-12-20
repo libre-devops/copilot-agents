@@ -7,8 +7,8 @@ description: >-
   with a script, then checks the draft so it holds no number, date, time, address, host or id the
   sources do not. Use when asked to explain an incident or case to a manager, write an incident
   summary, update or timeline, or say what happened, what is known and what is needed. States who
-  reached each conclusion. Never investigates. Skill version 1.1.
-license: MIT
+  reached each conclusion. Never investigates. Skill version 1.2.
+license: MIT; data is our own work under MIT, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -39,6 +39,7 @@ query a tenant, or check whether a source is right, and the skill does not inves
 | `references/good-brief.md`, `references/bad-brief.md` | A brief that passes and one that fails |
 | `references/timeline-good-*.md` | Fictional channel, meeting and record sources that build a clean timeline |
 | `references/timeline-bad-*.md` | Fictional sources with each timeline problem the script reports |
+| `references/sources.md` | Where each file comes from, its licence and its sha256 |
 
 ## Inputs
 
@@ -108,11 +109,11 @@ zone: CET
 Both scripts print `FAIL`, `CHECK` and `INFO` lines, then `Passes:` (the checks that found nothing
 to report) as the last line. `timeline.py` writes its table to `--out`, or prints it before them.
 
-- `check_brief.py` `FAIL`: a fact in the draft that no source holds, a missing section, or a
-  placeholder left in.
+- `check_brief.py` `FAIL`: a fact in the draft that no source holds, a missing section, a
+  placeholder left in, or a draft line over 10,000 characters (not checked).
 - `check_brief.py` `CHECK`: nothing listed as unknown, a guess written as a fact, a conclusion
-  with no named source, an agent named in a source but not credited, or text in a source aimed at
-  an assistant.
+  with no named source, an agent named in a source but not credited, text in a source aimed at
+  an assistant, or a source line over 10,000 characters (not read).
 - `check_brief.py` `INFO`: how many facts were checked, any allowed with `--allow`, and each
   source's header.
 - `timeline.py` `FAIL`: a source with no header, a missing header field, or an unknown kind, date
@@ -120,7 +121,9 @@ to report) as the last line. `timeline.py` writes its table to `--out`, or print
 - `timeline.py` `CHECK`: times with no zone (read in `--tz`, else UTC, as the line says), a zone
   abbreviation with more than one meaning, a time that goes back past midnight with no date, the
   same event at different times in different sources (a whole number of hours apart is often a
-  zone read wrongly), and an entry more than `--gap-hours` (24) outside the other sources.
+  zone read wrongly), an entry more than `--gap-hours` (24) outside the other sources, and a date
+  or time that is not a real one (31 Feb, 25:10) or a line over 10,000 characters, which are left
+  out.
 - `timeline.py` `INFO`: entries per source, the timeline's span, and events that sources agree on.
 
 ## If the script cannot run

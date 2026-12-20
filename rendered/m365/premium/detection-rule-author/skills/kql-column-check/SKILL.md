@@ -8,7 +8,7 @@ description: >-
   custom detection or its test cases, when a query returns nothing unexpectedly, or when moving a
   query between Defender and Sentinel. Knows renamed tables such as AADSignInEventsBeta and
   AIAgentsInfo. Skill version 1.0.
-license: MIT
+license: MIT; data are names, types and facts from Microsoft Learn, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -24,11 +24,12 @@ does not run the query and cannot say whether the logic is right.
 
 | File | What it is |
 |---|---|
+| `references/sources.md` | Where each reference and asset came from, its licence, date and sha256 |
 | `scripts/check_columns.py` | The check. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
 | `scripts/yamlish.py` | Reads YAML with the standard library; used for rule, hunt and case files |
 | `references/tables-defender.json` | Defender XDR advanced hunting tables: column names and types |
 | `references/tables-sentinel.json` | Sentinel workspace tables from the Azure Monitor reference, including the workspace copies of Defender tables |
-| `references/renames.json` | Renamed and removed tables, columns and values, each with the sentence that says so |
+| `references/renames.json` | Renamed and removed tables, columns and values, each with its link |
 | `references/how-it-works.md` | How names are read, the two copies of a Defender table, value types, and the limits |
 | `references/good-hunt.txt`, `references/good-sentinel.txt`, `references/good-cases.yaml` | Examples that pass |
 | `references/bad-hunt.txt`, `references/bad-cases.yaml` | Examples with the mistakes the check catches |

@@ -6,7 +6,7 @@
 |---|---|---|
 | `tables-defender.json` | every table in the Defender XDR advanced hunting schema reference, with column names and types | Each table's page under the [advanced hunting schema reference](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables) |
 | `tables-sentinel.json` | the Sentinel (Log Analytics) workspace tables most rules and hunts read, including the workspace copies of the Defender tables | Each table's page in the [Azure Monitor Logs table reference](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityincident) |
-| `renames.json` | tables, columns and `ActionType` values Microsoft renamed or removed, each with the sentence that says so | [Advanced hunting schema naming changes](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes) |
+| `renames.json` | tables, columns and `ActionType` values Microsoft renamed or removed, each with its link | [Advanced hunting schema naming changes](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes) |
 
 Each file records the date it was read. Only names and types are kept, which are facts about the
 product; no description text is copied. `extract/build_tables.py` rebuilds all three.

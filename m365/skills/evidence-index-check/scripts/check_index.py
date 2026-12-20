@@ -35,6 +35,9 @@ import sys
 import urllib.parse
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
+
 REFERENCES = Path(__file__).resolve().parent.parent / "references"
 REQUIRED = ["control_id", "evidence_item", "owner", "location", "collected"]
 LISTING_ALIASES = {
@@ -57,6 +60,8 @@ ID_800_53 = re.compile(r"(?<![A-Za-z])([A-Za-z]{2})-0*(\d{1,2})"
 ID_CSF = re.compile(r"(?<![A-Za-z])([A-Za-z]{2})\.([A-Za-z]{2})-(\d{2})(?!\d)")
 OPTIONAL = ["method", "collect", "source", "notes"]
 WARN_DAYS = 30
+MAX_BYTES = inputs.MAX_BYTES
+EXTRA = "\x00extra"
 
 
 class Report:
@@ -67,7 +72,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        self.lines[level].append(f"{level} {where}: {message}")
+        self.lines[level].append(safe(f"{level} {where}: {message}"))
 
     def count(self) -> int:
         return len(self.lines["FAIL"]) + len(self.lines["CHECK"])
@@ -84,6 +89,38 @@ class Report:
         return 1 if self.lines["FAIL"] else 0
 
 
+def safe(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def check_controls(controls: object, framework: str) -> dict:
+    """The framework's controls, once the control list is confirmed to have the expected shape."""
+    try:
+        known = controls["frameworks"][framework]["controls"]
+        if not isinstance(known, dict):
+            raise TypeError("controls")
+        for cid, entry in known.items():
+            if not isinstance(entry, dict) or not isinstance(entry["withdrawn"], bool) \
+                    or not isinstance(entry.get("parent") or "", str):
+                raise TypeError(cid)
+            if framework == "800-53" and not isinstance(entry.get("baselines", []), list):
+                raise TypeError(cid)
+            if framework == "csf" and not (isinstance(entry.get("function"), str)
+                                           and isinstance(entry.get("category"), str)):
+                raise TypeError(cid)
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError(f"the control list is not in the expected shape (at {exc!s:.60})") from None
+    return known
+
+
 def normalise(framework: str, text: str) -> str:
     t = text.strip().upper().replace(" ", "")
     if framework == "csf":
@@ -96,24 +133,33 @@ def normalise(framework: str, text: str) -> str:
 
 
 def read_index(path: str) -> tuple[list[str], list[dict]]:
-    text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8-sig")
-    text = text.lstrip("\ufeff")
+    """The header and the rows, every value text. A row with more values than the header carries
+    them under EXTRA, so the caller can report them; a short row has empty values."""
+    text = read_text(path).lstrip("\ufeff")
     try:
-        dialect = csv.Sniffer().sniff(text.split("\n", 1)[0], delimiters=",;\t")
+        dialect = csv.Sniffer().sniff(text.split("\n", 1)[0][:4096], delimiters=",;\t")
     except csv.Error:
         dialect = csv.excel
     reader = csv.DictReader(io.StringIO(text), dialect=dialect)
     header = [h.strip() for h in (reader.fieldnames or [])]
     rows = []
     for row in reader:
-        rows.append({(k or "").strip(): (v or "").strip() if isinstance(v, str) else v
-                     for k, v in row.items()})
+        clean = {}
+        for key, value in row.items():
+            if key is None:
+                clean[EXTRA] = len(value) if isinstance(value, list) else 1
+            else:
+                clean[key.strip()] = value.strip() if isinstance(value, str) else ""
+        rows.append(clean)
     return header, rows
 
 
-def read_table(path: str, aliases: dict) -> list[dict]:
-    """A CSV whose header names are matched case-insensitively against `aliases`."""
-    _, rows = read_index(path)
+def read_table(path: str, aliases: dict) -> tuple[set[str], list[dict]]:
+    """A CSV whose header names are matched case-insensitively against `aliases`: the names
+    recognised in the header, and the rows."""
+    header, rows = read_index(path)
+    recognised = {aliases[k] for k in (re.sub(r"[\s-]+", "_", h.lower()) for h in header)
+                  if k in aliases}
     table = []
     for row in rows:
         clean = {}
@@ -122,7 +168,7 @@ def read_table(path: str, aliases: dict) -> list[dict]:
             if name and isinstance(value, str) and name not in clean:
                 clean[name] = value.strip()
         table.append(clean)
-    return table
+    return recognised, table
 
 
 def ids_in(framework: str, text: str) -> list[str]:
@@ -176,13 +222,20 @@ def host(location: str) -> str:
 
 
 def check_library(args, items: list[dict], scope: list[str], known: dict, report: Report) -> None:
-    listing = read_table(args.library, LISTING_ALIASES)
+    recognised, listing = read_table(args.library, LISTING_ALIASES)
     before = report.count()
+    if not recognised & {"name", "url", "path"}:
+        report.add("FAIL", "library", "the listing has no name, url or path column, so nothing "
+                   "was compared: write the columns in references/index-format.md")
+        report.passed("library listing matches the index", before)
+        return
     files = []
     for number, entry in enumerate(listing, 2):
         place = entry.get("url") or entry.get("path") or ""
         name = entry.get("name") or place.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
         if not name and not place:
+            report.add("CHECK", f"library row {number}", "no name, url or path, so the row was "
+                       "not compared")
             continue
         modified = parse_date(entry.get("modified", ""))
         if entry.get("modified") and modified is None:
@@ -211,13 +264,13 @@ def check_library(args, items: list[dict], scope: list[str], known: dict, report
             match = next((f for f in files if f["name"].lower() == base), None)
         where = f"row {item['row']} ({item['control']})"
         if match is None:
-            report.add("FAIL", where, f"{location} is not in the evidence library listing: moved, "
+            report.add("FAIL", where, f"{location!r} is not in the evidence library listing: moved, "
                        "renamed or removed, or the listing does not cover its folder")
             continue
         found += 1
         used.add(match["row"])
         if match["modified"] and item["collected"] and match["modified"] > item["collected"]:
-            by = f" by {match['by']}" if match["by"] else ""
+            by = f" by {match['by']!r}" if match["by"] else ""
             report.add("CHECK", where, f"the library file was modified on {match['modified'].isoformat()}"
                        f"{by}, after the evidence date {item['collected'].isoformat()}: the evidence "
                        "may have changed since it was indexed")
@@ -232,7 +285,7 @@ def check_library(args, items: list[dict], scope: list[str], known: dict, report
             missing += 1
             none = [c for c in named if c not in indexed]
             note = f"; the index has no row for {', '.join(none)}" if none else ""
-            report.add("CHECK", f"library row {entry['row']}", f"{entry['name']} is named for "
+            report.add("CHECK", f"library row {entry['row']}", f"{entry['name']!r} is named for "
                        f"{', '.join(named)} and is not in the index{note}: add it, or say why it "
                        "is not evidence")
     report.add("INFO", "library", f"{len(files)} file(s) listed; {compared} index location(s) "
@@ -242,10 +295,10 @@ def check_library(args, items: list[dict], scope: list[str], known: dict, report
 
 
 def read_requests(path: str) -> list[dict]:
-    text = Path(path).read_text(encoding="utf-8-sig")
+    text = read_text(path)
     first = text.lstrip("\ufeff").split("\n", 1)[0].lower()
     if path.lower().endswith((".csv", ".tsv")) and any(a in first for a in ("control", "request")):
-        return read_table(path, REQUEST_ALIASES)
+        return read_table(path, REQUEST_ALIASES)[1]
     return [{"control": line.strip(), "request": line.strip()} for line in text.splitlines()
             if line.strip() and not line.lstrip().startswith("#")]
 
@@ -339,6 +392,10 @@ def check(args, header: list[str], rows: list[dict], known: dict, report: Report
     """Check every row and the gaps in scope; return the controls in scope."""
     today = args.today
     before = report.count()
+    for number, row in enumerate(rows, 2):
+        if EXTRA in row:
+            report.add("CHECK", f"row {number}", f"{row.pop(EXTRA)} value(s) more than the header "
+                       "has columns; they were not read: check the row's commas and quotes")
     missing = [c for c in REQUIRED if c not in header]
     if missing:
         report.add("FAIL", "header", f"missing column(s) {', '.join(missing)}; the index needs "
@@ -464,13 +521,12 @@ def main(argv: list[str] | None = None) -> int:
     report = Report()
     try:
         args.today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
-        controls = json.loads(Path(args.controls).read_text(encoding="utf-8"))
+        known = check_controls(json.loads(read_text(args.controls)), args.framework)
         header, rows = read_index(args.index)
-    except (OSError, ValueError, csv.Error) as exc:
-        print(f"FAIL input: cannot read it: {exc}")
+    except (OSError, ValueError, csv.Error, RecursionError) as exc:
+        print(safe(f"FAIL input: cannot read it: {exc}"))
         print("Passes: none")
         return 2
-    known = controls["frameworks"][args.framework]["controls"]
     if args.max_age < 1 or args.due_days < 0:
         print("FAIL input: --max-age must be at least 1 day and --due-days at least 0")
         print("Passes: none")
@@ -483,8 +539,8 @@ def main(argv: list[str] | None = None) -> int:
                 check_library(args, items, scope, known, report)
             if args.requests:
                 check_requests(args, items, known, report)
-        except (OSError, ValueError, csv.Error) as exc:
-            print(f"FAIL input: cannot read it: {exc}")
+        except (OSError, ValueError, csv.Error, RecursionError) as exc:
+            print(safe(f"FAIL input: cannot read it: {exc}"))
             print("Passes: none")
             return 2
     return report.emit()

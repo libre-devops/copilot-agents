@@ -9,6 +9,9 @@ Formats:
 
 Prints FAIL, CHECK and INFO lines, then "Passes:" with the checks that found nothing.
 Exit code 0 with no FAIL, 1 with any FAIL, 2 when the file cannot be read.
+
+Every input is treated as hostile: files over 5 MB, nesting deeper than 64 levels and text that
+does not decode are refused with a FAIL, and control characters in printed values are escaped.
 """
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
 from schema_lite import validate  # noqa: E402
 from yamlish import YamlError, load  # noqa: E402
 
@@ -28,10 +32,41 @@ GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}
 TECHNIQUE = re.compile(r"^T\d{4}(\.\d{3})?$")
 PLACEHOLDER = re.compile(r"\{\{([^{}]*)\}\}")
 NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4}
+MAX_BYTES = inputs.MAX_BYTES
+MAX_DEPTH = 64
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def one_line(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def too_deep(data, limit: int = MAX_DEPTH) -> bool:
+    """True when mappings and lists nest deeper than `limit`."""
+    stack = [(data, 1)]
+    while stack:
+        node, depth = stack.pop()
+        if isinstance(node, (dict, list)):
+            if depth > limit:
+                return True
+            stack.extend((child, depth + 1) for child in (node.values() if isinstance(node, dict) else node))
+    return False
 
 
 def ref(name: str) -> dict:
     return json.loads((REFS / name).read_text(encoding="utf-8"))
+
+
+def cite(fact: dict) -> str:
+    """A reference fact in our own words, with the page that states it."""
+    return f"{fact['fact']} ({fact['source']})"
 
 
 class Report:
@@ -42,7 +77,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        self.lines[level].append(f"{level} {where}: {message}")
+        self.lines[level].append(one_line(f"{level} {where}: {message}"))
 
     def count(self) -> int:
         return len(self.lines["FAIL"]) + len(self.lines["CHECK"])
@@ -112,7 +147,7 @@ def tables_in(query: str) -> list[str]:
         m = re.match(r"([A-Za-z_]\w*)\s*(\||$|\n)", body)
         if m and m.group(1) not in ("let", "set", "print", "datatable", "range", "union", "search"):
             found.append(m.group(1))
-    for m in re.finditer(r"\b(?:join|lookup)\b[^(|]*\(\s*([A-Za-z_]\w*)", text):
+    for m in re.finditer(r"\b(?:join|lookup)\b[^(|]{0,300}\(\s*([A-Za-z_]\w*)", text):
         found.append(m.group(1))
     for m in re.finditer(r"\bunion\b([^|]*)", text):
         found += [w for w in re.findall(r"\b([A-Z]\w*)\b", m.group(1)) if w != "kind"]
@@ -172,7 +207,7 @@ def ago_hours(query: str) -> list[float]:
     names = {n: float(v) * unit[u] for n, v, u in
              re.findall(r"\blet\s+(\w+)\s*=\s*(\d+(?:\.\d+)?)(d|h|m)\s*;", text)}
     hours = []
-    for argument in re.findall(r"\bago\(\s*([^)]*?)\s*\)", text):
+    for argument in re.findall(r"\bago\(\s*([^)\s]{0,100})\s*\)", text):
         m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(d|h|m)", argument)
         if m:
             hours.append(float(m.group(1)) * unit[m.group(2)])
@@ -204,7 +239,7 @@ def check_xdr(rule: dict, report: Report) -> None:
     report.passed("metadata", before)
 
     query = rule.get("query") if isinstance(rule.get("query"), str) else ""
-    frequency = rule.get("frequency")
+    frequency = rule.get("frequency") if isinstance(rule.get("frequency"), str) else None
     tables = tables_in(query)
     report.add("INFO", "query", "reads " + (", ".join(tables) if tables else "no table found"))
 
@@ -212,19 +247,21 @@ def check_xdr(rule: dict, report: Report) -> None:
     nrt = facts["nrt"]
     if frequency == nrt["frequency"]:
         cite = f"(Continuous (NRT) rules, {facts['source']})"
+        rules = nrt["rules"]
         if has_comment(query):
-            report.add("FAIL", "query", f"has a comment; \"{nrt['rules'][2]['quote']}\" {cite}")
+            report.add("FAIL", "query", f"has a comment: {rules['no_comments']['fact']} {cite}")
         if re.search(r"\b(join|union|externaldata)\b", strip(query)):
-            report.add("FAIL", "query", f"\"{nrt['rules'][1]['quote']}\" {cite}")
+            report.add("FAIL", "query", f"{rules['no_join_union_externaldata']['fact']} {cite}")
         if len(tables) > 1:
-            report.add("FAIL", "query", f"reads {len(tables)} tables; \"{nrt['rules'][0]['quote']}\" {cite}")
+            report.add("FAIL", "query", f"reads {len(tables)} tables: {rules['one_table']['fact']} {cite}")
         for table in tables:
             if table not in nrt["defender_tables"] + nrt["sentinel_tables"]:
                 report.add("FAIL", "query", f"{table} is not a table Continuous (NRT) frequency supports {cite}")
         if "EmailEvents" in tables:
             for column in nrt["email_events_excluded_columns"]:
                 if word_in(column, strip(query)):
-                    report.add("FAIL", "query", f"EmailEvents.{column} cannot run continuously {cite}")
+                    report.add("FAIL", "query", f"reads EmailEvents.{column}: "
+                               f"{rules['email_events_columns']['fact']} {cite}")
     elif frequency in facts["lookback_by_frequency"]:
         lookback = facts["lookback_by_frequency"][frequency]["lookback"]
         report.add("INFO", "frequency", f"{frequency} runs with a {lookback} lookback ({facts['source']})")
@@ -232,7 +269,7 @@ def check_xdr(rule: dict, report: Report) -> None:
         for hours in ago_hours(query):
             if hours > limit:
                 report.add("CHECK", "query", f"filters back {hours:g} hours but the lookback is {lookback}: "
-                           f"\"{facts['time_filter']['quote']}\"")
+                           f"{facts['time_filter']['fact']} ({facts['time_filter']['source']})")
     report.passed("frequency", before)
 
     before = report.count()
@@ -251,7 +288,7 @@ def check_xdr(rule: dict, report: Report) -> None:
     for group, items in mappings.items():
         for index, item in enumerate(items if isinstance(items, list) else []):
             for key, value in (item.items() if isinstance(item, dict) else []):
-                if key.endswith("_column"):
+                if isinstance(key, str) and key.endswith("_column"):
                     columns.append((f"alert.entity_mappings.{group}[{index}].{key}", value))
     details = alert.get("custom_details") if isinstance(alert.get("custom_details"), dict) else {}
     columns += [(f"alert.custom_details.{key}", value) for key, value in details.items()]
@@ -259,16 +296,18 @@ def check_xdr(rule: dict, report: Report) -> None:
     report.passed("output columns", before)
 
     before = report.count()
-    for index, item in enumerate(alert.get("mitre") or []):
+    mitre = alert.get("mitre") if isinstance(alert.get("mitre"), list) else []
+    for index, item in enumerate(mitre):
         if not isinstance(item, dict):
             continue
         tactic = item.get("tactic")
-        for technique in item.get("techniques") or []:
+        techniques_listed = item.get("techniques") if isinstance(item.get("techniques"), list) else []
+        for technique in techniques_listed:
             name = technique.get("technique") if isinstance(technique, dict) else technique
             if not isinstance(name, str) or not TECHNIQUE.match(name):
                 continue
             known = techniques.get(name.split(".")[0])
-            if known and tactic not in known:
+            if known and (not isinstance(tactic, str) or tactic not in known):
                 report.add("CHECK", f"alert.mitre[{index}]", f"{name} sits under {', '.join(known)} in the "
                            f"Sentinel template validator's ATT&CK map, not {tactic}")
     report.passed("tactics match techniques", before)
@@ -319,9 +358,9 @@ def check_sentinel_common(props: dict, names: dict, report: Report, rules: dict,
     before = report.count()
     if isinstance(query, str) and not is_expression(query):
         if not 1 <= len(query) <= 10000:
-            report.add("FAIL", "query", f"is {len(query)} characters: \"{limits['query']['quote']}\"")
+            report.add("FAIL", "query", f"is {len(query)} characters: {cite(limits['query'])}")
         if re.search(r"\b(search|union)\s+\*", strip(query)):
-            report.add("FAIL", "query", f"uses search * or union *: \"{limits['query']['quote']}\"")
+            report.add("FAIL", "query", f"uses search * or union *: {cite(limits['query'])}")
         tables = tables_in(query)
         report.add("INFO", "query", "reads " + (", ".join(tables) if tables else "no table found"))
     report.passed("query", before)
@@ -330,6 +369,9 @@ def check_sentinel_common(props: dict, names: dict, report: Report, rules: dict,
     mappings = props.get("entityMappings")
     columns = []
     identifiers = rules["entity_identifiers"]
+    if mappings is not None and not isinstance(mappings, list):
+        report.add("FAIL", "entityMappings",
+                   f"must be a list of entity mappings, not {type(mappings).__name__}")
     if isinstance(mappings, list):
         low, high, field_low, field_high = rules["kinds"]["Scheduled"]["entityMappings"]["entity_mappings"]
         if not low <= len(mappings) <= high:
@@ -341,7 +383,10 @@ def check_sentinel_common(props: dict, names: dict, report: Report, rules: dict,
                 continue
             kind = mapping.get("entityType")
             fields = mapping.get("fieldMappings") if isinstance(mapping.get("fieldMappings"), list) else []
-            if kind not in identifiers:
+            if not isinstance(mapping.get("fieldMappings"), list):
+                report.add("FAIL", f"{where}.fieldMappings",
+                           "must be a list of identifier and columnName pairs")
+            if not isinstance(kind, str) or kind not in identifiers:
                 report.add("FAIL", where, f"entityType {kind!r} is not one of {', '.join(identifiers)}")
                 continue
             if not field_low <= len(fields) <= field_high:
@@ -372,6 +417,9 @@ def check_sentinel_common(props: dict, names: dict, report: Report, rules: dict,
     before = report.count()
     details = props.get("customDetails")
     spec = rules["kinds"]["Scheduled"]["customDetails"]
+    if details is not None and not isinstance(details, dict):
+        report.add("FAIL", "customDetails",
+                   f"must be a mapping of key to column, not {type(details).__name__}")
     if isinstance(details, dict):
         if len(details) > spec["max_entries"]:
             report.add("FAIL", "customDetails", f"has {len(details)} entries; the limit is {spec['max_entries']}")
@@ -396,6 +444,8 @@ def check_sentinel_common(props: dict, names: dict, report: Report, rules: dict,
 
     before = report.count()
     override = props.get("alertDetailsOverride")
+    if override is not None and not isinstance(override, dict):
+        report.add("FAIL", "alertDetailsOverride", f"must be a mapping, not {type(override).__name__}")
     if isinstance(override, dict):
         for key, spec in rules["nested"]["AlertDetailsOverride"].items():
             value = override.get(key)
@@ -415,6 +465,10 @@ def check_sentinel_common(props: dict, names: dict, report: Report, rules: dict,
     tactics = props.get(names["tactics"]) or []
     techniques = props.get(names["techniques"]) or []
     table = rules["technique_tactics"]
+    for name, value in ((names["tactics"], tactics), (names["techniques"], techniques)):
+        if not isinstance(value, list):
+            report.add("FAIL", name, f"must be a list, not {type(value).__name__}")
+    tactics = [t for t in tactics if isinstance(t, str)] if isinstance(tactics, list) else []
     for technique in techniques if isinstance(techniques, list) else []:
         if not isinstance(technique, str) or not TECHNIQUE.match(technique):
             report.add("FAIL", names["techniques"], f"{technique!r} is not an ATT&CK technique id (T1234 or T1234.001)")
@@ -433,7 +487,7 @@ def check_template(rule: dict, report: Report) -> None:
     limits = ref("sentinel-limits.json")
     kind = rule.get("kind")
     before = report.count()
-    if kind not in rules["kinds"]:
+    if not isinstance(kind, str) or kind not in rules["kinds"]:
         report.add("FAIL", "kind", f"{kind!r} must be one of {', '.join(rules['kinds'])}")
         return
     spec = rules["kinds"][kind]
@@ -444,9 +498,10 @@ def check_template(rule: dict, report: Report) -> None:
     for key in unknown:
         close = [n for n in spec if n.lower() == str(key).lower() or n.lower().startswith(str(key).lower()[:6])]
         if close:
-            report.add("CHECK", str(key), f"the template validator does not read this key: did you mean {close[0]}?")
+            report.add("CHECK", repr(key),
+                       f"the template validator does not read this key: did you mean {close[0]}?")
     if unknown:
-        report.add("INFO", "keys", "not read by the template validator: " + ", ".join(map(str, unknown)))
+        report.add("INFO", "keys", "not read by the template validator: " + ", ".join(map(repr, unknown)))
     if "id" in rule and not (isinstance(rule["id"], str) and GUID.match(rule["id"])):
         report.add("FAIL", "id", f"{rule['id']!r} must be a GUID")
     for name in ("name", "description", "version"):
@@ -458,12 +513,15 @@ def check_template(rule: dict, report: Report) -> None:
     enums = rules["enums"]
     if "severity" in rule and rule["severity"] not in enums["severity"]:
         report.add("FAIL", "severity", f"{rule['severity']!r} must be one of {', '.join(enums['severity'])}")
-    for tactic in rule.get("tactics") or []:
+    listed = rule.get("tactics") or []
+    for tactic in listed if isinstance(listed, list) else []:
         if tactic not in enums["tactics"]:
             report.add("FAIL", "tactics", f"{tactic!r} must be one of {', '.join(enums['tactics'])}")
     if "requiredDataConnectors" in rule and not isinstance(rule["requiredDataConnectors"], list):
         report.add("FAIL", "requiredDataConnectors", "must be a list (it may be empty)")
     grouping = rule.get("eventGroupingSettings")
+    if grouping is not None and not isinstance(grouping, dict):
+        report.add("FAIL", "eventGroupingSettings", "must be a mapping with aggregationKind")
     if isinstance(grouping, dict) and grouping.get("aggregationKind") not in enums["aggregationKind"]:
         report.add("FAIL", "eventGroupingSettings.aggregationKind",
                    f"must be one of {', '.join(enums['aggregationKind'])}")
@@ -481,7 +539,7 @@ def check_template(rule: dict, report: Report) -> None:
             elif minutes is not None:
                 values[name] = minutes
                 if not low <= minutes <= high:
-                    report.add("FAIL", name, f"is {show_minutes(minutes)}: \"{limits['schedule_range']['quote']}\"")
+                    report.add("FAIL", name, f"is {show_minutes(minutes)}: {cite(limits['schedule_range'])}")
         if len(values) == 2:
             if values["queryPeriod"] < values["queryFrequency"]:
                 report.add("FAIL", "queryPeriod", rules["messages"]["period_at_least_frequency"])
@@ -497,8 +555,8 @@ def check_template(rule: dict, report: Report) -> None:
                                                and low_t <= threshold <= high_t):
             report.add("FAIL", "triggerThreshold", f"must be a whole number from {low_t} to {high_t}")
     else:
-        report.add("INFO", "kind", f"NRT: {limits['nrt_rules_per_customer']['quote']} "
-                   f"{limits['nrt_alerts']['quote']}")
+        report.add("INFO", "kind", f"NRT: {limits['nrt_rules_per_customer']['fact']} "
+                   f"{cite(limits['nrt_alerts'])}")
     report.passed("schedule", before)
 
     check_sentinel_common(rule, {"tactics": "tactics", "techniques": "relevantTechniques"}, report, rules, limits)
@@ -533,12 +591,14 @@ def check_arm(data: dict, report: Report) -> None:
         prefix = f"alertRules[{number}]"
         kind = resource.get("kind")
         before = report.count()
-        if kind not in arm["kinds"]:
+        if not isinstance(kind, str) or kind not in arm["kinds"]:
             report.add("FAIL", f"{prefix}.kind", f"{kind!r} must be one of {', '.join(arm['kinds'])}")
             continue
         if kind not in arm["properties"]:
             report.add("INFO", f"{prefix}.kind", f"{kind} rules have no query; only Scheduled and NRT are checked")
             continue
+        if not isinstance(resource.get("properties"), dict):
+            report.add("FAIL", f"{prefix}.properties", "must be a mapping of the rule's properties")
         props = resource.get("properties") if isinstance(resource.get("properties"), dict) else {}
         schema = arm["properties"][kind]
         clean = without_expressions(props, f"{prefix}.properties", report)
@@ -565,11 +625,11 @@ def check_arm(data: dict, report: Report) -> None:
                     values[name] = minutes
                     if not 5 <= minutes <= 14 * 1440:
                         report.add("FAIL", f"{prefix}.properties.{name}", f"is {show_minutes(minutes)}: "
-                                   f"\"{limits['schedule_range']['quote']}\"")
+                                   f"{cite(limits['schedule_range'])}")
             if len(values) == 2:
                 if values["queryPeriod"] < values["queryFrequency"]:
                     report.add("FAIL", f"{prefix}.properties.queryPeriod", "the lookback is shorter than the "
-                               f"interval: \"{limits['lookback_at_least_interval']['quote']}\"")
+                               f"interval: {cite(limits['lookback_at_least_interval'])}")
                 if values["queryPeriod"] >= 2 * 1440 and values["queryFrequency"] < 60:
                     report.add("CHECK", f"{prefix}.properties.queryFrequency", "the Sentinel template validator "
                                f"refuses this: {rules['messages']['long_period_frequency']}")
@@ -603,10 +663,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     report = Report()
     try:
-        text = Path(args.rule).read_text(encoding="utf-8")
+        text = read_text(args.rule)
         data = json.loads(text) if args.rule.endswith(".json") else load(text)
-    except (OSError, ValueError, YamlError) as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+        if too_deep(data):
+            raise ValueError(f"nested deeper than {MAX_DEPTH} levels")
+    except (OSError, ValueError, YamlError, RecursionError) as exc:
+        print(one_line(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     fmt = args.format or detect(data)

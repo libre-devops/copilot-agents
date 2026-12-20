@@ -32,7 +32,8 @@ def test_good_run_has_no_fail():
     code, lines = run("--input", str(SKILL / "references" / "good-run.json"))
     assert code == 0, lines
     assert not [line for line in lines if line.startswith("FAIL")]
-    assert lines[-1] == "Passes: inputs read, regime data matches its source text, no deadline passed"
+    assert lines[-1] == ("Passes: inputs read, regime data matches its source text, "
+                         "no deadline passed or missed")
 
 
 def test_late_run_fails_each_passed_deadline():
@@ -132,7 +133,7 @@ def test_time_without_zone_is_refused():
 def test_unknown_regime_is_refused():
     code, lines = run("--aware", "2026-12-18T09:30:00Z", "--regime", "pci")
     assert code == 1
-    assert "unknown regime pci" in lines[0]
+    assert "unknown regime 'pci'" in lines[0]
 
 
 def test_unreadable_input_exits_2(tmp_path):

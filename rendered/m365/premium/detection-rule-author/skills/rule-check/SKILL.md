@@ -9,7 +9,7 @@ description: >-
   Use when writing, converting, reviewing or tuning an analytics rule or custom detection, or
   turning a suggested detection into a rule, and to find existing rules in the organisation's
   repository that already detect the same thing. Skill version 1.1.
-license: MIT
+license: MIT; data MIT (xdr-detections, Azure-Sentinel, azure-rest-api-specs) and facts from Microsoft Learn, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -24,6 +24,7 @@ as text: it cannot say whether the query parses, whether a column exists in the 
 
 | File | What it is |
 |---|---|
+| `references/sources.md` | Where each reference and asset came from, its licence, date and sha256 |
 | `scripts/check_rule.py` | The check. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
 | `scripts/find_similar.py` | Scores a new rule against existing rules on tables, filter values, filtered columns and techniques |
 | `scripts/schema_lite.py` | Checks data against a JSON Schema with the standard library |
@@ -33,7 +34,7 @@ as text: it cannot say whether the query parses, whether a column exists in the 
 | `references/defender-custom-detection.json` | Defender lookbacks, Continuous (NRT) tables and rules, recommended columns |
 | `references/sentinel-template-rules.json` | Sentinel template properties, limits, enums, entity identifiers and the ATT&CK map |
 | `references/sentinel-arm-rules.json` | Sentinel alert rule properties from the REST API specification |
-| `references/sentinel-limits.json` | Sentinel query and schedule limits, each with its sentence |
+| `references/sentinel-limits.json` | Sentinel query and schedule limits, each with its link |
 | `references/good-*.yaml`, `references/good-sentinel-arm.json` | One passing rule per layout |
 | `references/bad-*.yaml`, `references/bad-sentinel-arm.json` | One rule per layout with the mistakes the check catches |
 | `assets/xdr-rule.yaml`, `assets/sentinel-rule.yaml` | Starting templates for a new rule |

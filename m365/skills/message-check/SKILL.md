@@ -6,8 +6,8 @@ description: >-
   punycode links, look-alikes of the organisation's own domains, lure wording, risky attachments
   and text aimed at an assistant. Also checks a message in the user's own mailbox from the fields
   Copilot shows for it. Use when someone asks whether a message is suspicious, a scam or phishing,
-  or what to do about an email. Never calls a message safe. Skill version 1.1.
-license: MIT
+  or what to do about an email. Never calls a message safe. Skill version 1.2.
+license: MIT, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -64,7 +64,7 @@ For a message read from the user's mailbox, copy what Copilot shows into a JSON 
   "subject": "Your password expires today",
   "received": "2026-12-18T10:02:00Z",
   "body": "The message text, as shown.",
-  "links": [{"text": "Reset now", "url": "https://login.example.com/reset"}],
+  "links": [{"text": "Sign in now", "url": "https://login.example.com/signin"}],
   "attachments": ["invoice.pdf"]
 }
 ```
@@ -77,6 +77,17 @@ For a message read from the user's mailbox, copy what Copilot shows into a JSON 
 
 Grounded mail has no raw headers, so SPF, DKIM, DMARC, Return-Path and Received are not checked;
 one `INFO` line says so. The Report button route still applies.
+
+## Links
+
+The script reads links in every form a pasted message carries them: HTML anchors (any quoting or
+case, entities decoded), Markdown `[text](url)`, the `text <url>` form Outlook writes in plain
+text, and bare addresses. When the text of a link is an address or holds one, and its domain is
+not the target's, that is a `FAIL`. Text with no address in it, such as "Sign in now", is not
+compared. A `javascript:`, `vbscript:` or `data:` link is a `FAIL`.
+
+The file may be UTF-8 or UTF-16, with or without a byte order mark, up to 5,000,000 bytes. A body
+part over 1,000,000 characters is checked in part and reported as a `CHECK`.
 
 ## Reading the output
 

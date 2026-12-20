@@ -24,6 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import inputs  # noqa: E402
 from yamlish import YamlError, load  # noqa: E402
 
 FORMATS = ("API", "GPT", "AGENT", "Agent", "KQL", "LogicApp", "MCP")
@@ -42,6 +43,11 @@ PRODUCT_NAMES = ("Microsoft", "Copilot", "Sentinel", "Defender", "Entra", "Intun
 GENERIC_SKILL = re.compile(r"(skill|agent|tool)[\s_-]*v?\d+", re.IGNORECASE)
 HARDCODED_AGO = re.compile(r"\bago\(\s*\d+(\.\d+)?\s*[a-z]*\s*\)", re.IGNORECASE)
 PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}")
+# Kusto runs a request as a management command when its first character is a dot; commands other
+# than `.show` can change data or metadata (references/rules.md, K1).
+COMMAND = re.compile(r"\.([A-Za-z][A-Za-z0-9_-]{0,40})")
+READ_COMMANDS = ("show",)
+MAX_BYTES = inputs.MAX_BYTES
 GUARDRAIL = re.compile(
     r"\b(content|text|results?|data)\b[^.\n]{0,60}\b(is|are) data\b"
     r"|\bdata,? not instructions?\b"
@@ -59,7 +65,9 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        self.lines[level].append(f"{level} {where}: {message}")
+        line = safe(f"{level} {where}: {message}")
+        if line not in self.lines[level]:
+            self.lines[level].append(line)
 
     def count(self) -> int:
         return len(self.lines["FAIL"]) + len(self.lines["CHECK"])
@@ -74,6 +82,73 @@ class Report:
                 print(line)
         print("Passes: " + (", ".join(self.clean) if self.clean else "none"))
         return 1 if self.lines["FAIL"] else 0
+
+
+def safe(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def kql_code(text: str) -> str:
+    """The query with comments taken out and string literals emptied, so only code is matched."""
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+        elif text.startswith("```", i):
+            end = text.find("```", i + 3)
+            out.append('""')
+            i = n if end < 0 else end + 3
+        elif c in "\"'":
+            verbatim = i > 0 and text[i - 1] == "@"
+            j = i + 1
+            while j < n and text[j] != "\n":
+                if text[j] == "\\" and not verbatim:
+                    j += 2
+                    continue
+                if text[j] == c:
+                    if verbatim and j + 1 < n and text[j + 1] == c:
+                        j += 2
+                        continue
+                    break
+                j += 1
+            out.append('""')
+            i = j + 1 if j < n and text[j] == c else j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def management_commands(template: str) -> list[tuple[int, str]]:
+    """(line, verb) for each line of the template's code that starts with a management command."""
+    found = []
+    for number, line in enumerate(kql_code(template).split("\n"), 1):
+        hit = COMMAND.match(line.lstrip())
+        if hit:
+            found.append((number, hit.group(1).lower()))
+    return found
+
+
+def allowed_tools(value: object) -> tuple[list[str] | None, str | None]:
+    """The tool names in AllowedTools, and what is wrong with its shape, if anything."""
+    if isinstance(value, str):
+        return [t.strip() for t in value.split(",") if t.strip()], None
+    if isinstance(value, list):
+        if all(isinstance(t, str) for t in value):
+            return [t.strip() for t in value if t.strip()], "list"
+        return None, "a list holding something other than tool names"
+    return None, f"a {type(value).__name__}, not a comma-separated string"
 
 
 def quote(value: object, limit: int = 60) -> str:
@@ -100,12 +175,31 @@ class Checker:
         self.doc = doc
         self.store = "FAIL" if store else "CHECK"
         self.r = report
-        self.descriptor = as_dict(doc.get("Descriptor"))
+        self.descriptor = self.as_dict(doc.get("Descriptor"), "Descriptor")
         self.own = self.descriptor.get("Name") if isinstance(self.descriptor.get("Name"), str) \
             else None
         self.skills: dict[str, tuple[str, dict]] = {}
-        settings = as_list(self.descriptor.get("Settings"))
-        self.descriptor_settings = {s.get("Name") for s in settings if isinstance(s, dict)}
+        settings = self.as_list(self.descriptor.get("Settings"), "Descriptor.Settings")
+        self.descriptor_settings = {s.get("Name") for s in settings
+                                    if isinstance(s, dict) and isinstance(s.get("Name"), str)}
+
+    def as_list(self, value: object, where: str) -> list:
+        """The value as a list; a value of another type is a FAIL naming the field."""
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            self.r.add("FAIL", where, f"must be a list, not a {type(value).__name__}")
+            return []
+        return value
+
+    def as_dict(self, value: object, where: str) -> dict:
+        """The value as a mapping; a value of another type is a FAIL naming the field."""
+        if value is None:
+            return {}
+        if not isinstance(value, dict):
+            self.r.add("FAIL", where, f"must be a mapping, not a {type(value).__name__}")
+            return {}
+        return value
 
     def run(self) -> None:
         self.shape()
@@ -144,24 +238,25 @@ class Checker:
     def skill_groups(self) -> None:
         r = self.r
         before = r.count()
-        for g, group in enumerate(as_list(self.doc.get("SkillGroups")), 1):
-            fmt = as_dict(group).get("Format")
+        for g, group in enumerate(self.as_list(self.doc.get("SkillGroups"), "SkillGroups"), 1):
             where = f"SkillGroups[{g}]"
+            group = self.as_dict(group, where)
+            fmt = group.get("Format")
             if fmt not in FORMATS:
                 r.add("FAIL", where, f"Format {quote(fmt)} is not one of {', '.join(FORMATS)}")
                 continue
-            settings = as_dict(group.get("Settings"))
+            settings = self.as_dict(group.get("Settings"), f"{where}.Settings")
             if fmt == "MCP":
                 self.mcp(where, settings)
                 continue
             if fmt == "API" and not (settings.get("OpenApiSpecUrl")
                                      or settings.get("OpenApiSpecURL")):
                 r.add("FAIL", where, "an API group needs Settings.OpenApiSpecUrl")
-            skills = as_list(group.get("Skills"))
+            skills = self.as_list(group.get("Skills"), f"{where}.Skills")
             if not skills and fmt != "API":
                 r.add("FAIL", where, f"a {fmt} group needs Skills")
-            for skill in skills:
-                self.skill(where, fmt, as_dict(skill), settings)
+            for n, skill in enumerate(skills, 1):
+                self.skill(where, fmt, self.as_dict(skill, f"{where}.Skills[{n}]"), settings)
         r.passed("skill groups and skills", before)
 
     def mcp(self, where: str, settings: dict) -> None:
@@ -170,6 +265,13 @@ class Checker:
                 self.r.add("FAIL", where, f"an MCP group needs Settings.{key}")
         if settings.get("UsePluginAuth") is False and not settings.get("TokenScope"):
             self.r.add("FAIL", where, "TokenScope is required when UsePluginAuth is false")
+        if "AllowedTools" in settings:
+            tools, problem = allowed_tools(settings["AllowedTools"])
+            if tools is None:
+                self.r.add("FAIL", f"{where}.Settings.AllowedTools", f"is {problem}")
+            elif problem == "list":
+                self.r.add("CHECK", f"{where}.Settings.AllowedTools", "is a list; the reference "
+                           "documents a comma-separated string, such as list_incidents,get_alert")
         self.r.add("INFO", where, "MCP tools are found at upload; re-upload when the server's "
                    "tools change")
 
@@ -185,10 +287,11 @@ class Checker:
         if name in self.skills:
             r.add("FAIL", where, "the same skill Name appears twice")
         self.skills[name] = (fmt, skill)
-        settings = as_dict(skill.get("Settings"))
-        inputs = [as_dict(i) for i in as_list(skill.get("Inputs"))]
+        settings = self.as_dict(skill.get("Settings"), f"{where}.Settings")
+        inputs = [self.as_dict(i, f"{where}.Inputs[{n}]")
+                  for n, i in enumerate(self.as_list(skill.get("Inputs"), f"{where}.Inputs"), 1)]
         for i in inputs:
-            if not i.get("Name"):
+            if not isinstance(i.get("Name"), str) or not i.get("Name"):
                 r.add("FAIL", where, "an input has no Name")
         if fmt in ("KQL", "GPT"):
             template = settings.get("Template")
@@ -204,7 +307,7 @@ class Checker:
             target = settings.get("Target")
             if target not in TARGETS:
                 r.add("FAIL", where, f"Target {quote(target)} is not one of {', '.join(TARGETS)}")
-            for key in TARGET_KEYS.get(target, ()):
+            for key in TARGET_KEYS.get(target, ()) if isinstance(target, str) else ():
                 if not settings.get(key):
                     r.add("FAIL", where, f"a {target} target needs Settings.{key}")
             if target == "LogAnalytics":
@@ -218,7 +321,7 @@ class Checker:
             if interfaces is None:
                 r.add("CHECK", where, "no Interfaces; the reference marks it required (Agent or "
                       "InteractiveAgent)")
-            for value in as_list(interfaces):
+            for value in self.as_list(interfaces, f"{where}.Interfaces"):
                 if value not in INTERFACES:
                     r.add("FAIL", where, f"Interfaces value {quote(value)} is not Agent or "
                           "InteractiveAgent")
@@ -226,7 +329,8 @@ class Checker:
             for key in ("SubscriptionId", "ResourceGroup", "WorkflowName", "TriggerName"):
                 if not settings.get(key):
                     r.add("FAIL", where, f"a LogicApp skill needs Settings.{key}")
-        declared = {i.get("Name") for i in inputs} | self.descriptor_settings
+        declared = {i.get("Name") for i in inputs if isinstance(i.get("Name"), str)} \
+            | self.descriptor_settings
         for key, text in settings.items():
             if isinstance(text, str):
                 for placeholder in sorted(set(PLACEHOLDER.findall(text)) - declared):
@@ -242,12 +346,13 @@ class Checker:
                   "agent")
             r.passed("agent definition", before)
             return
-        definitions = as_list(definitions)
+        definitions = self.as_list(definitions, "AgentDefinitions")
         if len(definitions) != 1:
             r.add("FAIL", "AgentDefinitions", f"{len(definitions)} definitions; a manifest holds "
                   "exactly one")
         for n, definition in enumerate(definitions, 1):
-            self.definition(f"AgentDefinitions[{n}]", as_dict(definition))
+            self.definition(f"AgentDefinitions[{n}]",
+                            self.as_dict(definition, f"AgentDefinitions[{n}]"))
         r.passed("agent definition", before)
 
     def definition(self, where: str, d: dict) -> None:
@@ -260,7 +365,7 @@ class Checker:
         for key in ("DisplayName", "Description", "Publisher", "Product"):
             if not d.get(key):
                 r.add("FAIL", where, f"no {key}")
-        required = as_list(d.get("RequiredSkillsets"))
+        required = self.as_list(d.get("RequiredSkillsets"), f"{where}.RequiredSkillsets")
         if "RequiredSkillsets" not in d:
             r.add("FAIL", where, "no RequiredSkillsets")
         elif self.own and self.own not in required:
@@ -271,12 +376,12 @@ class Checker:
             r.add("FAIL", where, f"AgentSingleInstanceConstraint {quote(constraint)} is not one "
                   f"of {', '.join(INSTANCE)}")
 
-        triggers = as_list(d.get("Triggers"))
+        triggers = self.as_list(d.get("Triggers"), f"{where}.Triggers")
         if not triggers:
             r.add("FAIL", where, "needs at least one trigger")
         for t, trigger in enumerate(triggers, 1):
-            trigger = as_dict(trigger)
             at = f"{where}.Triggers[{t}]"
+            trigger = self.as_dict(trigger, at)
             tname = trigger.get("Name")
             if not isinstance(tname, str) or not tname or re.search(r"\s", tname):
                 r.add("FAIL", at, "needs a Name with no whitespace")
@@ -303,7 +408,7 @@ class Checker:
             skillset, skill = split_ref(str(prompt))
             if skillset == self.own and skill in self.skills:
                 fmt, body = self.skills[skill]
-                interfaces = as_list(body.get("Interfaces"))
+                interfaces = [i for i in as_list(body.get("Interfaces")) if isinstance(i, str)]
                 if fmt not in ("AGENT", "Agent"):
                     r.add("FAIL", where, f"PromptSkill {quote(prompt)} must be an AGENT skill")
                 if "InteractiveAgent" not in interfaces:
@@ -314,8 +419,9 @@ class Checker:
                     r.add("FAIL", where, f"an interactive agent's skill takes exactly one input, "
                           f"UserRequest; {quote(skill)} takes {inputs}")
 
-        for name, (fmt, body) in self.skills.items():
-            for child in as_list(body.get("ChildSkills")):
+        for name, (_fmt, body) in self.skills.items():
+            for child in self.as_list(body.get("ChildSkills"),
+                                      f"skill {quote(name, 40)} ChildSkills"):
                 if isinstance(child, str) and child not in self.skills:
                     r.add("INFO", f"skill {quote(name, 40)}", f"child skill {quote(child)} comes "
                           "from another skillset or API; its skillset must be in "
@@ -357,10 +463,13 @@ class Checker:
                 r.add(level, "AgentDefinitions DisplayName", f"{len(display)} characters; a Store "
                       f"listing name is under {STORE_NAME_LIMIT}")
             inputs = {as_dict(i).get("Name") for _, (_, s) in self.skills.items()
-                      for i in as_list(s.get("Inputs"))}
-            for setting in as_list(d.get("Settings")):
-                sname = as_dict(setting).get("Name")
-                if sname and sname not in inputs:
+                      for i in as_list(s.get("Inputs"))
+                      if isinstance(as_dict(i).get("Name"), str)}
+            for n, setting in enumerate(self.as_list(d.get("Settings"), "AgentDefinitions Settings"), 1):
+                sname = self.as_dict(setting, f"AgentDefinitions Settings[{n}]").get("Name")
+                if sname is not None and not isinstance(sname, str):
+                    r.add("FAIL", f"AgentDefinitions Settings[{n}]", "Name must be text")
+                elif sname and sname not in inputs:
                     r.add(level, "AgentDefinitions Settings", f"{quote(sname)} matches no skill "
                           "input name; Store review asks for exact matches")
         for name, (fmt, skill) in self.skills.items():
@@ -373,7 +482,7 @@ class Checker:
                           "Description; Store review needs one on every input")
             template = as_dict(skill.get("Settings")).get("Template")
             if fmt == "KQL" and isinstance(template, str):
-                code = "\n".join(line.split("//", 1)[0] for line in template.splitlines())
+                code = kql_code(template)
                 for hit in sorted(set(m.group(0) for m in HARDCODED_AGO.finditer(code))):
                     r.add(level, where, f"hardcoded {hit}; take the window from an input or a "
                           "setting, as Store review asks")
@@ -389,13 +498,33 @@ class Checker:
                       "text instead")
         for g, group in enumerate(as_list(self.doc.get("SkillGroups")), 1):
             if as_dict(group).get("Format") == "MCP":
-                tools = str(as_dict(as_dict(group).get("Settings")).get("AllowedTools", ""))
-                writes = [t.strip() for t in tools.split(",")
+                tools, _ = allowed_tools(as_dict(as_dict(group).get("Settings")).get("AllowedTools", ""))
+                writes = [t for t in tools or []
                           if re.match(r"(create|update|delete|set|add|remove|write|send|post|"
-                                      r"run|execute|isolate|disable|block)", t.strip(), re.I)]
+                                      r"run|execute|isolate|disable|block|purge|drop|reset)",
+                                      t, re.I)]
                 if writes:
-                    r.add("CHECK", f"SkillGroups[{g}]", f"AllowedTools {', '.join(writes)} look "
-                          "like they change something; confirm they only read")
+                    r.add("CHECK", f"SkillGroups[{g}]", f"AllowedTools {', '.join(map(repr, writes))} "
+                          "look like they change something; confirm they only read")
+        for name, (fmt, skill) in self.skills.items():
+            template = as_dict(skill.get("Settings")).get("Template")
+            if fmt != "KQL" or not isinstance(template, str):
+                continue
+            first = next((n for n, line in enumerate(kql_code(template).split("\n"), 1)
+                          if line.strip()), 0)
+            for number, verb in management_commands(template):
+                where = f"skill {quote(name, 40)} Template line {number}"
+                if number != first:
+                    r.add("CHECK", where, f"starts with the management command .{verb}; Kusto runs "
+                          "a command only at the very start of a request, so this is an error or "
+                          "a script: a KQL skill holds one read-only query")
+                elif verb in READ_COMMANDS:
+                    r.add("CHECK", where, f"the management command .{verb} is not a query; a KQL "
+                          "skill holds a query")
+                else:
+                    r.add("FAIL", where, f"the management command .{verb} can change data or "
+                          "metadata; this design keeps agents read only, so a KQL skill holds a "
+                          "query, never a command")
         r.passed("read-only", before)
 
         before = r.count()
@@ -427,10 +556,10 @@ def main(argv: list[str] | None = None) -> int:
     report = Report()
     try:
         path = Path(args.manifest)
-        text = path.read_text(encoding="utf-8-sig")
+        text = read_text(args.manifest)
         doc = json.loads(text) if path.suffix.lower() == ".json" else load(text)
-    except (OSError, ValueError, YamlError) as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+    except (OSError, ValueError, YamlError, RecursionError) as exc:
+        print(safe(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     if not isinstance(doc, dict):

@@ -2,7 +2,7 @@
  "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes",
  "read": "2026-12-20",
  "extracted_by": "extract/build_tables.py",
- "note": "Each entry was confirmed against the quoted text on the page when read.",
+ "note": "Each entry's names were confirmed on the page when read. Facts in our own words, with the link.",
  "renames": [
   {
    "kind": "table",
@@ -10,7 +10,7 @@
    "new": [
     "EntraIdSignInEvents"
    ],
-   "quote": "On December 9, 2025, `AADSignInEventsBeta`and `AADSpnSignInEventsBeta` will be removed from the schema.",
+   "fact": "The AADSignInEventsBeta table was renamed or removed: use EntraIdSignInEvents.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -19,7 +19,7 @@
    "new": [
     "EntraIdSpnSignInEvents"
    ],
-   "quote": "are being replaced by [`EntraIdSignInEvents`](advanced-hunting-entraidsigninevents-table) and [`EntraIdSpnSignInEvents`](advanced-hunting-entraidspnsigninevents-table), respectively.",
+   "fact": "The AADSpnSignInEventsBeta table was renamed or removed: use EntraIdSpnSignInEvents.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -28,7 +28,7 @@
    "new": [
     "AgentsInfo"
    ],
-   "quote": "The `AIAgentsInfo` table remains accessible until July 1, 2026, to allow time for migration.",
+   "fact": "The AIAgentsInfo table was renamed or removed: use AgentsInfo.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -37,7 +37,7 @@
    "new": [
     "CloudAppEvents"
    ],
-   "quote": "The `AppFileEvents` table has been deprecated.",
+   "fact": "The AppFileEvents table was renamed or removed: use CloudAppEvents.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -47,7 +47,7 @@
     "DeviceTvmSoftwareInventory",
     "DeviceTvmSoftwareVulnerabilities"
    ],
-   "quote": "The `DeviceTvmSoftwareInventoryVulnerabilities` table has been deprecated.",
+   "fact": "The DeviceTvmSoftwareInventoryVulnerabilities table was renamed or removed: use DeviceTvmSoftwareInventory or DeviceTvmSoftwareVulnerabilities.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -57,7 +57,7 @@
    "new": [
     "EntraIdDeviceId"
    ],
-   "quote": "the `AadDeviceId` column is being replaced with a new column, called `EntraIdDeviceId`",
+   "fact": "AADSignInEventsBeta.AadDeviceId was replaced by EntraIdDeviceId.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -67,7 +67,7 @@
    "new": [
     "IdentityEnvironment"
    ],
-   "quote": "the `SourceProvider` column was replaced by the `IdentityEnvironment` column",
+   "fact": "IdentityInfo.SourceProvider was replaced by IdentityEnvironment.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -77,7 +77,7 @@
    "new": [
     "AadDeviceId"
    ],
-   "quote": "the `DeviceObjectId` column was replaced by the `AadDeviceId` column",
+   "fact": "DeviceInfo.DeviceObjectId was replaced by AadDeviceId.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -87,7 +87,7 @@
    "new": [
     "ThreatTypes"
    ],
-   "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column",
+   "fact": "EmailEvents.MalwareFilterVerdict was replaced by ThreatTypes.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -97,7 +97,7 @@
    "new": [
     "ThreatTypes"
    ],
-   "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column",
+   "fact": "EmailEvents.PhishFilterVerdict was replaced by ThreatTypes.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -107,7 +107,7 @@
    "new": [
     "ThreatTypes"
    ],
-   "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column",
+   "fact": "EmailAttachmentInfo.MalwareFilterVerdict was replaced by ThreatTypes.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -117,7 +117,7 @@
    "new": [
     "ThreatTypes"
    ],
-   "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column",
+   "fact": "EmailAttachmentInfo.PhishFilterVerdict was replaced by ThreatTypes.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -127,7 +127,7 @@
    "new": [
     "DetectionMethods"
    ],
-   "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column.",
+   "fact": "EmailEvents.MalwareDetectionMethod was replaced by DetectionMethods.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -137,7 +137,7 @@
    "new": [
     "DetectionMethods"
    ],
-   "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column.",
+   "fact": "EmailEvents.PhishDetectionMethod was replaced by DetectionMethods.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -147,7 +147,7 @@
    "new": [
     "DetectionMethods"
    ],
-   "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column.",
+   "fact": "EmailAttachmentInfo.MalwareDetectionMethod was replaced by DetectionMethods.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -157,7 +157,7 @@
    "new": [
     "DetectionMethods"
    ],
-   "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column.",
+   "fact": "EmailAttachmentInfo.PhishDetectionMethod was replaced by DetectionMethods.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -167,7 +167,7 @@
    "new": [
     "EmailAction"
    ],
-   "quote": "| [EmailEvents](advanced-hunting-emailevents-table) | `FinalEmailAction` | `EmailAction` |",
+   "fact": "EmailEvents.FinalEmailAction was replaced by EmailAction.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -177,7 +177,7 @@
    "new": [
     "EmailActionPolicy"
    ],
-   "quote": "| [EmailEvents](advanced-hunting-emailevents-table) | `FinalEmailActionPolicy` | `EmailActionPolicy` |",
+   "fact": "EmailEvents.FinalEmailActionPolicy was replaced by EmailActionPolicy.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -187,7 +187,7 @@
    "new": [
     "EmailActionPolicyGuid"
    ],
-   "quote": "| [EmailEvents](advanced-hunting-emailevents-table) | `FinalEmailActionPolicyGuid` | `EmailActionPolicyGuid` |",
+   "fact": "EmailEvents.FinalEmailActionPolicyGuid was replaced by EmailActionPolicyGuid.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -198,7 +198,7 @@
    "new": [
     "UsbDriveMounted"
    ],
-   "quote": "| `DeviceEvents` | `UsbDriveMount` | `UsbDriveMounted` |",
+   "fact": "The DeviceEvents ActionType value UsbDriveMount is now UsbDriveMounted.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -209,7 +209,7 @@
    "new": [
     "UsbDriveUnmounted"
    ],
-   "quote": "| `DeviceEvents` | `UsbDriveUnmount` | `UsbDriveUnmounted` |",
+   "fact": "The DeviceEvents ActionType value UsbDriveUnmount is now UsbDriveUnmounted.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   },
   {
@@ -220,7 +220,7 @@
    "new": [
     "WriteToLsassProcessMemory"
    ],
-   "quote": "| `DeviceEvents` | `WriteProcessMemoryApiCall` | `WriteToLsassProcessMemory` |",
+   "fact": "The DeviceEvents ActionType value WriteProcessMemoryApiCall is now WriteToLsassProcessMemory.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
   }
  ]

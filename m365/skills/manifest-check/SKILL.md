@@ -6,8 +6,8 @@ description: >-
   capability options, the licence the capabilities need, Store policy 1140.9 text rules, unscoped
   data reach, write capabilities and actions, and a missing prompt injection guardrail. Use when
   asked to review, lint or check an agent manifest or package before upload or Store submission.
-  Skill version 1.0.
-license: MIT
+  Skill version 1.1.
+license: MIT; facts from Microsoft's schemas and pages, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -30,6 +30,7 @@ run in a tenant.
 | `references/policy-rules.json` | The rules the schemas leave out, each with its source |
 | `references/good-declarativeAgent.json`, `references/good-manifest.json` | A manifest pair that passes |
 | `references/bad-declarativeAgent.json`, `references/bad-manifest.json` | Manifests with the defects the check finds |
+| `references/sources.md` | Where each reference and asset file comes from, its licence, read date and sha256 |
 
 ## Steps
 

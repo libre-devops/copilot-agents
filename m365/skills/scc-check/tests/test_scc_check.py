@@ -65,7 +65,7 @@ def test_bad_agent_store_and_design_checks():
     for expected in ("Publisher: is Custom", "holds Microsoft, Sentinel", "44 characters",
                      "'Skill_01': a generic name", "input 'IncidentId' has no Description",
                      "hardcoded ago(7d)", "a LogicApp skill, the platform's only write path",
-                     "update_incident look like", "no prompt injection guardrail",
+                     "'update_incident' look like", "no prompt injection guardrail",
                      "the word \"ignore\"", "both DefaultPeriodSeconds and DefaultPollPeriodSeconds"):
         assert expected in checks, expected
 

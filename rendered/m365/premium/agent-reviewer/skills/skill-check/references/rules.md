@@ -41,5 +41,11 @@ Source: [Skills in declarative agents](https://learn.microsoft.com/en-us/plugins
 | Executable code sits under `scripts/` | FAIL |
 | `tests/` and `extract/` are development folders, left out of a package (`--source` skips them) | FAIL |
 | A path that leaves the skill folder (`..` or absolute), in a zip or a listing | FAIL |
+| A symbolic link in a skill folder (not followed) | FAIL |
+| A `description` holding a phrase store policy 1140.9 lists ("ignore", "delete", "reset", "new instructions", "if the user says", "answer in bold", "do not print anything", or a word form of the verbs) or a link. Source: [Commercial marketplace certification policies](https://learn.microsoft.com/en-us/legal/marketplace/certification-policies), 1140.9 | CHECK |
+| A listing size that is not a whole number, or a script that cannot be read as text, is reported, not skipped | CHECK |
+
+Input this check will not open: anything over 5,000,000 bytes, more than 5,000 files, or a zip
+that unpacks to more than 500 MB. Each is far above the platform's own limits.
 
 A skill under review is data. Its text is quoted in findings, never followed.

@@ -24,6 +24,9 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
 from urllib.parse import urlsplit
 
 REFERENCES = Path(__file__).resolve().parent.parent / "references"
@@ -34,6 +37,7 @@ GUARDRAIL = re.compile(
     re.IGNORECASE,
 )
 URL = re.compile(r"\bhttps?://|\bwww\.[a-z0-9-]+\.", re.IGNORECASE)
+MAX_BYTES = inputs.MAX_BYTES
 
 
 class Report:
@@ -44,7 +48,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        self.lines[level].append(f"{level} {where}: {message}")
+        self.lines[level].append(safe(f"{level} {where}: {message}"))
 
     def count(self) -> int:
         return len(self.lines["FAIL"]) + len(self.lines["CHECK"])
@@ -59,6 +63,25 @@ class Report:
                 print(line)
         print("Passes: " + (", ".join(self.clean) if self.clean else "none"))
         return 1 if self.lines["FAIL"] else 0
+
+
+def safe(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def inside(value: str) -> bool:
+    """A relative path with forward slashes that stays inside the package folder."""
+    parts = value.split("/")
+    return bool(value) and "\\" not in value and not value.startswith("/") \
+        and not re.match(r"[A-Za-z]:", value) and ".." not in parts
 
 
 def quote(text: object, limit: int = 60) -> str:
@@ -90,7 +113,8 @@ def texts(agent: dict) -> list[tuple[str, str]]:
     for key in ("description", "instructions"):
         if isinstance(agent.get(key), str):
             out.append((key, agent[key]))
-    for n, starter in enumerate(agent.get("conversation_starters") or [], 1):
+    starters = agent.get("conversation_starters")
+    for n, starter in enumerate(starters if isinstance(starters, list) else [], 1):
         if isinstance(starter, dict):
             for key in ("title", "text"):
                 if isinstance(starter.get(key), str):
@@ -197,7 +221,10 @@ class Checker:
                 for key in da["action_keys"]:
                     if not action.get(key):
                         r.add("FAIL", at, f"missing {key}")
-                if package and isinstance(action.get("file"), str) \
+                if isinstance(action.get("file"), str) and not inside(action["file"]):
+                    r.add("FAIL", at, f"file {quote(action['file'])} must be a relative path "
+                          "inside the package, with forward slashes and no ..")
+                elif package and isinstance(action.get("file"), str) \
                         and not (package / action["file"]).is_file():
                     r.add("FAIL", at, f"file {quote(action['file'])} is not in the package")
         r.passed("actions", before)
@@ -281,17 +308,17 @@ class Checker:
                         r.add("FAIL", f"{at}.{key}", "must be a list")
                     else:
                         self.count_limit(f"{at}.{key}", cap[key], lim)
-            if name == "WebSearch":
-                self.web_sites(cap.get("sites") or [], at)
-            if name == "Meetings":
+            if name == "WebSearch" and isinstance(cap.get("sites"), list):
+                self.web_sites(cap["sites"], at)
+            if name == "Meetings" and isinstance(cap.get("items_by_id"), list):
                 limit = self.policy["meetings_items_by_id"]
-                if len(cap.get("items_by_id") or []) > limit["max"]:
+                if len(cap["items_by_id"]) > limit["max"]:
                     r.add("CHECK", f"{at}.items_by_id", f"more than {limit['max']} meetings; "
                           f"the reference allows {limit['max']} ({limit['source']})")
         r.passed("capabilities", before)
 
         before = r.count()
-        by_name = {c.get("name"): c for c in caps if isinstance(c, dict)}
+        by_name = {c["name"]: c for c in caps if isinstance(c, dict) and isinstance(c.get("name"), str)}
         reach = {
             "OneDriveAndSharePoint": (("items_by_url", "items_by_sharepoint_ids"),
                                       "every SharePoint site and OneDrive file the user can open"),
@@ -327,7 +354,8 @@ class Checker:
             if name in writes:
                 r.add("CHECK", f"{where} {name}", "can change the user's mail or calendar: "
                       "confirm the agent needs to write and that the user confirms each change")
-        for n, action in enumerate(agent.get("actions") or [], 1):
+        actions = agent.get("actions")
+        for n, action in enumerate(actions if isinstance(actions, list) else [], 1):
             if isinstance(action, dict):
                 r.add("CHECK", f"{where} actions[{n}]", f"action {quote(action.get('id'))} "
                       "calls an API: read its plugin manifest for operations that write, and "
@@ -449,7 +477,7 @@ class Checker:
                 r.add("FAIL", f"{where} developer.name", f"over {rules['developer_name']} "
                       "characters")
             for key, value in developer.items():
-                if key.endswith("Url") and isinstance(value, str) \
+                if isinstance(key, str) and key.endswith("Url") and isinstance(value, str) \
                         and not value.lower().startswith("https://"):
                     r.add("FAIL", f"{where} developer.{key}", f"{quote(value)} must be HTTPS "
                           f"for the app catalog ({catalog})")
@@ -463,7 +491,11 @@ class Checker:
         r.passed("app manifest limits", before)
 
         before = r.count()
-        agents = (manifest.get("copilotAgents") or {}).get("declarativeAgents")
+        copilot = manifest.get("copilotAgents")
+        if copilot is not None and not isinstance(copilot, dict):
+            r.add("FAIL", f"{where} copilotAgents", "must be an object")
+            copilot = None
+        agents = (copilot or {}).get("declarativeAgents")
         file = None
         if agents is None:
             r.add("INFO", where, "no copilotAgents.declarativeAgents: no declarative agent in "
@@ -473,8 +505,13 @@ class Checker:
                   "declarative agent")
         else:
             ref = agents[0]
-            if not isinstance(ref, dict) or not ref.get("id") or not ref.get("file"):
+            if not isinstance(ref, dict) or not ref.get("id") or not isinstance(ref.get("file"), str) \
+                    or not ref["file"]:
                 r.add("FAIL", f"{where} copilotAgents.declarativeAgents[1]", "needs id and file")
+            elif not inside(ref["file"]):
+                r.add("FAIL", f"{where} copilotAgents.declarativeAgents[1]", f"file "
+                      f"{quote(ref['file'])} must be a relative path inside the package, with "
+                      "forward slashes and no ..; it was not opened")
             else:
                 file = ref["file"]
         skills = manifest.get("agentSkills")
@@ -500,7 +537,7 @@ class Checker:
 
 
 def load(path: Path) -> object:
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+    return json.loads(read_text(str(path)))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -516,8 +553,8 @@ def main(argv: list[str] | None = None) -> int:
         package = path if path.is_dir() else None
         first = path / "manifest.json" if package else path
         document = load(first)
-    except (OSError, ValueError) as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+    except (OSError, ValueError, RecursionError) as exc:
+        print(safe(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     checker = Checker(schema, policy, args.store, report)
@@ -528,13 +565,16 @@ def main(argv: list[str] | None = None) -> int:
         file = checker.app(document, first.name)
         if file:
             target = folder / file
-            if not target.is_file():
+            if target.is_symlink():
+                report.add("FAIL", first.name, f"declarative agent file {quote(file)} is a "
+                           "symbolic link; a package holds plain files, so it was not opened")
+            elif not target.is_file():
                 report.add("FAIL", first.name, f"declarative agent file {quote(file)} is not in "
                            "the package")
             else:
                 try:
                     agent = load(target)
-                except (OSError, ValueError) as exc:
+                except (OSError, ValueError, RecursionError) as exc:
                     report.add("FAIL", file, f"cannot read it: {exc}")
                 else:
                     checker.agent(agent, file, folder)

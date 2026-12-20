@@ -9,7 +9,7 @@ description: >-
   controls with no or stale evidence, due dates close or past). Use when asked to check an evidence
   pack, find what is missing or out of date, answer an auditor's requests, or get ready for an
   audit. Works from NIST's own control lists. Skill version 1.1.
-license: MIT
+license: MIT; data public domain (NIST), see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -32,6 +32,7 @@ operating.
 | `references/good-library.csv`, `references/bad-library.csv` | Evidence library listings that match `good-index.csv`, and that do not |
 | `references/good-requests.csv`, `references/bad-requests.csv` | Auditor request lists that `good-index.csv` answers, and that it does not |
 | `assets/evidence-index.csv` | An empty index with the right columns |
+| `references/sources.md` | Where each reference and asset file comes from, its licence, read date and sha256 |
 
 ## Steps
 

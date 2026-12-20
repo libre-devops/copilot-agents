@@ -82,7 +82,7 @@ def test_higher_current_label_is_allowed():
 def test_unknown_current_label():
     code, lines = run(str(REFS / "good-text-public.txt"), "--current", "Secret")
     assert code == 1
-    assert "FAIL current label: Secret is not a label in the taxonomy" in lines
+    assert "FAIL current label: 'Secret' is not a label in the taxonomy" in lines
 
 
 @pytest.mark.parametrize(

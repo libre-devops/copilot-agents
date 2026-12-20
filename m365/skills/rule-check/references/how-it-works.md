@@ -18,8 +18,8 @@ The layout is worked out from the file's keys; pass `--format` when it guesses w
 | `xdr-rule-metadata.schema.json`, `assets/xdr-rule.yaml` | [xdr-detections](https://github.com/libre-devops/xdr-detections) `schema/` and `templates/` | MIT |
 | `sentinel-template-rules.json` | the template validator in [Azure-Sentinel](https://github.com/Azure/Azure-Sentinel/tree/master/.script/tests/detectionTemplateSchemaValidation), the code that checks every rule template contributed there | MIT |
 | `sentinel-arm-rules.json` | the `Microsoft.SecurityInsights` REST API specification in [azure-rest-api-specs](https://github.com/Azure/azure-rest-api-specs) | MIT |
-| `defender-custom-detection.json` | [Create custom detection rules](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) | facts with the sentence that states each |
-| `sentinel-limits.json` | [Scheduled analytics rules](https://learn.microsoft.com/en-us/azure/sentinel/scheduled-rules-overview), [Create analytics rules](https://learn.microsoft.com/en-us/azure/sentinel/create-analytics-rules), [NRT rules](https://learn.microsoft.com/en-us/azure/sentinel/near-real-time-rules) | facts with the sentence that states each |
+| `defender-custom-detection.json` | [Create custom detection rules](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) | facts in our own words, each with its link |
+| `sentinel-limits.json` | [Scheduled analytics rules](https://learn.microsoft.com/en-us/azure/sentinel/scheduled-rules-overview), [Create analytics rules](https://learn.microsoft.com/en-us/azure/sentinel/create-analytics-rules), [NRT rules](https://learn.microsoft.com/en-us/azure/sentinel/near-real-time-rules) | facts in our own words, each with its link |
 
 `extract/build_rules.py` rebuilds every file; each records the date it was read.
 

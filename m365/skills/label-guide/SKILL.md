@@ -2,11 +2,12 @@
 name: label-guide
 description: >-
   Suggests which sensitivity label a document, email or chat message should carry, by scanning the
-  pasted text with a script for payment card numbers, IBANs, email addresses, passwords and keys,
-  and keywords from the organisation's label taxonomy. Use when someone asks which label to use,
-  whether something is confidential, whether a label is too low, or what a label means. Suggests a
-  label for the owner to confirm; never applies or removes a label. Skill version 1.0.
-license: MIT
+  pasted text with a script for payment card numbers, IBANs, email addresses, passwords, keys,
+  access tokens and keywords from the organisation's label taxonomy. Use when someone asks which
+  label to use, whether something is confidential, whether a label is too low, or what a label
+  means. Suggests a label for the owner to confirm; never applies or removes a label. Skill
+  version 1.1.
+license: MIT; data recorded as facts from Microsoft Learn, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -51,8 +52,8 @@ organisation replaces it with its own; `references/label-format.md` says how.
   used.
 - `CHECK`: a judgement for a person: an EXAMPLE taxonomy, a suggestion resting on words alone, no
   markers found, and labels that only a person chooses.
-- `INFO`: what was found (masked: card numbers and IBANs show only their last four characters) and
-  the suggested label with its reasons.
+- `INFO`: what was found (masked: card numbers and IBANs show only their last four characters,
+  and a secret only its type and length) and the suggested label with its reasons.
 - `Passes:` the checks that found nothing to report.
 
 ## If the script cannot run

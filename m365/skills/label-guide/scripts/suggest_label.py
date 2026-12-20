@@ -3,7 +3,12 @@
 Scans the text for markers from `references/taxonomy.yaml` (payment card numbers that pass the
 Luhn check, IBANs whose check digits pass mod 97, email addresses, secrets, and keywords), and
 suggests the lowest label whose markers cover everything found. Found values are never printed
-whole. The suggestion comes from patterns, so the owner of the content decides the label.
+whole, and a secret is shown only by its type and length. The suggestion comes from patterns, so
+the owner of the content decides the label.
+
+Input is data and may be hostile: it is read as UTF-8 or UTF-16 (with or without a byte order
+mark) up to 5,000,000 bytes, every pattern is bounded, and control characters in anything echoed
+are escaped, so the text cannot add a line of its own to the output.
 
 Usage:
     python scripts/suggest_label.py FILE [--current LABEL]    # or - for stdin
@@ -20,18 +25,51 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
 from yamlish import YamlError, load  # noqa: E402
 
 TAXONOMY = Path(__file__).resolve().parents[1] / "references" / "taxonomy.yaml"
+MAX_BYTES = inputs.MAX_BYTES
 DETECTORS = ("payment-card", "iban", "email-address", "secret")
 CARD = re.compile(r"(?<![\d-])\d(?:[ -]?\d){12,18}(?![\d-])")
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b")
-EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")
-SECRET = re.compile(
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----"
-    r"|\b(?:password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret)\s*[:=]\s*\S{6,}",
-    re.IGNORECASE,
+# The look-behind lets a match start only at the start of a run, so a long run cannot be rescanned.
+EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}"
+                   r"(?:\.[A-Za-z0-9-]{1,63}){0,10}\.[A-Za-z]{2,63}\b")
+# Secrets: each pattern is a published token format or a labelled value. Found values are reported
+# by type and length only; `prefix` is the fixed, public part of a format, never the secret.
+SECRETS = (
+    ("a private key block", re.compile(r"-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----"), ""),
+    ("a storage account key (AccountKey=)", re.compile(r"\bAccountKey\s{0,3}=\s{0,3}[A-Za-z0-9+/]{20,120}={0,2}",
+                                                        re.I), ""),
+    ("a shared access key (SharedAccessKey=)", re.compile(
+        r"\bSharedAccessKey\s{0,3}=\s{0,3}[A-Za-z0-9+/]{20,120}={0,2}", re.I), ""),
+    ("a shared access signature (sig=)", re.compile(r"(?<![A-Za-z0-9])sig=[A-Za-z0-9%+/=]{20,300}"), ""),
+    ("a JSON web token", re.compile(r"\beyJ[A-Za-z0-9_-]{8,4000}\.eyJ[A-Za-z0-9_-]{8,8000}\.[A-Za-z0-9_-]{0,4000}"),
+     "eyJ"),
+    ("a GitHub token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}\b"), "gh?_"),
+    ("a GitHub fine-grained token", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{60,100}\b"), "github_pat_"),
+    ("a Slack token", re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,250}"), "xox?-"),
+    ("an AWS access key id", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"), "AKIA or ASIA"),
+    ("a labelled secret", re.compile(
+        r"\b(?:password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret)\s{0,10}[:=]\s{0,10}\S{6,}",
+        re.I), ""),
 )
+# A shared access signature counts only with another SAS parameter near it, so a lone `sig=` in a
+# URL that is not Azure storage does not.
+SAS_PARTNER = re.compile(r"[?&](?:sv|se|sp|spr|srt|ss|sr|st)=", re.I)
+
+
+def escape(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
 
 
 class Report:
@@ -42,7 +80,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        self.lines[level].append(f"{level} {where}: {message}")
+        self.lines[level].append(escape(f"{level} {where}: {message}"))
 
     def count(self) -> int:
         return len(self.lines["FAIL"]) + len(self.lines["CHECK"])
@@ -92,10 +130,24 @@ def detect(text: str) -> dict[str, list[str]]:
         if 15 <= len(compact) <= 34 and iban_ok(compact):
             found["iban"].append(f"{compact[:2]} IBAN ending {compact[-4:]}")
     found["email-address"] = sorted({m.group(0).lower() for m in EMAIL.finditer(text)})
-    for match in SECRET.finditer(text):
-        value = match.group(0)
-        found["secret"].append("a private key block" if value.startswith("-----") else
-                               f"{value.split(':')[0].split('=')[0].strip()} with a value")
+    taken = bytearray(len(text))  # characters already reported as a more specific kind
+    for kind, pattern, prefix in SECRETS:
+        for match in pattern.finditer(text):
+            start, end = match.span()
+            if any(taken[start:end]):
+                continue
+            if kind.startswith("a shared access signature") and not SAS_PARTNER.search(
+                    text[max(0, start - 1000):start]):
+                continue
+            taken[start:end] = b"\x01" * (end - start)
+            if kind == "a labelled secret":
+                name = re.split(r"[:=\s]", match.group(0), maxsplit=1)[0]
+                found["secret"].append(f"{name!r} with a value")
+            elif prefix:
+                found["secret"].append(f"{kind} ({prefix}, {end - start} characters)")
+            else:
+                found["secret"].append(f"{kind} ({end - start} characters)" if kind != "a private key block"
+                                       else kind)
     return found
 
 
@@ -114,10 +166,10 @@ def check_taxonomy(data, report: Report) -> list[dict]:
     names, ranks = set(), []
     for index, label in enumerate(labels, 1):
         where = f"taxonomy label {index}"
-        if not isinstance(label, dict) or not label.get("name"):
-            report.add("FAIL", where, "no name")
+        if not isinstance(label, dict) or not isinstance(label.get("name"), str) or not label["name"].strip():
+            report.add("FAIL", where, "no name, or a name that is not text")
             continue
-        where = f"taxonomy {label['name']}"
+        where = f"taxonomy {label['name']!r}"
         if label["name"] in names:
             report.add("FAIL", where, "the name is used twice")
         names.add(label["name"])
@@ -125,23 +177,39 @@ def check_taxonomy(data, report: Report) -> list[dict]:
             report.add("FAIL", where, "rank is not a whole number")
         else:
             ranks.append(label["rank"])
-        if not label.get("use_when"):
+        if not isinstance(label.get("use_when"), str) or not label["use_when"].strip():
             report.add("FAIL", where, "no use_when text, so a person cannot judge it")
-        for marker in label.get("markers") or []:
+        markers = label.get("markers")
+        if markers is not None and not isinstance(markers, list):
+            report.add("FAIL", where, "markers is not a list")
+            markers = []
+        for marker in markers or []:
             if not isinstance(marker, dict) or not ({"detector", "keywords"} & set(marker)):
                 report.add("FAIL", where, "a marker has neither detector nor keywords")
-            elif "detector" in marker and marker["detector"] not in DETECTORS:
+            elif "detector" in marker and (not isinstance(marker["detector"], str)
+                                           or marker["detector"] not in DETECTORS):
                 report.add("FAIL", where, f"unknown detector {marker['detector']!r}; known: "
                            f"{', '.join(DETECTORS)}")
-            elif "keywords" in marker and not isinstance(marker["keywords"], list):
-                report.add("FAIL", where, "keywords is not a list")
+            elif "keywords" in marker and (not isinstance(marker["keywords"], list) or not all(
+                    isinstance(k, str) and k.strip() for k in marker["keywords"])):
+                report.add("FAIL", where, "keywords is not a list of words")
+            at_least = marker.get("at_least", 1) if isinstance(marker, dict) else 1
+            if not isinstance(at_least, int) or isinstance(at_least, bool) or at_least < 1:
+                report.add("FAIL", where, f"at_least {at_least!r} is not a whole number of 1 or more")
+        for key in ("chosen_by_person",):
+            if key in label and not isinstance(label[key], bool):
+                report.add("FAIL", where, f"{key} is not true or false")
         if label.get("chosen_by_person") and label.get("markers"):
             report.add("FAIL", where, "a label chosen by a person cannot also have markers")
     if sorted(ranks) != list(range(1, len(labels) + 1)):
         report.add("FAIL", "taxonomy", "ranks are not 1 to the number of labels, each once")
     default = data.get("default_label")
-    if default and default not in names:
-        report.add("FAIL", "taxonomy", f"default_label {default} is not one of the labels")
+    if default is not None and not isinstance(default, str):
+        report.add("FAIL", "taxonomy", "default_label is not text")
+    elif default and default not in names:
+        report.add("FAIL", "taxonomy", f"default_label {default!r} is not one of the labels")
+    if not isinstance(data.get("status", ""), str):
+        report.add("FAIL", "taxonomy", "status is not text")
     report.passed("taxonomy", before)
     if report.lines["FAIL"]:
         return []
@@ -190,7 +258,7 @@ def suggest(text: str, labels: list[dict], data: dict, current: str | None, repo
     if current:
         match = [label for label in labels if label["name"].lower() == current.lower()]
         if not match:
-            report.add("FAIL", "current label", f"{current} is not a label in the taxonomy")
+            report.add("FAIL", "current label", f"{current!r} is not a label in the taxonomy")
         elif suggested and match[0]["rank"] < suggested["rank"]:
             report.add("FAIL", "current label", f"{match[0]['name']} ranks below the suggested "
                        f"{suggested['name']}: the content may be under-labelled")
@@ -209,9 +277,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     report = Report()
     try:
-        data = load(Path(args.taxonomy).read_text(encoding="utf-8"))
-    except (OSError, YamlError) as exc:
-        print(f"FAIL taxonomy: cannot read it: {exc}")
+        data = load(read_text(args.taxonomy))
+    except (OSError, ValueError, YamlError, RecursionError) as exc:
+        print(escape(f"FAIL taxonomy: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     labels = check_taxonomy(data, report)
@@ -222,10 +290,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.file:
         parser.error("give a file to scan, - for stdin, or --check-taxonomy")
     try:
-        text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(
-            encoding="utf-8", errors="replace")
-    except OSError as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+        text = read_text(args.file)
+    except (OSError, ValueError) as exc:
+        print(escape(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     suggest(text, labels, data, args.current, report)

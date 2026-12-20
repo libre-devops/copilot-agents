@@ -48,7 +48,7 @@ def test_bad_cases_fail_for_each_mistake():
     assert "DeviceProcessEvent is not a defender table: did you mean DeviceProcessEvents?" in out
     assert "'yesterday' is not a time" in out
     assert "ReportId (long): '4001' is not a whole number" in out
-    assert "has no column ProcessCommandline: it is spelt ProcessCommandLine" in out
+    assert "has no column 'ProcessCommandline': it is spelt ProcessCommandLine" in out
     assert "42.5 is not a whole number" in out
     assert "write JSON held in a text column as text" in out
     assert "AADSignInEventsBeta is renamed or removed" in out

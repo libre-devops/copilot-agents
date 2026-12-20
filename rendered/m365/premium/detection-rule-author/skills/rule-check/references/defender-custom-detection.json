@@ -3,31 +3,31 @@
  "page_updated": "2026-12-17",
  "read": "2026-12-20",
  "extracted_by": "extract/build_rules.py",
- "note": "Facts from the page, each with the sentence that states it. No other text is copied.",
+ "note": "Facts from the page, in our own words, each with its link. No text from the page is copied.",
  "lookback_by_frequency": {
   "PT24H": {
    "lookback": "30 days",
-   "quote": "For detections set to run **every 24 hours**, the lookback period is **30 days**.",
+   "fact": "A rule that runs every 24 hours looks back 30 days.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
   },
   "PT12H": {
    "lookback": "48 hours",
-   "quote": "For detections set to run **every 12 hours**, the lookback period is **48 hours**.",
+   "fact": "A rule that runs every 12 hours looks back 48 hours.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
   },
   "PT3H": {
    "lookback": "12 hours",
-   "quote": "For detections set to run **every three hours**, the lookback period is **12 hours**.",
+   "fact": "A rule that runs every three hours looks back 12 hours.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
   },
   "PT1H": {
    "lookback": "four hours",
-   "quote": "For detections set to run **hourly**, the lookback period is **four hours**.",
+   "fact": "A rule that runs every hour looks back four hours.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
   },
   "P1D": {
    "lookback": "30 days",
-   "quote": "For detections set to run **every 24 hours**, the lookback period is **30 days**.",
+   "fact": "A rule that runs every 24 hours looks back 30 days.",
    "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
   }
  },
@@ -79,24 +79,24 @@
    "LatestDeliveryLocation",
    "LatestDeliveryAction"
   ],
-  "rules": [
-   {
-    "quote": "The query references one table only.",
+  "rules": {
+   "one_table": {
+    "fact": "A Continuous (NRT) rule reads one table only.",
     "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
    },
-   {
-    "quote": "The query doesn't use joins, unions, or the `externaldata` operator.",
+   "no_join_union_externaldata": {
+    "fact": "A Continuous (NRT) rule cannot use join, union or externaldata.",
     "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
    },
-   {
-    "quote": "The query doesn't include any comments line or information.",
+   "no_comments": {
+    "fact": "A Continuous (NRT) rule cannot hold comments.",
     "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
    },
-   {
-    "quote": "`EmailEvents` (except `LatestDeliveryLocation` and `LatestDeliveryAction` columns)",
+   "email_events_columns": {
+    "fact": "EmailEvents can run continuously, but not with its LatestDeliveryLocation or LatestDeliveryAction columns.",
     "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
    }
-  ]
+  }
  },
  "recommended_columns": {
   "time": [
@@ -126,15 +126,15 @@
    "InitiatingProcessAccountSid",
    "InitiatingProcessAccountUpn"
   ],
-  "quote": "For Microsoft Defender for Endpoint tables**, include `DeviceId` and `ReportId`columns",
+  "fact": "Return DeviceId and ReportId from Defender for Endpoint tables, and Timestamp and ReportId from other Defender tables, so each alert links to the event behind it.",
   "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
  },
  "time_filter": {
-  "quote": "Match the time filters in your query with the lookback period. Results outside of the lookback period are ignored.",
+  "fact": "Results outside the lookback are not used: match the query's time filter to the lookback.",
   "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
  },
  "entity_columns": {
-  "quote": "You can't select columns that aren't returned by your query.",
+  "fact": "An entity mapping can use only a column the query returns.",
   "source": "https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules"
  }
 }

@@ -36,6 +36,11 @@ skills:
 licence_tier: licence
 
 capabilities:
+  # Max 4 sites. Each URL takes at most two path segments and no query string.
+  - name: WebSearch
+    sites:
+      - url: https://support.microsoft.com/en-us/office
+      - url: https://learn.microsoft.com/en-us/purview
   # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
   # declared; it needs no licence (docs/platform-notes.md).
   - name: CodeInterpreter
@@ -46,6 +51,10 @@ capabilities:
     scope: sharepoint.security_policies
   # Basic organisational information only, to name a contact.
   - name: People
+
+user_overrides:
+  - path: "$.capabilities[?(@.name == 'WebSearch')]"
+    allowed_actions: [remove]
 
 behavior_overrides:
   # False: the agent explains phishing and labels in plain words, which needs its own knowledge.

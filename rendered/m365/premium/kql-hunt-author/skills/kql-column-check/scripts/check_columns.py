@@ -12,6 +12,9 @@ Usage:
 FILE is a .kql query, a rule or hunt file (YAML or JSON with a `query` key, or Sentinel ARM JSON
 with `properties.query`), or a test case file (a `cases` list). Prints FAIL, CHECK and INFO
 lines, then a Passes line. Exit 0 with no FAIL, 1 with any FAIL, 2 when a file cannot be read.
+
+Every input is treated as hostile: files over 5 MB, nesting deeper than 64 levels and text that
+does not decode are refused with a FAIL, and control characters in printed values are escaped.
 """
 from __future__ import annotations
 
@@ -24,6 +27,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import inputs  # noqa: E402
 from yamlish import YamlError, load  # noqa: E402
 
 REFS = HERE.parent / "references"
@@ -41,6 +45,32 @@ TIMESPAN = re.compile(r"-?(?:\d+\.)?\d{1,2}:\d{2}:\d{2}(?:\.\d{1,7})?$")
 OFFSET = re.compile(r"-(\d+|(\d+[dhms])+)$", re.IGNORECASE)
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}T\S+$")
 DYNAMIC_SHAPERS = ("evaluate", "bag_unpack", "pivot", "invoke", "parse_json(", "todynamic(")
+MAX_BYTES = inputs.MAX_BYTES
+MAX_DEPTH = 64
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def one_line(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def too_deep(data, limit: int = MAX_DEPTH) -> bool:
+    """True when mappings and lists nest deeper than `limit`."""
+    stack = [(data, 1)]
+    while stack:
+        node, depth = stack.pop()
+        if isinstance(node, (dict, list)):
+            if depth > limit:
+                return True
+            stack.extend((child, depth + 1) for child in (node.values() if isinstance(node, dict) else node))
+    return False
 
 
 class Report:
@@ -51,7 +81,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        line = f"{level} {where}: {message}"
+        line = one_line(f"{level} {where}: {message}")
         if line not in self.lines[level]:
             self.lines[level].append(line)
 
@@ -87,9 +117,16 @@ class Schema:
         self.other = {name: set(t["columns"]) for name, t in other_data["tables"].items()}
         self.custom: set[str] = set()
         if extra:
-            added = json.loads(extra.read_text(encoding="utf-8")).get("tables", {})
+            given = json.loads(read_text(str(extra)))
+            added = given.get("tables") if isinstance(given, dict) else None
+            if not isinstance(added, dict):
+                raise ValueError('--tables must hold {"tables": {"Name": {"Column": "type"}}}')
             for name, cols in added.items():
-                cols = cols.get("columns", cols) if isinstance(cols, dict) else {}
+                cols = cols.get("columns", cols) if isinstance(cols, dict) else None
+                if not isinstance(cols, dict) or not all(
+                    isinstance(k, str) and isinstance(v, str) for k, v in cols.items()
+                ):
+                    raise ValueError(f"--tables: {name!r} must map each column name to its type")
                 self.tables[name] = dict(cols)
                 self.custom.add(name)
         renames = json.loads((REFS / "renames.json").read_text(encoding="utf-8"))["renames"]
@@ -115,18 +152,26 @@ class Schema:
 # Reading files --------------------------------------------------------------------------------
 
 
-def read_input(path: str):
-    text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
+def read_input(path: str) -> tuple[object, str | None]:
+    """The file's data, and a note when it was read as a query only because it did not parse."""
+    text = read_text(path)
     if path.endswith((".kql", ".csl", ".txt")):
-        return text
+        return text, None
     stripped = text.lstrip()
-    if stripped.startswith(("{", "[")):
-        return json.loads(text)
-    try:
+    if path.endswith(".json") or stripped.startswith(("{", "[")):
+        data = json.loads(text)
+    elif path.endswith((".yaml", ".yml")):
         data = load(text)
-    except YamlError:
-        return text
-    return data if isinstance(data, (dict, list)) else text
+    else:
+        try:
+            data = load(text)
+        except YamlError as exc:
+            return text, f"not read as YAML ({exc}), so the whole file was checked as one query"
+        if not isinstance(data, (dict, list)):
+            return text, None
+    if too_deep(data):
+        raise ValueError(f"nested deeper than {MAX_DEPTH} levels")
+    return data, None
 
 
 def queries_in(data) -> list[tuple[str, str]]:
@@ -201,13 +246,14 @@ def defined_names(text: str) -> set[str]:
     """Names the query itself creates: let, assignments, Name:type, as, parse ... with."""
     names: set[str] = set()
     names.update(re.findall(r"\blet\s+([A-Za-z_]\w*)", text))
-    names.update(re.findall(r"([A-Za-z_]\w*)\s*=(?![=~>])", text))
-    names.update(re.findall(r"([A-Za-z_]\w*)\s*:\s*(?:" + "|".join(sorted(TYPE_NAMES)) + r")\b", text))
+    # (?<!\w) anchors each name at its start, so a long identifier is scanned once, not once per letter.
+    names.update(re.findall(r"(?<!\w)([A-Za-z_]\w*)\s*=(?![=~>])", text))
+    names.update(re.findall(r"(?<!\w)([A-Za-z_]\w*)\s*:\s*(?:" + "|".join(sorted(TYPE_NAMES)) + r")\b", text))
     names.update(re.findall(r"\bas\s+(?:hint\.\w+\s*=\s*\w+\s+)?([A-Za-z_]\w*)", text))
-    for segment in re.findall(r"\bparse(?:-where|-kv)?\b[^|]*?\bwith\b([^|]*)", text):
+    for segment in re.findall(r"\bparse(?:-where|-kv)?\b[^|]{0,500}?\bwith\b([^|]*)", text):
         names.update(IDENT.findall(segment))
     for segment in re.findall(r"\bmv-(?:expand|apply)\b([^|]*)", text):
-        names.update(re.findall(r"([A-Za-z_]\w*)\s*=", segment))
+        names.update(re.findall(r"(?<!\w)([A-Za-z_]\w*)\s*=", segment))
     return names
 
 
@@ -222,7 +268,7 @@ def table_positions(text: str) -> list[str]:
                                              "range", "union", "search", "externaldata",
                                              "evaluate", "find", "materialize", "view", "toscalar"):
             found.append(first.group(1))
-    for match in re.finditer(r"\b(?:join|lookup)\b[^(|]*\(\s*([A-Za-z_]\w*)", text):
+    for match in re.finditer(r"\b(?:join|lookup)\b[^(|]{0,300}\(\s*([A-Za-z_]\w*)", text):
         found.append(match.group(1))
     for match in re.finditer(r"\bunion\b((?:\s+\w+\s*=\s*\w+)*)\s+([^|;)]*)", text):
         for name in re.findall(r"[A-Za-z_]\w*\*?", match.group(2)):
@@ -234,12 +280,18 @@ def table_positions(text: str) -> list[str]:
 
 def column_candidates(text: str) -> list[str]:
     out: list[str] = []
+    n = len(text)
     for match in IDENT.finditer(text):
         name = match.group(0)
         start, end = match.start(), match.end()
-        before = text[:start].rstrip()
-        after = text[end:].lstrip()
-        if before.endswith(".") or after.startswith("("):
+        # The nearest characters either side that are not white space, found without copying text.
+        i = start - 1
+        while i >= 0 and text[i].isspace():
+            i -= 1
+        j = end
+        while j < n and text[j].isspace():
+            j += 1
+        if (i >= 0 and text[i] == ".") or (j < n and text[j] == "("):
             continue
         out.append(name)
     return out
@@ -264,8 +316,8 @@ def check_query(where: str, query: str, schema: Schema, report: Report) -> None:
         if name in schema.renamed_tables:
             entry = schema.renamed_tables[name]
             report.add("FAIL", where, f"{name} is renamed or removed: use "
-                       f"{' or '.join(entry['new'])} (advanced hunting schema changes: "
-                       f"\"{entry['quote']}\")")
+                       f"{' or '.join(entry['new'])} (advanced hunting schema changes, "
+                       f"{entry['source']})")
             if name in schema.tables:
                 referenced.append(name)
             else:
@@ -340,8 +392,9 @@ def check_query(where: str, query: str, schema: Schema, report: Report) -> None:
             report.add("FAIL", where, "TimeGenerated is not a column of Defender advanced hunting "
                        "tables: use Timestamp (TimeGenerated is the Sentinel workspace column)")
         elif uncertain or shaped:
-            report.add("CHECK", where, f"{name} is not a column of {', '.join(referenced) or 'the '
-                       'tables found'}; the query reads other sources or reshapes rows, so confirm it")
+            tables = ", ".join(referenced) or "the tables found"
+            report.add("CHECK", where, f"{name} is not a column of {tables}; the query reads other sources "
+                       "or reshapes rows, so confirm it")
         else:
             close = difflib.get_close_matches(name, sorted(known), n=2, cutoff=0.8)
             hint = f": did you mean {' or '.join(close)}?" if close else ""
@@ -396,12 +449,17 @@ def check_cases(cases: list, schema: Schema, report: Report) -> None:
     before = report.count()
     for index, case in enumerate(cases, 1):
         if not isinstance(case, dict):
+            report.add("FAIL", f"case {index}", "a case must be a mapping, so its rows were not checked")
             continue
-        where = f"case {index} ({case.get('name', '?')})"
+        where = f"case {index} ({case.get('name', '?')!r})"
         rows = case.get("rows") or {}
         if not isinstance(rows, dict):
+            report.add("FAIL", where, "`rows` must map each table name to a list of rows")
             continue
         for table, table_rows in rows.items():
+            if not isinstance(table, str):
+                report.add("FAIL", where, f"{table!r} is not a table name")
+                continue
             if table in schema.renamed_tables:
                 tables_clean = False
                 new = " or ".join(schema.renamed_tables[table]["new"])
@@ -418,8 +476,12 @@ def check_cases(cases: list, schema: Schema, report: Report) -> None:
                                "its columns are not checked; pass its schema with --tables")
                 continue
             columns = schema.tables[table]
+            if table_rows is not None and not isinstance(table_rows, list):
+                report.add("FAIL", where, f"{table} must be a list of rows")
+                continue
             for number, row in enumerate(table_rows or [], 1):
                 if not isinstance(row, dict):
+                    report.add("FAIL", where, f"{table} row {number} must be a mapping of column to value")
                     continue
                 for column, value in row.items():
                     if column not in columns:
@@ -430,7 +492,7 @@ def check_cases(cases: list, schema: Schema, report: Report) -> None:
                             close = difflib.get_close_matches(str(column), list(columns), n=1)
                             hint = f": did you mean {close[0]}?" if close else ""
                         report.add("FAIL", where, f"{table} row {number}: {table} has no column "
-                                   f"{column}{hint}")
+                                   f"{column!r}{hint}")
                         continue
                     problem = value_error(schema.type_of(table, column), value)
                     if problem:
@@ -452,11 +514,13 @@ def main(argv: list[str] | None = None) -> int:
     report = Report()
     try:
         schema = Schema(args.target, args.tables)
-        data = read_input(args.file)
-    except (OSError, ValueError, KeyError) as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+        data, note = read_input(args.file)
+    except (OSError, ValueError, KeyError, YamlError, RecursionError) as exc:
+        print(one_line(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
+    if note:
+        report.add("CHECK", "file", note)
 
     if isinstance(data, str):
         check_query("query", data, schema, report)

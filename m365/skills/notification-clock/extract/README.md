@@ -19,7 +19,8 @@ amendment is not shown until the extract is changed to read a consolidated versi
 1. Fetch each source with a generic user agent (no sign-in, no personal details).
 2. Strip the markup, normalise white space, and cut the provision between fixed start and end
    markers.
-3. Stop if any stage's phrase, any note's phrase, or a source identifier is missing from the text.
+3. Stop if any stage's phrase, late-report or late-classification phrase, any note's phrase, or a
+   source identifier is missing from the text.
    Every time limit in the data is tied to the words that set it.
 4. Write the provision verbatim, with its source URL, the URL it resolved to, the licence and the
    read date.

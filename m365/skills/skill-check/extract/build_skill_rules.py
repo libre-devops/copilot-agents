@@ -52,6 +52,13 @@ def number(text: str, pattern: str, what: str) -> int:
     return int(m.group(1).replace(",", ""))
 
 
+def fact(cell: str, expected: str, words: str) -> str:
+    """Our own wording of a fact, once the page's cell is confirmed to still say it."""
+    if expected not in cell.lower():
+        raise SystemExit(f"the page no longer says {expected!r}: read it and update this script")
+    return words
+
+
 def learn(text: str) -> dict:
     rows = table_rows(text)
 
@@ -79,8 +86,13 @@ def learn(text: str) -> dict:
                                      "the SKILL.md size"),
         "resource_types": types("Instructions and resource files"),
         "script_types": types("Scripts and binaries"),
-        "sandbox_network": row("Internet or network access from scripts")[0],
-        "sandbox_package_install": row("Package installation")[0],
+        # Facts in our own words, not the page's sentences: the page's text is not ours to copy.
+        "sandbox_network": fact(row("Internet or network access from scripts")[0],
+                                "no network access",
+                                "scripts cannot reach the network at run time, except for "
+                                "browser use"),
+        "sandbox_package_install": fact(row("Package installation")[0], "not supported",
+                                        "scripts cannot install packages at run time"),
     }
 
 
