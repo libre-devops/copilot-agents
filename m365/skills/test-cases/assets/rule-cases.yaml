@@ -1,0 +1,16 @@
+# Test cases for a detection rule. Write the behaviour first (expect: alert), then the lookalikes
+# it must stay quiet on (expect: no_alert), each with a description saying why it is fine.
+# Times are offsets back from now (-10m, -2h) or ISO times with a zone; a column not given is empty.
+cases:
+  - name: The behaviour the rule is for
+    expect: alert
+    count: 1
+    rows:
+      TableName:
+        - {Timestamp: -10m, ReportId: 1}
+  - name: Something that looks like it but is fine
+    description: Why it is fine, so whoever tunes the rule keeps it quiet.
+    expect: no_alert
+    rows:
+      TableName:
+        - {Timestamp: -10m, ReportId: 2}

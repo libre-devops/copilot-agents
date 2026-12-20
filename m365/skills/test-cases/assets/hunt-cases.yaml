@@ -1,0 +1,16 @@
+# Test cases for a hunting query. Write the behaviour first (expect: rows), then the lookalikes it
+# must return nothing for (expect: no_rows), each with a description saying why it is fine.
+cases:
+  - name: The behaviour the hunt is for
+    expect: rows
+    count: 1
+    columns: [ColumnTheAnalystNeeds]
+    rows:
+      TableName:
+        - {Timestamp: -10m, ColumnTheAnalystNeeds: the value the hunt looks for}
+  - name: Something that looks like it but is fine
+    description: Why it is fine, so whoever tunes the hunt keeps it quiet.
+    expect: no_rows
+    rows:
+      TableName:
+        - {Timestamp: -10m, ColumnTheAnalystNeeds: the closest ordinary value}
