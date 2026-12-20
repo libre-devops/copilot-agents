@@ -29,7 +29,7 @@ from .common import (
     rendered_root,
 )
 from .datasets import load_datasets, validate_datasets
-from .kql import hardcoded_windows, output_columns
+from .kql import hardcoded_windows, is_empty_datatable, output_columns
 from .rendering import BuiltAgent, build_agent, iter_skills, iter_strings
 from .sops import lint_sops
 
@@ -148,12 +148,14 @@ def lint(profile: dict, root: Path, rendered_dir: Path) -> tuple[list[str], list
 def _lint_dataset_tests(root, view, datasets, validator, errors, warnings) -> None:
     tests_dir = root / DATASET_TESTS_DIR
     known_stems = set()
+    queries: dict[str, str] = {}
     for name, ds in sorted(datasets.items()):
         for backend, adapter in sorted(ds.adapters.items()):
             if not isinstance(adapter, dict):
                 continue
             stem = f"{name}.{backend}"
             known_stems.add(stem)
+            queries[stem] = str(adapter.get("query", ""))
             if not (tests_dir / f"{stem}.yaml").is_file():
                 warnings.append(
                     f"datasets/{name}.yaml: adapter {backend} has no cases in datasets/tests/{stem}.yaml"
@@ -164,6 +166,7 @@ def _lint_dataset_tests(root, view, datasets, validator, errors, warnings) -> No
         for name, entry in (view.get(section) or {}).items():
             if isinstance(entry, dict) and "query" in entry:
                 known_stems.add(f"{name}.{view['id']}")
+                queries[f"{name}.{view['id']}"] = str(entry["query"])
     if not tests_dir.is_dir():
         return
     for path in sorted(tests_dir.glob("*.yaml")):
@@ -177,13 +180,16 @@ def _lint_dataset_tests(root, view, datasets, validator, errors, warnings) -> No
             warnings.append(
                 f"{where}: no {backend!r} adapter or profile query for these cases in profile {view['id']}"
             )
-        # An adapter for a list that is empty by default has nothing to return, so this is advice.
-        _rows_and_no_rows(cases, where, warnings)
+        # Advice, not an error. An adapter that is only an empty datatable (a list that is empty by
+        # default) reads no table, so no rows can ever come back and only no_rows cases make sense.
+        _rows_and_no_rows(
+            cases, where, warnings, need_rows=not is_empty_datatable(queries.get(path.stem, ""))
+        )
 
 
-def _rows_and_no_rows(cases: list[dict], where: str, errors: list[str]) -> None:
+def _rows_and_no_rows(cases: list[dict], where: str, errors: list[str], *, need_rows: bool = True) -> None:
     expects = {c.get("expect") for c in cases}
-    if cases and "rows" not in expects:
+    if cases and need_rows and "rows" not in expects:
         errors.append(f"{where}: needs at least one case with expect: rows")
     if cases and "no_rows" not in expects:
         errors.append(f"{where}: needs at least one no_rows lookalike case")
