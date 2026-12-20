@@ -128,6 +128,19 @@ def test_plain_lines_json_and_paths_inside(tmp_path):
     assert "inside the never-exclude folder %ProgramFiles%\\Java or C:\\Program Files\\Java" in out
 
 
+def test_example_names_are_placeholders_only_in_microsoft_entries(tmp_path):
+    # Contoso stands for any app in Microsoft's list, never in the exclusion under review.
+    lines = [
+        "type,value,platform",
+        "path,%ProgramFiles%\\Contoso\\,windows",
+        "path,C:\\Program Files\\Java,windows",
+    ]
+    code, out = run(write(tmp_path, "pf.csv", "\n".join(lines) + "\n"))
+    assert code == 1
+    assert "FAIL 1 path %ProgramFiles%\\Contoso\\: a never-exclude folder: Program folders" in out
+    assert "FAIL 2 path C:\\Program Files\\Java: a never-exclude folder: %ProgramFiles%\\Java" in out
+
+
 def test_unreadable_and_empty(tmp_path):
     code, out = run(str(tmp_path / "missing.csv"))
     assert code == 2

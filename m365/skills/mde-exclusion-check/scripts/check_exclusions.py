@@ -176,13 +176,15 @@ def normalise(value: str, windows: bool) -> list[str]:
     return SEP.split(v) if v else [""]
 
 
-def pattern(segments: list[str]) -> re.Pattern:
+def pattern(segments: list[str], placeholders: bool = True) -> re.Pattern:
+    """A regex for a path. Placeholders (`<version>`, Contoso) stand for any name in Microsoft's
+    entries only, never in the exclusion under review."""
     parts = []
     for seg in segments:
         out = ""
         i = 0
         while i < len(seg):
-            m = PLACEHOLDER.match(seg, i)
+            m = PLACEHOLDER.match(seg, i) if placeholders else None
             if m:
                 out += r"[^\\/]+"
                 i = m.end()
@@ -205,7 +207,7 @@ def sample(segments: list[str]) -> list[str]:
 
 def relation(value: list[str], entry: list[str]) -> str | None:
     """'is', 'covers' or 'inside': how an exclusion path relates to a never-exclude folder."""
-    v_rx, e_rx = pattern(value), pattern(entry)
+    v_rx, e_rx = pattern(value, placeholders=False), pattern(entry)
     target = sample(entry)
     if e_rx.fullmatch("\\".join(value)) or v_rx.fullmatch("\\".join(target)):
         return "is"
