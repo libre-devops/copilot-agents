@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "20ab58a1-77d1-51af-9a13-6e687507cc77",
+  "developer": {
+    "name": "Libre DevOps",
+    "websiteUrl": "https://libredevops.org",
+    "privacyUrl": "https://github.com/libre-devops/copilot-agents#privacy",
+    "termsOfUseUrl": "https://github.com/libre-devops/copilot-agents/blob/main/LICENSE"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "LDO Graph Permissions",
+    "full": "Libre DevOps Graph Permissions Advisor"
+  },
+  "description": {
+    "short": "Least privileged Microsoft Graph permissions for any app.",
+    "full": "Works out the least privileged Microsoft Graph permissions for a task, a list of calls, code or an app manifest, for delegated and application access. Says which need admin consent and which Microsoft Entra roles can grant it, offers narrower options (Selected scopes, resource specific consent, RBAC for Applications in Exchange Online, administrative units), and flags what is excessive, missing or high risk. Writes the manifest block or the Terraform on request."
+  },
+  "accentColor": "#15803D",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "graph-permissions-advisor",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  }
+}

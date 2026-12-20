@@ -1,0 +1,35 @@
+{
+ "source": {
+  "url": "https://github.com/MicrosoftDocs/entra-docs/blob/b38714994adddaa78114e6550c2adaa5c6c340df/docs/identity/enterprise-apps/grant-admin-consent.md",
+  "licence": "CC BY 4.0",
+  "sha256": "4a74da975f273fec6e69484e32e04d08869e3fea95b365413cad86657c8ef480",
+  "page": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent",
+  "read": "2026-12-20",
+  "extracted_by": "extract/build_permissions.py"
+ },
+ "rules": [
+  {
+   "applies_to": "any permission, for any API",
+   "roles": [
+    "Privileged Role Administrator"
+   ],
+   "sentence": "Privileged Role Administrator, for granting consent for apps requesting any permission, for any API."
+  },
+  {
+   "applies_to": "any permission for any API except Microsoft Graph application permissions",
+   "roles": [
+    "Cloud Application Administrator",
+    "AI Administrator",
+    "Application Administrator"
+   ],
+   "sentence": "Cloud Application Administrator, AI Administrator, or Application Administrator, for granting consent for apps requesting any permission for any API, *except* Microsoft Graph app roles (application permissions)."
+  },
+  {
+   "applies_to": "the permissions a custom directory role allows",
+   "roles": [
+    "a custom directory role with the permission to grant permissions to applications"
+   ],
+   "sentence": "A custom directory role that includes the [permission to grant permissions to applications]"
+  }
+ ]
+}

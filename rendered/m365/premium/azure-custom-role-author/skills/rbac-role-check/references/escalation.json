@@ -1,0 +1,57 @@
+{
+ "note": "Patterns are matched, case-insensitively, against every operation a role grants after its wildcards are expanded and its NotActions subtracted. The privileged administrator actions come from privileged.json. Each rule names the page that gives its reason; pages read 2026-12-20. tests/test_rbac_role_check.py proves every literal operation below is in operations.csv.",
+ "rules": [
+  {
+   "id": "authorization-change",
+   "label": "changes access or guard rails",
+   "regex": "^microsoft\\.authorization/.+/(write|delete|action)$",
+   "reason": "writes, deletes and actions under Microsoft.Authorization change role assignments, role definitions, deny assignments, locks and policy. The built-in Contributor role's NotActions exclude Microsoft.Authorization/*/Delete and Microsoft.Authorization/*/Write.",
+   "source": "https://learn.microsoft.com/en-us/azure/role-based-access-control/role-definitions, https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles/privileged#contributor"
+  },
+  {
+   "id": "elevate-access",
+   "label": "elevate access",
+   "literal": [
+    "Microsoft.Authorization/elevateAccess/action"
+   ],
+   "reason": "elevateAccess grants the caller the User Access Administrator role at root scope (/).",
+   "source": "https://learn.microsoft.com/en-us/azure/role-based-access-control/elevate-access-global-admin"
+  },
+  {
+   "id": "managed-identity-assign",
+   "label": "assigns a managed identity",
+   "literal": [
+    "Microsoft.ManagedIdentity/userAssignedIdentities/assign/action"
+   ],
+   "reason": "whoever can assign a managed identity can attach it to another resource and use every permission the identity holds.",
+   "source": "https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identity-best-practice-recommendations"
+  },
+  {
+   "id": "code-execution",
+   "label": "runs code on a resource",
+   "regex": "(/(diagnostic)?runcommands?/(action|write)$|^microsoft\\.compute/virtualmachines/extensions/write$|^microsoft\\.compute/virtualmachinescalesets/(virtualmachines/)?extensions/write$|^microsoft\\.hybridcompute/machines/extensions/write$|^microsoft\\.resources/deploymentscripts/write$)",
+   "literal": [
+    "Microsoft.Compute/virtualMachines/runCommand/action",
+    "Microsoft.Compute/virtualMachines/runCommands/write",
+    "Microsoft.Compute/virtualMachines/extensions/write",
+    "Microsoft.Compute/virtualMachineScaleSets/extensions/write",
+    "Microsoft.HybridCompute/machines/runcommands/write",
+    "Microsoft.ContainerService/managedClusters/runCommand/action",
+    "Microsoft.Resources/deploymentScripts/write"
+   ],
+   "reason": "code run on a resource can use every managed identity attached to it; action Run Command runs as the System account or root; a deployment script runs as the user-assigned identity it names.",
+   "source": "https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identity-best-practice-recommendations, https://learn.microsoft.com/en-us/azure/virtual-machines/run-command-overview, https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-script-template"
+  },
+  {
+   "id": "secrets",
+   "label": "returns or changes a key, secret or credential",
+   "regex": "/(list|get|fetch|generate|retrieve|regenerate|rotate)[a-z]*(keys?|secrets?|credentials?|passwords?|sas|sasuris?|sasurl|tokens?|connectionstrings?)(/action)?$",
+   "literal": [
+    "Microsoft.Storage/storageAccounts/listkeys/action",
+    "Microsoft.Storage/storageAccounts/regeneratekey/action"
+   ],
+   "reason": "a key or credential returned on the control plane reaches the data without any DataActions: a principal with only control plane rights reads blobs by retrieving the storage access keys and using them. Matched by name, so read each hit's description.",
+   "source": "https://learn.microsoft.com/en-us/azure/role-based-access-control/role-definitions#data-actions-example"
+  }
+ ]
+}

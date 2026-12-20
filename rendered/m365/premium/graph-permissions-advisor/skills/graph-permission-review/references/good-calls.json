@@ -1,0 +1,122 @@
+{
+ "source": {
+  "repository": "https://github.com/microsoftgraph/microsoft-graph-devx-content",
+  "path": "permissions/new/permissions.json",
+  "commit": "bcb5be07d6edd0a30357c0bac2cb0fe7134d8a15",
+  "licence": "MIT (LICENSE-graph-data.txt)",
+  "read": "2026-12-20",
+  "sha256": "d24378dcc575efec6da35ecccf200731f53a6784cbf26682bbdf19e4d880d197",
+  "extracted_by": "extract/build_index.py",
+  "note": "Scheme codes: D DelegatedWork, P DelegatedPersonal, A Application. Each path row is [permission, schemes it is allowed for, schemes it is marked least for, AlsoRequires as published, query the path carries]. Permission entries are [privilegeLevel 1 to 5, requiresAdminConsent]."
+ },
+ "calls": [
+  {
+   "call": "POST /users/{id}/sendMail",
+   "matched": "/users/{id}/sendmail",
+   "schemes": {
+    "D": {
+     "least": "Mail.Send",
+     "tied": [],
+     "unranked_least": [],
+     "admin_consent": false,
+     "privilege_level": 2,
+     "higher": [],
+     "narrower": [],
+     "exchange_rbac": false,
+     "selected_scopes": [],
+     "administrative_unit": false,
+     "also_requires": ""
+    },
+    "P": {
+     "least": "Mail.Send",
+     "tied": [],
+     "unranked_least": [],
+     "admin_consent": false,
+     "privilege_level": 2,
+     "higher": [],
+     "narrower": [],
+     "exchange_rbac": false,
+     "selected_scopes": [],
+     "administrative_unit": false,
+     "also_requires": ""
+    },
+    "A": {
+     "least": "Mail.Send",
+     "tied": [],
+     "unranked_least": [],
+     "admin_consent": true,
+     "privilege_level": 3,
+     "higher": [],
+     "narrower": [],
+     "exchange_rbac": true,
+     "selected_scopes": [],
+     "administrative_unit": false,
+     "also_requires": ""
+    }
+   }
+  },
+  {
+   "call": "GET /users",
+   "matched": "/users",
+   "schemes": {
+    "D": {
+     "least": "User.ReadBasic.All",
+     "tied": [],
+     "unranked_least": [],
+     "admin_consent": false,
+     "privilege_level": 2,
+     "higher": [
+      "User.ReadWrite.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "AgentIdUser.ReadWrite.All",
+      "AgentIdUser.ReadWrite.IdentityParentedBy",
+      "DeviceManagementApps.ReadWrite.All",
+      "DeviceManagementConfiguration.ReadWrite.All",
+      "DeviceManagementManagedDevices.ReadWrite.All",
+      "DeviceManagementServiceConfig.ReadWrite.All",
+      "Directory.ReadWrite.All"
+     ],
+     "narrower": [],
+     "exchange_rbac": false,
+     "selected_scopes": [],
+     "administrative_unit": false,
+     "also_requires": ""
+    },
+    "A": {
+     "least": "User.ReadBasic.All",
+     "tied": [],
+     "unranked_least": [],
+     "admin_consent": true,
+     "privilege_level": 3,
+     "higher": [
+      "User.ReadWrite.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "AgentIdUser.ReadWrite.All",
+      "AgentIdUser.ReadWrite.IdentityParentedBy",
+      "DeviceManagementApps.ReadWrite.All",
+      "DeviceManagementConfiguration.ReadWrite.All",
+      "DeviceManagementManagedDevices.ReadWrite.All",
+      "DeviceManagementServiceConfig.ReadWrite.All",
+      "User.ReadWrite.CrossCloud",
+      "DeviceManagementConfiguration.Read.All",
+      "Directory.ReadWrite.All"
+     ],
+     "narrower": [],
+     "exchange_rbac": false,
+     "selected_scopes": [],
+     "administrative_unit": 0,
+     "also_requires": ""
+    }
+   }
+  }
+ ]
+}

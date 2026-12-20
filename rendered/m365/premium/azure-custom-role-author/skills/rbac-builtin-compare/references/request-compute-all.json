@@ -1,0 +1,10 @@
+{
+  "Name": "Reader",
+  "IsCustom": true,
+  "Description": "Everything in Compute, named like a built-in role.",
+  "Actions": ["Microsoft.Compute/*"],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": ["/subscriptions/00000000-0000-0000-0000-000000000000"]
+}
