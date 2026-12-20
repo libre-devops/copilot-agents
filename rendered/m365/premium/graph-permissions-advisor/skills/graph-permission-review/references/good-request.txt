@@ -1,0 +1,3 @@
+# What a mail-sending daemon asks for: one application permission per call.
+Mail.Send Application
+User.ReadBasic.All Application

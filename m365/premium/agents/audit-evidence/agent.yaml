@@ -16,7 +16,9 @@ instructions:
   - shared/house-style.md
   - audit/purpose.md
   - audit/workflow.md
+  - audit/work-data.md
   - shared/grounding.md
+  - shared/work-data.md
   - skills/precedence.md
   - shared/output-contract.md
 
@@ -40,6 +42,11 @@ capabilities:
   # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
   # declared; it needs no licence (docs/platform-notes.md).
   - name: CodeInterpreter
+  # Premium grounding. A scope names a profile purpose: filled in org mode, left out in store mode.
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.evidence_library
+  - name: Email
+  - name: Meetings
 
 user_overrides:
   - path: "$.capabilities[?(@.name == 'WebSearch')]"
@@ -62,6 +69,16 @@ conversation_starters:
     text: "What evidence shows we meet AC-2, and how do we collect it?"
   - title: Check our index
     text: "Check this evidence index for gaps and stale items before the audit next month."
+  - title: Search our library
+    text: "Find our evidence for the access control family in the evidence library and check it."
+    depends_on:
+      - name: capabilities
+        id: OneDriveAndSharePoint
+  - title: Auditor requests
+    text: "What has the auditor asked for by email this month, and what are we missing?"
+    depends_on:
+      - name: capabilities
+        id: Email
   - title: CSF function
     text: "Plan the evidence for the CSF 2.0 Protect function."
 

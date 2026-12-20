@@ -1,0 +1,6 @@
+# Mistakes the review catches: a misspelt name, a scheme the permission does not have,
+# a permission no call needs, and two high-risk permissions.
+Mail.Sendd Application
+User.Read Application
+Mail.ReadWrite Application
+RoleManagement.ReadWrite.Directory Application

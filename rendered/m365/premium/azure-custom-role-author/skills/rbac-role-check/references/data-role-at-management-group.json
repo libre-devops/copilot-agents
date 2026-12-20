@@ -1,0 +1,21 @@
+{
+  "properties": {
+    "roleName": "Blob Reader For Reports",
+    "description": "Reads blobs in the report containers.",
+    "assignableScopes": [
+      "/providers/Microsoft.Management/managementGroups/mg-reports"
+    ],
+    "permissions": [
+      {
+        "actions": [
+          "Microsoft.Storage/storageAccounts/blobServices/containers/read"
+        ],
+        "notActions": [],
+        "dataActions": [
+          "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read"
+        ],
+        "notDataActions": []
+      }
+    ]
+  }
+}

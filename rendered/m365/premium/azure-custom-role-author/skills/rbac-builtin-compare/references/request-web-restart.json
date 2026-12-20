@@ -1,0 +1,13 @@
+{
+  "Name": "Web App Restarter",
+  "IsCustom": true,
+  "Description": "Restarts web apps.",
+  "Actions": [
+    "Microsoft.Web/sites/read",
+    "Microsoft.Web/sites/restart/action"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": ["/subscriptions/00000000-0000-0000-0000-000000000000"]
+}

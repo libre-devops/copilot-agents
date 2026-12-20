@@ -18,9 +18,19 @@ A **Microsoft 365 Copilot declarative agent** that writes and reviews threat hun
 
 ## Licence tier
 
-**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. Its capabilities
-today need no licence on their own; the edition sets the tier, so Premium grounding can be added
-without changing who the agent is for. See [docs/editions.md](../../../../docs/editions.md).
+**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. Its capabilities are
+also metered for unlicensed users with pay-as-you-go billing, though Microsoft's pages disagree for
+SharePoint; this edition is built for licensed users.
+
+## Work data
+
+| Capability | Profile scope | Used for |
+|---|---|---|
+| `OneDriveAndSharePoint` | `sharepoint.detection_standards` | The organisation's detection and hunting standards |
+| `GraphConnectors` | `connectors.code_repositories` | Existing hunts and rules to start from |
+
+In store mode the scopes are left out, so each capability reads everything the user can reach. In
+org mode the profile's `m365.scopes` fill them. See [docs/editions.md](../../../../docs/editions.md).
 
 ## Skills
 

@@ -25,7 +25,7 @@ from pathlib import Path
 
 LIBRARY = Path(__file__).resolve().parents[1] / "references"
 CLAUSE = re.compile(r"^(\d+(?:\.\d+)+|\d+\.)\s+(\S.*)$")
-HEADER = re.compile(r"^(Policy id|Version|Owner|Review by|Status):\s*(.+?)\s*$", re.IGNORECASE)
+HEADER = re.compile(r"^(Policy id|Version|Owner|Review by|Status|Source):\s*(.+?)\s*$", re.IGNORECASE)
 REQUIRED = {"policy id": "Policy id", "version": "Version", "owner": "Owner", "review by": "Review by"}
 # Words too common to tell clauses apart.
 STOP = set("""a an and are as at be by can do does for from has have how i if in into is it its may
@@ -185,7 +185,9 @@ def check_library(policies: list[Policy], today: dt.date, report: Report) -> Non
 
 
 def cite(policy: Policy, number: str, text: str) -> str:
-    return (f"{policy.meta.get('policy id', policy.path.stem)} {number} ({policy.path.name}, "
+    # `Source:` names the document the file was copied from, such as its title in the policy library.
+    where = policy.meta.get("source", policy.path.name)
+    return (f"{policy.meta.get('policy id', policy.path.stem)} {number} ({where}, "
             f"version {policy.meta.get('version', '?')}): {text}")
 
 

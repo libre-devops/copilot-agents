@@ -19,7 +19,9 @@ instructions:
   - incident/purpose.md
   - incident/rules.md
   - incident/workflow.md
+  - incident/work-data.md
   - shared/grounding.md
+  - shared/work-data.md
   - skills/precedence.md
   - incident/output.md
 
@@ -37,6 +39,15 @@ capabilities:
   # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
   # declared; it needs no licence (docs/platform-notes.md).
   - name: CodeInterpreter
+  # Premium grounding. A scope names a profile purpose: filled in org mode, left out in store mode.
+  - name: TeamsMessages
+    scope: teams.incident_channels
+  - name: Meetings
+  - name: Email
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.incident_records
+  # Basic organisational information only, to name an owner.
+  - name: People
 
 behavior_overrides:
   special_instructions:
@@ -53,6 +64,11 @@ conversation_starters:
     text: "Turn this triage note into a brief for my manager."
   - title: Explain an agent report
     text: "Explain this Perception investigation report to a duty manager, and say what the agent concluded."
+  - title: Update from the channel
+    text: "Write an update on our open incident from its Teams channel since this morning's brief."
+    depends_on:
+      - name: capabilities
+        id: TeamsMessages
   - title: Tell staff
     text: "Draft a message to staff about this incident from the handover below."
   - title: Holding statement

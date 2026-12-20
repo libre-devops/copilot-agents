@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/libre-devops/copilot-agents/blob/main/schema/m365-agent.schema.json",
   "title": "Microsoft 365 Copilot agent definition",
-  "description": "The source format for m365/agents/<id>/agent.yaml, after profile tokens are substituted. tools/render.py composes it into declarativeAgent.json (declarative agent v1.9) and manifest.json (app manifest 1.31). Limits on the rendered text are checked again by the renderer after whitespace is normalised.",
+  "description": "The source format for m365/<edition>/agents/<id>/agent.yaml, after profile tokens are substituted. tools/render.py composes it into declarativeAgent.json (declarative agent v1.9) and manifest.json (app manifest 1.31). Limits on the rendered text are checked again by the renderer after whitespace is normalised.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "name", "description", "instructions", "package"],
@@ -41,35 +41,46 @@
       "items": {"type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"}
     },
     "capabilities": {
-      "description": "Declarative agent capabilities, at most one of each name. Passed through to the manifest and validated there.",
+      "description": "Declarative agent capabilities, at most one of each name. Tenant values never go here: a capability names a profile scope instead, which the renderer fills in org mode and leaves out in store mode. See docs/editions.md.",
       "type": "array",
       "items": {
         "type": "object",
+        "additionalProperties": false,
         "required": ["name"],
-        "properties": {"name": {"type": "string", "minLength": 1}}
-      }
-    },
-    "knowledge_files": {
-      "description": "Files under m365/knowledge/ staged for upload in Agent Builder. Agent Builder takes 20.",
-      "type": "array",
-      "maxItems": 20,
-      "items": {"type": "string", "minLength": 1}
-    },
-    "embedded_knowledge": {
-      "description": "Files emitted as the EmbeddedKnowledge capability with --with-embedded-knowledge. Off by default.",
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["source"],
-            "properties": {"source": {"type": "string"}, "as": {"type": "string"}}
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "scope": {
+            "description": "<kind>.<purpose> from the profile's m365.scopes: sharepoint on OneDriveAndSharePoint, connectors on GraphConnectors, teams on TeamsMessages, mailboxes on Email. The purpose must exist in schema/profile.schema.json.",
+            "type": "string",
+            "pattern": "^[a-z]+\\.[a-z][a-z0-9_]*$"
+          },
+          "sites": {
+            "description": "WebSearch only: 1 to 4 public sites, each {url}.",
+            "type": "array"
+          },
+          "include_related_content": {
+            "description": "People only: also documents, emails and Teams messages shared with the person.",
+            "type": "boolean"
+          },
+          "folders": {
+            "description": "Email only: folder ids or well-known names. A scope node, so applied in org mode only.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["folder_id"],
+              "properties": {"folder_id": {"type": "string", "minLength": 1}}
+            }
           }
         }
       }
+    },
+    "knowledge_files": {
+      "description": "Files under m365/knowledge/ staged for upload in Agent Builder, which takes 20. In an org-mode profile with m365.embed_knowledge they are also embedded in the package (at most 10).",
+      "type": "array",
+      "maxItems": 20,
+      "items": {"type": "string", "minLength": 1}
     },
     "user_overrides": {"type": "array"},
     "behavior_overrides": {"type": "object"},
@@ -87,7 +98,24 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["text"],
-        "properties": {"title": {"type": "string"}, "text": {"type": "string", "minLength": 1}}
+        "properties": {
+          "title": {"type": "string"},
+          "text": {"type": "string", "minLength": 1},
+          "depends_on": {
+            "description": "Capabilities the starter needs, as in declarative agent 1.9: the starter shows only when every one is in the manifest. The linter checks each is declared.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "id"],
+              "properties": {
+                "name": {"const": "capabilities"},
+                "id": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
       }
     },
     "actions": {

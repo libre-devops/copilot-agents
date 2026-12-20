@@ -18,8 +18,8 @@ A composition toolchain for two platforms, driven by one profile:
   logical datasets (`datasets/<name>.yaml`), never a table. `tools/sca/` renders, lints and
   packages this half.
 - A **profile** (`profiles/<name>.yaml`, validated by `schema/profile.schema.json`) supplies tokens,
-  publisher, app ids, Security Copilot names and cost controls, Perception keys, and the dataset and
-  list mapping.
+  publisher, app ids, the Microsoft 365 build mode and scopes, Security Copilot names and cost
+  controls, Perception keys, and the dataset and list mapping.
 
 `tools/render.py` renders both halves (`rendered/` for the default profile, `build/<profile>/`
 otherwise), `tools/lint.py` checks them, `tools/package.py` writes `dist/<profile>/` with
@@ -93,6 +93,10 @@ otherwise), `tools/lint.py` checks them, `tools/package.py` writes `dist/<profil
   `payg`, equal to what their capabilities need, and have no skills yet. Ids are unique across
   editions (a Basic counterpart is `<id>-basic`), and moving an agent keeps its app id. One
   capability of each type. At most 8 skills.
+- Microsoft 365 tenant values (SharePoint URLs, connection ids, Teams URLs, mailboxes) never go in
+  an agent: a capability names a profile scope (`scope: sharepoint.security_policies`). Store mode
+  leaves every scope node empty and uses no line of business capability; org mode fills them.
+  Premium agents that read mail, chats, meetings, people or files list `shared/work-data.md`.
 - Security Copilot 1.0.0 agents are **read only**: no `LogicApp` skills, writes are proposals in
   text. Every fetch is capped by `{{profile.security_copilot.max_items}}`; every schedule ships off;
   no hardcoded `ago(Nd)`; a missing dataset, table or column is "not assessed", never "no findings".
@@ -133,7 +137,7 @@ assets/                   icons from tools/make_icons.py; CI fails on drift
 - `just sca-test`: every KQL skill and adapter case in the Kusto emulator, through `ldo copilot test`.
 - `just package <profile>`: `dist/<profile>/`.
 
-CI adds actionlint and zizmor, packaging of the default and accelerator profiles,
-`ldo copilot validate --store`, `just rebrand-check`, gitleaks, and advisory schema and knowledge
-drift. Every action is pinned by full SHA with its version in a comment. `release.yml` on a `v*` tag
-adds an SBOM, attestations and notes from `CHANGELOG.md`.
+CI adds actionlint and zizmor, packaging of the default, accelerator and example profiles,
+`ldo copilot validate --store` on the store-mode profiles, `just rebrand-check`, gitleaks, and
+advisory schema and knowledge drift. Every action is pinned by full SHA with its version in a
+comment. `release.yml` on a `v*` tag adds an SBOM, attestations and notes from `CHANGELOG.md`.

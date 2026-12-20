@@ -6,12 +6,19 @@ exists and is not withdrawn, the item has an owner, a location and a collection 
 older than the age limit, and no item is listed twice. With a scope (an SP 800-53 baseline, a CSF
 function or a list of ids) it also lists the controls in scope that have no evidence at all.
 
+With --library it compares the index with a listing of the evidence library (the files Copilot
+found there): index items missing from the library, library files changed after their evidence
+date, and library files named for a control that the index does not list. With --requests it
+checks the auditor's request list (taken from their mail) against the index: requested controls
+with no evidence or stale evidence, and due dates that are close or past.
+
 It checks the index, not the evidence: a row says evidence exists; only a person who opens it can
 say it shows the control operating. It never says a control is met.
 
 Usage:
     python scripts/check_index.py INDEX.csv --today 2026-12-20 [--max-age 365]
         [--framework 800-53|csf] [--baseline low|moderate|high | --function NAME | --control IDS]
+        [--library LISTING.csv] [--requests REQUESTS.csv|.txt] [--due-days 7]
 
 Prints FAIL, CHECK and INFO lines, then a Passes line. Exit 0 with no FAIL, 1 with any FAIL,
 2 when the index or the control list cannot be read.
@@ -25,10 +32,29 @@ import io
 import json
 import re
 import sys
+import urllib.parse
 from pathlib import Path
 
 REFERENCES = Path(__file__).resolve().parent.parent / "references"
 REQUIRED = ["control_id", "evidence_item", "owner", "location", "collected"]
+LISTING_ALIASES = {
+    "name": "name", "file": "name", "file_name": "name", "filename": "name", "title": "name",
+    "url": "url", "link": "url", "web_url": "url", "weburl": "url",
+    "path": "path", "folder": "path", "location": "path",
+    "modified": "modified", "last_modified": "modified", "date_modified": "modified",
+    "modified_by": "modified_by", "editor": "modified_by", "author": "modified_by",
+}
+REQUEST_ALIASES = {
+    "control": "control", "control_id": "control", "controls": "control",
+    "request": "request", "description": "request", "item": "request",
+    "requested_by": "requested_by", "from": "requested_by", "sender": "requested_by",
+    "auditor": "requested_by",
+    "received": "received", "sent": "received", "date": "received", "requested_on": "received",
+    "due": "due", "due_date": "due", "deadline": "due",
+}
+ID_800_53 = re.compile(r"(?<![A-Za-z])([A-Za-z]{2})-0*(\d{1,2})"
+                       r"(?:\(0*(\d{1,2})\)|\.0*(\d{1,2})(?!\d))?(?!\d)")
+ID_CSF = re.compile(r"(?<![A-Za-z])([A-Za-z]{2})\.([A-Za-z]{2})-(\d{2})(?!\d)")
 OPTIONAL = ["method", "collect", "source", "notes"]
 WARN_DAYS = 30
 
@@ -85,6 +111,207 @@ def read_index(path: str) -> tuple[list[str], list[dict]]:
     return header, rows
 
 
+def read_table(path: str, aliases: dict) -> list[dict]:
+    """A CSV whose header names are matched case-insensitively against `aliases`."""
+    _, rows = read_index(path)
+    table = []
+    for row in rows:
+        clean = {}
+        for key, value in row.items():
+            name = aliases.get(re.sub(r"[\s-]+", "_", (key or "").strip().lower()))
+            if name and isinstance(value, str) and name not in clean:
+                clean[name] = value.strip()
+        table.append(clean)
+    return table
+
+
+def ids_in(framework: str, text: str) -> list[str]:
+    """Control ids named anywhere in a piece of text, normalised."""
+    found = []
+    if framework == "csf":
+        for m in ID_CSF.finditer(text):
+            found.append(f"{m.group(1)}.{m.group(2)}-{m.group(3)}".upper())
+    else:
+        for m in ID_800_53.finditer(text):
+            enhancement = m.group(3) or m.group(4)
+            found.append(f"{m.group(1).upper()}-{int(m.group(2))}"
+                         + (f"({int(enhancement)})" if enhancement else ""))
+    return list(dict.fromkeys(found))
+
+
+def parse_date(text: str) -> dt.date | None:
+    try:
+        return dt.date.fromisoformat((text or "").strip()[:10])
+    except ValueError:
+        return None
+
+
+def index_items(args, rows: list[dict], known: dict) -> list[dict]:
+    """The index rows with a valid control id, their location and evidence date."""
+    items = []
+    for number, row in enumerate(rows, 2):
+        cid = normalise(args.framework, row.get("control_id", ""))
+        if cid not in known or known[cid]["withdrawn"]:
+            continue
+        when = parse_date(row.get("collected", ""))
+        items.append({
+            "row": number, "control": cid, "location": row.get("location", ""), "collected": when,
+            "current": when is not None and 0 <= (args.today - when).days <= args.max_age,
+        })
+    return items
+
+
+def comparable(location: str) -> str:
+    text = urllib.parse.unquote(location).strip().replace("\\", "/").lower().rstrip("/")
+    return re.sub(r"^https?://", "", text)
+
+
+def looks_like_file(location: str) -> bool:
+    return bool(re.search(r"[/\\]|^https?://|\.\w{2,5}$", location.strip()))
+
+
+def host(location: str) -> str:
+    return urllib.parse.urlsplit(location.strip()).netloc.lower() \
+        if re.match(r"https?://", location.strip(), re.I) else ""
+
+
+def check_library(args, items: list[dict], scope: list[str], known: dict, report: Report) -> None:
+    listing = read_table(args.library, LISTING_ALIASES)
+    before = report.count()
+    files = []
+    for number, entry in enumerate(listing, 2):
+        place = entry.get("url") or entry.get("path") or ""
+        name = entry.get("name") or place.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+        if not name and not place:
+            continue
+        modified = parse_date(entry.get("modified", ""))
+        if entry.get("modified") and modified is None:
+            report.add("CHECK", f"library row {number}", f"modified is {entry['modified']!r}: "
+                       "write YYYY-MM-DD, so the date can be compared")
+        files.append({"row": number, "name": name, "place": comparable(place), "label": place or name,
+                      "modified": modified, "by": entry.get("modified_by", "")})
+    hosts = {host(f["label"]) for f in files} - {""}
+    used: set[int] = set()
+    compared = found = elsewhere = 0
+    for item in items:
+        location = item["location"]
+        if not location or not looks_like_file(location):
+            elsewhere += 1
+            continue
+        if host(location) and host(location) not in hosts:
+            elsewhere += 1
+            continue
+        compared += 1
+        wanted = comparable(location)
+        match = next((f for f in files if f["place"] and (
+            f["place"] == wanted or f["place"].endswith("/" + wanted)
+            or wanted.endswith("/" + f["place"]))), None)
+        if match is None:
+            base = wanted.rsplit("/", 1)[-1]
+            match = next((f for f in files if f["name"].lower() == base), None)
+        where = f"row {item['row']} ({item['control']})"
+        if match is None:
+            report.add("FAIL", where, f"{location} is not in the evidence library listing: moved, "
+                       "renamed or removed, or the listing does not cover its folder")
+            continue
+        found += 1
+        used.add(match["row"])
+        if match["modified"] and item["collected"] and match["modified"] > item["collected"]:
+            by = f" by {match['by']}" if match["by"] else ""
+            report.add("CHECK", where, f"the library file was modified on {match['modified'].isoformat()}"
+                       f"{by}, after the evidence date {item['collected'].isoformat()}: the evidence "
+                       "may have changed since it was indexed")
+    wanted_ids = set(scope) if scope else {k for k, v in known.items() if not v["withdrawn"]}
+    indexed = {item["control"] for item in items}
+    missing = 0
+    for entry in files:
+        if entry["row"] in used or not re.search(r"\.\w{2,5}$", entry["name"]):
+            continue
+        named = [c for c in ids_in(args.framework, entry["name"]) if c in wanted_ids]
+        if named:
+            missing += 1
+            none = [c for c in named if c not in indexed]
+            note = f"; the index has no row for {', '.join(none)}" if none else ""
+            report.add("CHECK", f"library row {entry['row']}", f"{entry['name']} is named for "
+                       f"{', '.join(named)} and is not in the index{note}: add it, or say why it "
+                       "is not evidence")
+    report.add("INFO", "library", f"{len(files)} file(s) listed; {compared} index location(s) "
+               f"compared, {found} found, {elsewhere} kept elsewhere and not compared; {missing} "
+               "library file(s) named for a control in scope and not in the index")
+    report.passed("library listing matches the index", before)
+
+
+def read_requests(path: str) -> list[dict]:
+    text = Path(path).read_text(encoding="utf-8-sig")
+    first = text.lstrip("\ufeff").split("\n", 1)[0].lower()
+    if path.lower().endswith((".csv", ".tsv")) and any(a in first for a in ("control", "request")):
+        return read_table(path, REQUEST_ALIASES)
+    return [{"control": line.strip(), "request": line.strip()} for line in text.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")]
+
+
+def check_requests(args, items: list[dict], known: dict, report: Report) -> None:
+    requests = read_requests(args.requests)
+    before = report.count()
+    by_control: dict[str, list[dict]] = {}
+    for item in items:
+        by_control.setdefault(item["control"], []).append(item)
+    for number, request in enumerate(requests, 1):
+        text = request.get("request", "")
+        named = ids_in(args.framework, request.get("control", ""))
+        named += [c for c in ids_in(args.framework, text) if c in known and c not in named]
+        who = request.get("requested_by", "")
+        cite = (f" (requested by {who}" if who else " (requested") + \
+            (f" on {request['received']}" if request.get("received") else "") + ")"
+        if not who and not request.get("received"):
+            cite = ""
+        if not named:
+            report.add("CHECK", f"request {number}", f"names no control id{cite}: map it to a "
+                       f"control by hand: {text[:120]!r}")
+            continue
+        due_text = request.get("due", "")
+        due = parse_date(due_text)
+        due_note = f", due {due.isoformat()}" if due else ""
+        for cid in named:
+            where = f"request {number} ({cid})"
+            if cid not in known:
+                report.add("FAIL", where, f"{cid} is not a control id in the {args.framework} list{cite}")
+                continue
+            if known[cid]["withdrawn"]:
+                report.add("FAIL", where, f"{cid} is withdrawn{cite}: ask the auditor which control "
+                           "replaced it")
+                continue
+            evidence = by_control.get(cid, [])
+            parent = known[cid].get("parent")
+            if not evidence:
+                if parent and parent in by_control:
+                    report.add("CHECK", where, f"evidence only through its base control {parent}{cite}")
+                else:
+                    report.add("FAIL", where, f"no evidence in the index{cite}{due_note}")
+                    continue
+            current = [e for e in evidence if e["current"]]
+            if evidence and not current:
+                dates = [e["collected"] for e in evidence if e["collected"]]
+                newest = max(dates).isoformat() if dates else "no date"
+                report.add("CHECK", where, f"every evidence item is stale or undated (newest {newest})"
+                           f"{cite}: collect it again before sending")
+            if due_text and due is None:
+                report.add("CHECK", where, f"due is {due_text!r}: write YYYY-MM-DD")
+            elif due is not None:
+                left = (due - args.today).days
+                if left < 0:
+                    report.add("CHECK", where, f"due {due.isoformat()} has passed{cite}")
+                elif left <= args.due_days:
+                    report.add("CHECK", where, f"due {due.isoformat()}, in {left} day(s){cite}")
+            if current:
+                newest = max(e["collected"] for e in current).isoformat()
+                report.add("INFO", where, f"{len(evidence)} evidence item(s), newest collected {newest}"
+                           f"{cite}{due_note}")
+    report.add("INFO", "requests", f"{len(requests)} request(s) read; answering one is for the "
+               "evidence owner, and a row is not proof that a control is met")
+    report.passed("every requested control has current evidence", before)
+
+
 def resolve_scope(args, known: dict, report: Report) -> list[str]:
     if args.framework == "800-53":
         if args.function:
@@ -108,7 +335,8 @@ def resolve_scope(args, known: dict, report: Report) -> list[str]:
     return []
 
 
-def check(args, header: list[str], rows: list[dict], known: dict, report: Report) -> None:
+def check(args, header: list[str], rows: list[dict], known: dict, report: Report) -> list[str]:
+    """Check every row and the gaps in scope; return the controls in scope."""
     today = args.today
     before = report.count()
     missing = [c for c in REQUIRED if c not in header]
@@ -120,7 +348,7 @@ def check(args, header: list[str], rows: list[dict], known: dict, report: Report
         report.add("INFO", "header", f"extra column(s) kept as they are: {', '.join(extra)}")
     report.passed("columns", before)
     if missing:
-        return
+        return []
     report.add("INFO", "index", f"{len(rows)} row(s); dates checked against {today.isoformat()} "
                f"with a {args.max_age} day age limit")
 
@@ -184,7 +412,7 @@ def check(args, header: list[str], rows: list[dict], known: dict, report: Report
     if not scope:
         report.add("INFO", "scope", "no scope given, so gaps were not checked: add --baseline, "
                    "--function or --control")
-        return
+        return []
     before = report.count()
     unknown_scope = [c for c in scope if c not in known]
     for cid in unknown_scope:
@@ -213,6 +441,7 @@ def check(args, header: list[str], rows: list[dict], known: dict, report: Report
     report.add("INFO", "scope", f"{len(scope)} control(s) in scope, {len(set(scope) & covered)} "
                "with at least one row. A row is not proof that a control is met")
     report.passed("evidence for every control in scope", before)
+    return [c for c in scope if c in known]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -225,6 +454,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--function")
     parser.add_argument("--control", nargs="+")
     parser.add_argument("--controls", default=str(REFERENCES / "controls.json"))
+    parser.add_argument("--library", help="a CSV listing of the evidence library: name, url or path, "
+                        "modified, modified_by")
+    parser.add_argument("--requests", help="the auditor's requests: a CSV (control, request, "
+                        "requested_by, received, due) or text, one request per line")
+    parser.add_argument("--due-days", type=int, default=7,
+                        help="flag requests due within this many days (default 7)")
     args = parser.parse_args(argv)
     report = Report()
     try:
@@ -236,11 +471,22 @@ def main(argv: list[str] | None = None) -> int:
         print("Passes: none")
         return 2
     known = controls["frameworks"][args.framework]["controls"]
-    if args.max_age < 1:
-        print("FAIL input: --max-age must be at least 1 day")
+    if args.max_age < 1 or args.due_days < 0:
+        print("FAIL input: --max-age must be at least 1 day and --due-days at least 0")
         print("Passes: none")
         return 2
-    check(args, header, rows, known, report)
+    scope = check(args, header, rows, known, report)
+    if not [c for c in REQUIRED if c not in header] and (args.library or args.requests):
+        items = index_items(args, rows, known)
+        try:
+            if args.library:
+                check_library(args, items, scope, known, report)
+            if args.requests:
+                check_requests(args, items, known, report)
+        except (OSError, ValueError, csv.Error) as exc:
+            print(f"FAIL input: cannot read it: {exc}")
+            print("Passes: none")
+            return 2
     return report.emit()
 
 

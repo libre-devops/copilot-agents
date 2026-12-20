@@ -1,0 +1,6 @@
+control,request,requested_by,received,due
+SC-7,Boundary protection: firewall and network security group rules,auditor@example.com,2026-12-15,2027-01-29
+AC-2,Account list with last sign-in,auditor@example.com,2026-12-15,2026-12-22
+AU-2,Audit logging configuration,auditor@example.com,2026-12-01,2026-12-10
+,Please send your incident response plan,auditor@example.com,2026-12-15,2027-01-29
+ZZ-9,Wireless survey results,auditor@example.com,2026-12-15,2027-01-29

@@ -1,0 +1,84 @@
+# {{brand_short}} Azure Custom Roles. Source of truth for the rendered declarative agent manifest.
+# Render with: just render azure-custom-role-author
+---
+id: azure-custom-role-author
+name: "{{brand_short}} Azure Custom Roles"
+description: >-
+  Writes and reviews least privilege Azure custom role definitions. Checks every Actions,
+  NotActions, DataActions and NotDataActions string against the published operations list,
+  expands wildcards, keeps control and data plane apart, flags escalation paths, and checks the
+  assignable scope rules and limits. Compares with the built-in roles and uses one when it fits.
+  Writes the role for the Azure CLI, the azurerm provider or a Terraform module.
+
+# Concatenated in order into the manifest `instructions` field, which caps at 8,000 characters.
+instructions:
+  - shared/literal-execution.md
+  - shared/house-style.md
+  - azure-rbac/purpose.md
+  - azure-rbac/rules.md
+  - azure-rbac/workflow.md
+  - shared/grounding.md
+  - shared/work-data.md
+  - skills/precedence.md
+  - shared/output-contract.md
+
+# Folders under m365/skills/. The renderer copies each into the package as skills/<id>/ and lists
+# it as agent_skills in declarativeAgent.json (declarative agent 1.9). At most 8.
+skills:
+  - rbac-role-check
+  - rbac-builtin-compare
+  - rbac-role-render
+
+# Premium edition: for users with a Microsoft 365 Copilot licence. The linter recomputes the
+# tier the capabilities need and notes when it is lower; see docs/editions.md.
+licence_tier: licence
+
+capabilities:
+  # Max 4 sites. Each URL takes at most two path segments and no query string.
+  - name: WebSearch
+    sites:
+      - url: https://learn.microsoft.com/en-us/azure
+      - url: https://learn.microsoft.com/en-us/cli
+      - url: https://registry.terraform.io/providers/hashicorp
+      - url: https://{{registry_url}}
+  # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
+  # declared; it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
+  # The organisation's own consent and RBAC policies. Empty in store mode (the agent reads what its
+  # user can open); filled from the profile's m365.scopes in org mode.
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.engineering_standards
+
+user_overrides:
+  - path: "$.capabilities[?(@.name == 'WebSearch')]"
+    allowed_actions: [remove]
+
+behavior_overrides:
+  # NOT discouraging model knowledge: mapping a task to resource types needs it. The skills make
+  # the published operations and role definitions win on every permission fact.
+  special_instructions:
+    discourage_model_knowledge: false
+  default_response_mode: Auto
+
+disclaimer:
+  text: >-
+    A role definition, not a deployed role. A person creates it, assigns it at the narrowest scope,
+    and tries the tasks in a test subscription first.
+
+conversation_starters:
+  - title: New custom role
+    text: "Write a least privilege custom role that lets an operator restart web apps and read their logs in one resource group."
+  - title: Check a role
+    text: "Check this custom role definition and list every operation that is misspelt, in the wrong list or too broad."
+  - title: Built-in first
+    text: "Is there a built-in role that covers these operations, and what else does it grant?"
+  - title: Escalation paths
+    text: "Which permissions in this role let someone raise their own access or reach secrets?"
+  - title: Data plane access
+    text: "Write a role that reads blobs in one storage account without access to its keys."
+  - title: Role as Terraform
+    text: "Turn this role definition into Terraform for the {{brand_name}} custom roles module."
+
+package:
+  full_name: "{{brand_name}} Azure Custom Role Author"
+  short_description: Least privilege Azure custom roles, checked operation by operation.

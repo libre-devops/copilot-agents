@@ -1,0 +1,30 @@
+{
+ "repository": "https://github.com/MicrosoftDocs/azure-docs",
+ "path": "articles/role-based-access-control/permissions/",
+ "commit": "f7b00714dc559976c34e092517f43fa29f577669",
+ "licence": "CC BY 4.0",
+ "read": "2026-12-20",
+ "extracted_by": "extract/build_operations.py",
+ "pages": {
+  "ai-machine-learning.md": "82635d5364f2acd4a8331ad06291770696243d6f9defb69dfb4af8523f870fa0",
+  "analytics.md": "595dd3057fe68d90ad344d5eac6373a06cd0df18c005a666491f2570161fa1f2",
+  "compute.md": "ebc2327bb97b5740717cdb6f3ed680b59a1d7b432360afef3809e2063bcb4e78",
+  "containers.md": "c295f1cc53e44555795711e3cea84d1f1dc999b2e179b63ed4022d57dcdd6308",
+  "databases.md": "6ec6fa1ef71524b67f1e7a42881fe1be67e059203b1758999bec2222a4f928af",
+  "devops.md": "ba9fd1e66b0b35b06f2ec93974d92afd28edd4c3cf86fde8ff15e426f3316dfc",
+  "general.md": "1174a2836967959c9ef0e00e2a91b5135df087d577d122eb482345d388c7ce00",
+  "hybrid-multicloud.md": "0ea75079b2231d489298b43886b1f21052839991731a70767e654ffd8769f3a0",
+  "identity.md": "1637d619161d984ab42af90edc2b45b3bf40ed24a934485eb385115d37051565",
+  "integration.md": "6379ff126975122621e7ca3eb69dc055bc1193aa4556c94110df824d9554a8cd",
+  "internet-of-things.md": "c0260599d545e9470c3642f45fe90d6cffcbb1afc926afb37b90506fd4490685",
+  "management-and-governance.md": "922287307e6c8468120b2d37c28c2d1242d0568692d183857a50fa221cfca184",
+  "migration.md": "cd9990ba95ec9eacde41e939673a21268a488d6614035749866a26b0f0565b12",
+  "monitor.md": "1545f94445b93abf7a69b66b64333cecaed44672a6904a0f3535de1731aec1af",
+  "networking.md": "008a62396062dcda2bd4468ec5cc494c8c0b821c15ddbca3b0a69ce0f6649774",
+  "security.md": "829287ee6fd1f16f7beb18ad98ba3ff94b53312e0784a6fb80da19dd9e671553",
+  "storage.md": "c6724bdfc08240743c150feabe94042cadd471bb1cb4608726ed394c3181a36b",
+  "web-and-mobile.md": "3be4950ae1635de68c641c6d3c778965712de9f01b1bf5e06da0f878fb9215f6"
+ },
+ "operations_csv_sha256": "2485514b1eec0b82625934e142da3d17f32825abfb0cee9e8273af82e073b12a",
+ "changes": "Operation strings, plane and description taken from the tables; nothing else kept. Case-insensitive duplicates within a plane merged into one row."
+}

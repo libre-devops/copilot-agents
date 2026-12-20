@@ -10,22 +10,34 @@ A **Microsoft 365 Copilot declarative agent** that plans and checks audit eviden
 - For a NIST SP 800-53 Rev 5 baseline, a NIST CSF 2.0 function or a control list, lists the
   evidence each control needs and the portal path, Graph, PowerShell, Azure CLI or KQL route that
   collects it, with the page that documents it.
-- Checks a pasted evidence index (CSV) for unknown or withdrawn controls, missing owners and
-  locations, stale or duplicated items, and controls with no evidence.
+- Checks an evidence index (CSV) for unknown or withdrawn controls, missing owners and locations,
+  stale or duplicated items, and controls with no evidence.
+- Compares the index with the evidence library (missing files, files changed since they were
+  indexed) and with the auditor's requests from mail (requests with no evidence, due dates).
 - Never says a control is met: that is the auditor's judgement.
 
 ## Licence tier
 
-**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. Its capabilities
-today need no licence on their own; the edition sets the tier, so Premium grounding can be added
-without changing who the agent is for. See [docs/editions.md](../../../../docs/editions.md).
+**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. `Email` and
+`Meetings` need that licence, and a user without it cannot use the agent at all.
+
+## Work data
+
+| Capability | Profile scope | Used for |
+|---|---|---|
+| `OneDriveAndSharePoint` | `sharepoint.evidence_library` | The evidence library, listed and compared with the index |
+| `Email` | none | The auditor's requests, cited by sender and date |
+| `Meetings` | none | Requests and dates agreed with the auditor |
+
+In store mode the scopes are left out, so each capability reads everything the user can reach. In
+org mode the profile's `m365.scopes` fill them. See [docs/editions.md](../../../../docs/editions.md).
 
 ## Skills
 
 | Skill | Job |
 |---|---|
 | `evidence-plan` | NIST control lists and baselines, and the evidence and route for each control |
-| `evidence-index-check` | Gaps, stale items and defects in an evidence index |
+| `evidence-index-check` | Gaps, stale items and defects in an evidence index, compared with the evidence library and the auditor's requests |
 
 The control lists come from NIST's published OSCAL files (public domain). ISO/IEC 27001, SOC 2
 and CIS text is licensed and not included: the agent works from the control ids you give it.

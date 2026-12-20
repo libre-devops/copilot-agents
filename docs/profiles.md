@@ -79,6 +79,13 @@ package:
 app_id_namespace: <guid>     # ids derive from this, so they are unique per publisher and stable
 app_ids: {}                  # optional explicit overrides, keyed by agent id
 
+m365:
+  mode: org                  # store: one package for many organisations; org: your own catalogue
+  scopes:                    # read in org mode only; agents name a purpose, scope: <kind>.<purpose>
+    sharepoint: {security_policies: [https://acme.sharepoint.com/sites/SecurityPolicies]}
+    teams: {incident_channels: []}       # empty: the node is left out, so all the user can reach
+  embed_knowledge: false     # org mode only: knowledge files in the package as EmbeddedKnowledge
+
 security_copilot:
   descriptor_prefix: Acme    # skillset names are <prefix><AgentName>: letters and digits only
   publisher: Acme Corp       # shown on the agents; Security Store review rejects "Custom"
@@ -110,11 +117,28 @@ is optional and takes the defaults shown.
 
 ## The three shipped profiles
 
-| Profile | What it is |
-|---|---|
-| `default` | Libre DevOps. Standard Microsoft data only; every optional dataset off |
-| `example` | A fictional organisation on Sentinel first, mapping its own ticket table and lists |
-| `azure-soc-accelerator` | The default plus the `ticket_ledger` dataset from [azure-soc-accelerator](https://github.com/libre-devops/azure-soc-accelerator)'s `SocIncidents_CL` |
+| Profile | Mode | What it is |
+|---|---|---|
+| `default` | `store` | Libre DevOps. Standard Microsoft data only; every optional dataset off |
+| `example` | `org` | A fictional organisation on Sentinel first, mapping its own ticket table and lists, with made-up scopes |
+| `azure-soc-accelerator` | `store` | The default plus the `ticket_ledger` dataset from [azure-soc-accelerator](https://github.com/libre-devops/azure-soc-accelerator)'s `SocIncidents_CL` |
+
+## Store package or your own catalogue
+
+`m365.mode` decides what the Microsoft 365 packages may carry:
+
+- `store` (the default): one package for many organisations. Every scope node is left empty, so
+  each agent reads all the work data its user can reach, and no line of business capability
+  (`Dataverse`, `EmbeddedKnowledge`, `ScenarioModels`, `sensitivity_label`) is allowed. CI runs
+  `ldo copilot validate --store` on these profiles.
+- `org`: your own catalogue. Each capability's `scope` is filled from `m365.scopes`, and
+  `embed_knowledge` may ship the knowledge files in the package.
+
+`m365.scopes` maps each purpose to a list: SharePoint or OneDrive URLs under `sharepoint`, connection
+ids under `connectors`, Teams URLs under `teams` (at most 5), group or shared mailbox addresses under
+`mailboxes` (at most 25). An empty list leaves the node out. The purposes are fixed by
+[schema/profile.schema.json](../schema/profile.schema.json), so a typo fails the profile. See
+[editions.md](editions.md) for the rules and the agent side.
 
 ## Security Copilot: names and cost
 
@@ -177,16 +201,19 @@ declare their URLs in `m365/knowledge/sources.yaml` and run `just update-knowled
 
 Branding is not the only publisher-specific thing. **Knowledge source is too.** A public agent uses
 scoped `WebSearch`, which reads only what Bing indexes, so an organisation grounding the same agent
-in internal documentation has to swap the capability:
+in internal documentation has to swap the capability. In an org-mode profile, name a scope and list
+the site under `m365.scopes.sharepoint.engineering_standards`:
 
 ```yaml
 agent_overrides:
   terraform-author:
     capabilities:
       - name: OneDriveAndSharePoint
-        items_by_url:
-          - url: https://contoso.sharepoint.com/sites/PlatformEngineering
+        scope: sharepoint.engineering_standards
 ```
+
+Literal nodes (`items_by_url` and the like) work too, in org mode. In store mode the linter fails
+any filled scope node.
 
 This replaces that agent's capabilities entirely, and only that agent's. A Premium agent stays
 `licence` whatever it uses. On a Basic agent SharePoint moves the tier from `none` to `payg`, so say

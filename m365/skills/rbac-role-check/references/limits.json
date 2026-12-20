@@ -1,0 +1,64 @@
+{
+ "source": {
+  "url": "https://github.com/MicrosoftDocs/azure-docs/blob/f7b00714dc559976c34e092517f43fa29f577669/articles/role-based-access-control/custom-roles.md",
+  "licence": "CC BY 4.0",
+  "sha256": "19c80996f1e2f4e969bed80819abcf2d298ee845c5c506fd5810960b9a943de5",
+  "read": "2026-12-20",
+  "extracted_by": "extract/build_operations.py",
+  "page": "https://learn.microsoft.com/en-us/azure/role-based-access-control/custom-roles"
+ },
+ "limits": {
+  "custom_roles_per_tenant": {
+   "value": 5000,
+   "sentence": "Each tenant can have up to **5000** custom roles."
+  },
+  "custom_roles_per_tenant_21vianet": {
+   "value": 2000,
+   "sentence": "Microsoft Azure operated by 21Vianet can have up to 2000 custom roles for each tenant."
+  },
+  "assignable_scopes_root_allowed": {
+   "value": false,
+   "sentence": "You cannot set `AssignableScopes` to the root scope (`\"/\"`)."
+  },
+  "assignable_scopes_wildcards_allowed": {
+   "value": false,
+   "sentence": "You cannot use wildcards (`*`) in `AssignableScopes`."
+  },
+  "wildcards_per_action_string": {
+   "value": 1,
+   "sentence": "You can have only one wildcard in an action string."
+  },
+  "management_groups_in_assignable_scopes": {
+   "value": 1,
+   "sentence": "You can define only one management group in `AssignableScopes` of a custom role."
+  },
+  "data_actions_assignable_at_management_group": {
+   "value": false,
+   "sentence": "Custom roles with `DataActions` can't be assigned at the management group scope."
+  },
+  "max_assignable_scopes": {
+   "value": 2000,
+   "sentence": "Maximum number of `AssignableScopes` is 2,000."
+  },
+  "role_name_max": {
+   "value": 512,
+   "sentence": "Recommended maximum: 256 characters. Maximum: 512 characters."
+  },
+  "role_name_recommended_max": {
+   "value": 256,
+   "sentence": "Recommended maximum: 256 characters. Maximum: 512 characters."
+  },
+  "description_max": {
+   "value": 2048,
+   "sentence": "Recommended maximum: 512 characters. Maximum: 2,048 characters."
+  },
+  "description_recommended_max": {
+   "value": 512,
+   "sentence": "Recommended maximum: 512 characters. Maximum: 2,048 characters."
+  },
+  "permission_strings_case_insensitive": {
+   "value": true,
+   "sentence": "Permission strings are case-insensitive."
+  }
+ }
+}

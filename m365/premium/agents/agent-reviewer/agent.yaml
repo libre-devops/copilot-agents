@@ -21,6 +21,7 @@ instructions:
   - agent/manifest.md
   - agent/workflow.md
   - shared/grounding.md
+  - shared/work-data.md
   - skills/precedence.md
   - shared/output-contract.md
 
@@ -44,6 +45,9 @@ capabilities:
   # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
   # declared; it needs no licence (docs/platform-notes.md).
   - name: CodeInterpreter
+  # Premium grounding. A scope names a profile purpose: filled in org mode, left out in store mode.
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.agent_submissions
 
 user_overrides:
   - path: "$.capabilities[?(@.name == 'WebSearch')]"
@@ -74,6 +78,11 @@ conversation_starters:
     text: "What data can this agent read and what can it change, and how do we narrow it?"
   - title: Which licence
     text: "Which licence does this agent need to run, and which capability decides that?"
+  - title: Submissions library
+    text: "Review the newest agent submission in our submissions library."
+    depends_on:
+      - name: capabilities
+        id: OneDriveAndSharePoint
 
 package:
   full_name: "{{brand_name}} Agent Reviewer"

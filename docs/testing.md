@@ -13,8 +13,10 @@ There is no tenant in CI, so the gate proves what can be proven offline and says
 | `uv run just actionlint` | The workflows, with a pinned actionlint release checked by sha256 |
 | `uv run just secret-scan` | The git history, with a pinned gitleaks release checked by sha256 |
 
-CI runs all of them, plus zizmor on the workflows, packaging of the `default` and
-`azure-soc-accelerator` profiles, and `ldo copilot validate --store` on every package. Two advisory
+CI runs all of them, plus zizmor on the workflows, packaging of the `default`,
+`azure-soc-accelerator` and `example` profiles, and `ldo copilot validate --store` on the packages of
+every store-mode profile (`just store-profiles`). The org-mode `example` is rendered, linted and
+packaged, but the store rules do not apply to it. Two advisory
 jobs warn when Microsoft's published schemas or the upstream knowledge documents change.
 
 ## What lint checks
@@ -25,12 +27,17 @@ Microsoft 365, for every rendered agent:
   version each declares, as Draft 7 (see [platform-notes.md](platform-notes.md)).
 - Instructions present and within 8,000 characters; no em or en dashes.
 - Store policy 1140.9: none of the listed instructional phrases, URLs, emoji or hidden characters in
-  names, descriptions, instructions and starters; at least three starters. Other forms of the
+  names, descriptions, instructions and starters; at least three starters, each `depends_on`
+  naming a capability the agent declares. Other forms of the
   listed verbs are warnings.
 - One name: the app manifest short name, the declarative agent name and any plugin's
   `name_for_human` are identical, and at most 30 characters.
 - The licence tier the edition allows: Premium declares `licence`, Basic declares what its
   capabilities need. No skills in a Basic agent.
+- The profile's build mode ([editions.md](editions.md)). Store: every scope node of `Email`,
+  `TeamsMessages`, `Meetings`, `OneDriveAndSharePoint` and `GraphConnectors` empty, and no
+  `Dataverse`, `EmbeddedKnowledge`, `ScenarioModels` or `sensitivity_label`. Org: at most 5 Teams
+  URLs, 25 group mailboxes and 5 meetings.
 - Skills: front matter, name equal to the folder, the description's version, scripts only in
   `scripts/`, file types, folder depth, file and skill counts, no `tests/` or `extract/` packaged.
 - Icons: colour 192 by 192, outline 32 by 32 with transparency.

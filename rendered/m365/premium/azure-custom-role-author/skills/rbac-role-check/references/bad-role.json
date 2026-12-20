@@ -1,0 +1,25 @@
+{
+  "Name": "Web App Operator",
+  "IsCustom": true,
+  "Description": "Restarts web apps and reads their logs.",
+  "Actions": [
+    "Microsoft.Compute/*",
+    "Microsoft.Web/sites/restrat/action",
+    "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read",
+    "Microsoft.Web/*/*/read",
+    "Microsoft.Authorization/roleAssignments/write",
+    "Microsoft.ManagedIdentity/userAssignedIdentities/assign/action",
+    "Microsoft.Storage/storageAccounts/listkeys/action"
+  ],
+  "NotActions": [
+    "Microsoft.Compute/virtualMachines/delete"
+  ],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/",
+    "/subscriptions/{subscriptionId}",
+    "/providers/Microsoft.Management/managementGroups/mg-one",
+    "/providers/Microsoft.Management/managementGroups/mg-two"
+  ]
+}

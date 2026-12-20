@@ -74,6 +74,14 @@ uploaded, so each agent's build guide lists its own skill zips.
 
 - A Basic agent uses only capabilities in its declared tier. A Premium agent may use any.
 - At most one capability of each type. The renderer rejects duplicates.
+- No tenant values in an agent. `OneDriveAndSharePoint`, `GraphConnectors`, `TeamsMessages` and
+  `Email` name a profile purpose instead (`scope: sharepoint.security_policies`), which the renderer
+  fills in org mode and leaves empty in store mode. Other options: `sites` (`WebSearch`),
+  `include_related_content` (`People`), `folders` (`Email`, org mode only). See
+  [editions.md](editions.md).
+- An agent that reads mail, chats, meetings, people or files lists `shared/work-data.md`.
+- A starter that needs a capability says so with `depends_on: [{name: capabilities, id: Email}]`,
+  and shows only when the agent has it. The linter fails a dependency the agent does not declare.
 - Expose anything an operator may want to turn off through `user_overrides`.
 - Think before setting `discourage_model_knowledge: true`: an agent that cannot draw on its own
   knowledge of HCL or JSON cannot write either.

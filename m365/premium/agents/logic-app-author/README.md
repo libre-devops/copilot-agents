@@ -49,13 +49,9 @@ AzApi is there because a workflow deployed through `azapi_resource` is a differe
 Plus `WebSearch`, scoped to the Libre DevOps standards and Microsoft Learn's Azure and connector
 documentation, for anything the files do not cover.
 
-The Azure workflow definition schema is wired up as `EmbeddedKnowledge` but is **not** rendered by
-default, because Microsoft's 1.9 reference still states embedded files are not enabled yet. Enable it
-when your tenant supports it:
-
-```bash
-just render logic-app-author --with-embedded-knowledge
-```
+In your own catalogue, an org-mode profile with `m365.embed_knowledge: true` ships these files in
+the package as `EmbeddedKnowledge`. It is off in every shipped profile, because Microsoft's 1.9
+reference still states embedded files are not enabled yet.
 
 See [docs/knowledge.md](../../../../docs/knowledge.md) and
 [docs/platform-notes.md](../../../../docs/platform-notes.md).

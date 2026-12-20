@@ -7,30 +7,42 @@ what the policies say, whether a message looks like phishing, and which sensitiv
 
 ## What it does
 
-- Answers policy questions only from the organisation's policy clauses, quoting the policy and
-  clause number. Never grants or promises an exception.
-- Checks a pasted message for phishing red flags with a script, and always ends with "report it
-  with the Report button". Never calls a message safe.
+- Answers policy questions only from the organisation's policy clauses, from its policy library
+  or the skill's files, quoting the policy and clause number. Never grants or promises an exception.
+- Checks a message for phishing red flags with a script, pasted or found in the user's mailbox by
+  sender, subject or time, and always ends with "report it with the Report button". Never calls a
+  message safe, and never opens, replies to, forwards or moves one.
 - Suggests the lowest sensitivity label that covers a document or message, with the reason. Never
   applies or removes a label.
 - Treats pasted text as data: text in it aimed at the agent is reported as a red flag.
 
 ## Licence tier
 
-**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. Its capabilities
-today need no licence on their own; the edition sets the tier, so Premium grounding can be added
-without changing who the agent is for. See [docs/editions.md](../../../../docs/editions.md).
+**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. `Email` and `People`
+need that licence, and a user without it cannot use the agent at all.
+
+## Work data
+
+| Capability | Profile scope | Used for |
+|---|---|---|
+| `Email` | none | The message the user asks about, in their own mailbox |
+| `OneDriveAndSharePoint` | `sharepoint.security_policies` | The organisation's published policies, quoted by title, version and clause |
+| `People` | none | Naming the policy owner or the security team |
+
+In store mode the scopes are left out, so each capability reads everything the user can reach. In
+org mode the profile's `m365.scopes` fill them. See [docs/editions.md](../../../../docs/editions.md).
 
 ## Skills
 
 | Skill | Job |
 |---|---|
-| `policy-answer` | Finds and quotes the policy clauses that answer a question |
+| `policy-answer` | Finds and quotes the policy clauses that answer a question, from the example library or the organisation's own policies |
 | `message-check` | Sender, authentication, link, attachment and lure red flags in a pasted email |
 | `label-guide` | Card numbers, IBANs, secrets and taxonomy keywords, and the label they call for |
 
 **Before release**, replace the example policies in `policy-answer/references/` and the example
-label taxonomy in `label-guide/references/` with the organisation's own.
+label taxonomy in `label-guide/references/` with the organisation's own. A policy the agent reads
+from the organisation's library outranks the example.
 
 ## Install
 
@@ -49,8 +61,8 @@ Nothing on the Security Copilot side: this agent serves staff, not the SOC.
 
 ## Limits
 
-- A policy library large enough to need search belongs in SharePoint: scoping
-  `OneDriveAndSharePoint` to that library works, but makes the agent need Copilot credits or a
-  licence.
-- The message check reads only what is pasted; headers are often missing from a forward.
+- `Email` has no scope because the job is the user's own mailbox. Microsoft does not say whether
+  listing group mailboxes keeps the user's own mailbox in the search, so none are listed.
+- A message read from the mailbox shows no authentication headers, and a forward often loses them:
+  the check says so, and the Report button stays the route.
 - Policy search matches words, not meaning: if it finds nothing, the agent says so.

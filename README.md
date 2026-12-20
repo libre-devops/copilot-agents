@@ -53,7 +53,7 @@ Security Copilot. All read only, every schedule off until you set one.
 
 | Edition | For | Licence | Agents |
 |---|---|---|---|
-| **Premium** | the main line: skills, scripts and, next, your own SharePoint, connectors and mail | a Microsoft 365 Copilot licence for every user | all 11 below |
+| **Premium** | the main line: skills, scripts and, next, your own SharePoint, connectors and mail | a Microsoft 365 Copilot licence for every user | all 13 below |
 | **Basic** | Copilot Chat users without a licence | none, or pay-as-you-go metering | none yet |
 
 Both editions share fragments, skills and knowledge; the folder an agent lives in decides its
@@ -69,6 +69,8 @@ Microsoft 365 Copilot, Premium edition.
 | `detection-rule-author` | yes | Writes and reviews Sentinel and Defender detection rules with test cases |
 | `kql-hunt-author` | yes | Writes and reviews hunting KQL for Defender and Sentinel |
 | `agent-reviewer` | yes | Reviews agent manifests for data reach, write actions and missing injection rules |
+| `graph-permissions-advisor` | yes | Least privileged Microsoft Graph permissions for an app, and reviews what one asks for |
+| `azure-custom-role-author` | yes | Writes and reviews least privilege Azure custom roles, preferring a built-in role |
 | `terraform-author` | no | Terraform to the Libre DevOps Terraform Standard |
 | `logic-app-author` | no | Logic App Standard workflow definitions |
 | `azure-infra-consultant` | no | Azure design and review to the house standards |

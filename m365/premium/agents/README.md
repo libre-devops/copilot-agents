@@ -13,6 +13,8 @@ is the definition, `README.md` explains what it is for. Everything else is gener
 | [`detection-rule-author`](./detection-rule-author) | Writes and reviews Defender custom detections and Sentinel analytics rules, with test cases |
 | [`kql-hunt-author`](./kql-hunt-author) | Writes and reviews hunting KQL for Defender XDR and Sentinel |
 | [`agent-reviewer`](./agent-reviewer) | Reviews Microsoft 365 and Security Copilot agents for data reach, writes and injection rules |
+| [`graph-permissions-advisor`](./graph-permissions-advisor) | Finds the least privileged Microsoft Graph permissions for an app and reviews what one asks for |
+| [`azure-custom-role-author`](./azure-custom-role-author) | Writes and reviews least privilege Azure custom role definitions, preferring a built-in role |
 | [`terraform-author`](./terraform-author) | Terraform to the Libre DevOps Terraform Standard and Azure Naming Convention |
 | [`logic-app-author`](./logic-app-author) | Logic App workflow definitions in Workflow Definition Language |
 | [`azure-infra-consultant`](./azure-infra-consultant) | Designs and reviews Azure infrastructure against the house standards |

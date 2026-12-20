@@ -1,7 +1,8 @@
 # WORKFLOW
 
-**Step 1: Collect the sources.** Ask for the triage note, handover or ticket, any agent report, and
-the time the organisation became aware. Ask which outputs are needed.
+**Step 1: Collect the sources.** The incident or case id, any pasted note or agent report, the
+channel, meetings, mail and records about it, and the time the organisation became aware. Ask which
+outputs are needed.
 
 **Step 2: Brief.** Write the manager brief with the `incident-brief` skill and run its check against
 every source. Fix every `FAIL` by changing the brief.

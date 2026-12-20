@@ -15,10 +15,15 @@ Microsoft 365, in layers, because no single one is sufficient:
    rules and Microsoft's limits), and the licence tier the agent's edition allows.
 3. Store text policy 1140.9 as errors: none of the listed instructional phrases, URLs, emoji or
    hidden characters in names, descriptions, instructions or starters, and at least three
-   conversation starters. Other word forms of the listed phrases are warnings. One name: the app
-   manifest short name, the declarative agent name and any plugin's name_for_human are identical.
-4. House rules: no em or en dashes, instruction headroom reported.
-5. Brand leakage: for a profile other than the default, any default token value that the profile
+   conversation starters, each depends_on naming a capability the agent declares. Other word forms
+   of the listed phrases are warnings. One name: the app manifest short name, the declarative agent
+   name and any plugin's name_for_human are identical.
+4. Build mode, from the profile's m365.mode (Copilot agent validation guidelines, Must fix). Store:
+   every node of Email, TeamsMessages, Meetings, OneDriveAndSharePoint and GraphConnectors is empty,
+   and Dataverse, EmbeddedKnowledge, ScenarioModels and sensitivity_label are absent (line of
+   business only). Org: the scope limits (Teams urls 5, group mailboxes 25, meetings 5).
+5. House rules: no em or en dashes, instruction headroom reported.
+6. Brand leakage: for a profile other than the default, any default token value that the profile
    changed but that still appears in the output.
 
 Usage:
@@ -33,10 +38,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import struct
 import sys
 from pathlib import Path
 
+import rebrand
 import yaml
 
 import common
@@ -51,6 +58,9 @@ MAX_BUILDER_NAME = 30
 MIN_STARTERS = 3  # Copilot agent validation guidelines: at least three working starters
 EMBEDDED_SUFFIXES = {".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".txt", ".pdf"}
 MAX_EMBEDDED_BYTES = 1_048_576
+# Dependency names that contain the brand (the ldo command, libre-devops-helpers): the same list
+# rebrand keeps as written, so they are not brand leakage either.
+DEPENDENCY_NAMES = re.compile("|".join(rebrand.PROTECTED))
 # App icons (https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/design/
 # design-teams-app-icon-store-appbar): colour 192 x 192, outline 32 x 32 white on transparent.
 ICON_SIZES = {"color": (192, 192), "outline": (32, 32)}
@@ -152,6 +162,22 @@ def lint_declarative_agent(path: Path, profile: dict) -> None:
     for number, starter in enumerate(starters, 1):
         text = f"{starter.get('title', '')}\n{starter.get('text', '')}"
         policy(where, f"conversation starter {number}", text)
+    declared = {cap.get("name") for cap in manifest.get("capabilities", []) or []}
+    for number, starter in enumerate(starters, 1):
+        for dependency in starter.get("depends_on", []) or []:
+            kind, ident = dependency.get("name"), dependency.get("id")
+            if kind != "capabilities":
+                error(
+                    where,
+                    f"conversation starter {number} depends_on name is {kind!r}, it must be "
+                    "'capabilities'",
+                )
+            elif ident not in declared:
+                error(
+                    where,
+                    f"conversation starter {number} depends on {ident}, which the agent does not declare, "
+                    "so the starter never shows",
+                )
     if len(starters) < MIN_STARTERS:
         error(
             where,
@@ -182,6 +208,9 @@ def lint_declarative_agent(path: Path, profile: dict) -> None:
                     error(where, f"embedded file not present in the package: {filename}")
                 elif target.stat().st_size > MAX_EMBEDDED_BYTES:
                     error(where, f"embedded file over 1 MB: {filename}")
+
+    for message in common.mode_findings(manifest, profile["m365"]["mode"]):
+        error(where, message)
 
     name = manifest.get("name") or ""
     if len(name) > MAX_BUILDER_NAME:
@@ -372,9 +401,9 @@ def lint_brand_leakage(path: Path, profile: dict, defaults: dict) -> None:
     """Report default-profile branding that survived into a rebranded render.
 
     Only tokens whose value this profile changed: a profile that keeps the default brand on purpose
-    (the integration example) is not leaking it.
+    (the integration example) is not leaking it. Dependency names are taken out first.
     """
-    text = path.read_text(encoding="utf-8").lower()
+    text = DEPENDENCY_NAMES.sub(" ", path.read_text(encoding="utf-8")).lower()
     for key, value in defaults.items():
         value = str(value)
         if not value or str(profile["tokens"].get(key, "")) == value:

@@ -16,11 +16,13 @@ is crossed.
 | `kql-hunt-author` | Microsoft Learn Kusto, Defender XDR and Azure, your docs site | none | `kql-column-check`, `hunt-file`, `test-cases` |
 | `detection-rule-author` | Microsoft Learn Defender XDR, Azure and Kusto, your docs site | none | `rule-check`, `test-cases`, `kql-column-check` |
 | `agent-reviewer` | Microsoft Learn Microsoft 365, Copilot and legal, your docs site | none | `manifest-check`, `skill-check`, `scc-check` |
+| `graph-permissions-advisor` | Microsoft Learn Graph, Entra and Exchange, your registry namespace | none | `graph-permission-lookup`, `graph-permission-review`, `graph-permission-render` |
+| `azure-custom-role-author` | Microsoft Learn Azure and CLI, the HashiCorp provider registry, your registry namespace | none | `rbac-role-check`, `rbac-builtin-compare`, `rbac-role-render` |
 | `audit-evidence` | Microsoft Learn Entra, Purview, Defender XDR and Graph | none | `evidence-plan`, `evidence-index-check` |
 | `security-helper` | none | none | `policy-answer`, `message-check`, `label-guide` |
 | `incident-explainer` | none | none | `incident-brief`, `stakeholder-messages`, `notification-clock` |
 
-The six agents with skills carry their reference facts in the skills (`references/` in each skill
+The eight agents with skills carry their reference facts in the skills (`references/` in each skill
 folder), which travel in the app package, rather than in knowledge files a person uploads by hand.
 They also declare `CodeInterpreter`, so the skill scripts can run.
 
@@ -40,22 +42,19 @@ it off in the Copilot UI without a new package.
 
 ## EmbeddedKnowledge, and why it is off by default
 
-An agent can list files under `embedded_knowledge` to have them emitted as the `EmbeddedKnowledge`
-capability. No shipped agent does, and nothing is emitted unless you ask for it:
+A profile in `org` mode with `m365.embed_knowledge: true` ships each agent's `knowledge_files` in
+its package as the `EmbeddedKnowledge` capability, next to the manifest. Every shipped profile
+leaves it off.
 
-```bash
-uv run tools/render.py --with-embedded-knowledge
-```
-
-The reason is recorded in [platform-notes.md](platform-notes.md): the capability is in the schema,
-but Microsoft's 1.9 reference still states embedded files are not enabled yet. Rendering it by default
-would ship a package the platform may reject. Turn it on once your tenant supports it.
+Two reasons, recorded in [platform-notes.md](platform-notes.md): Microsoft's 1.9 reference still
+states embedded files are not enabled, and embedded files are line of business only, so a store
+package can never carry them. Turn it on once your tenant supports it.
 
 Limits, enforced by both the renderer and the linter:
 
-- At most **10** files, each **1 MB** or smaller.
-- Types: `.doc`, `.docx`, `.ppt`, `.pptx`, `.xls`, `.xlsx`, `.txt`, `.pdf`. JSON is not on that
-  list, so a JSON source is emitted with a `.txt` name.
+- At most **10** files, each **1 MB** or smaller. An agent with more knowledge files fails the
+  render: cut the list in an `agent_overrides` entry.
+- Types: `.doc`, `.docx`, `.ppt`, `.pptx`, `.xls`, `.xlsx`, `.txt`, `.pdf`.
 
 ## Uploaded knowledge is the default, and it comes first
 
@@ -208,19 +207,22 @@ agent's capabilities:
 
 ```yaml
 # profiles/acme.yaml
-tokens:
-  docs_url: contoso.sharepoint.com/sites/PlatformEngineering
+m365:
+  mode: org
+  scopes:
+    sharepoint:
+      engineering_standards: [https://contoso.sharepoint.com/sites/PlatformEngineering]
 
 agent_overrides:
   terraform-author:
     capabilities:
       - name: OneDriveAndSharePoint
-        items_by_url:
-          - url: https://contoso.sharepoint.com/sites/PlatformEngineering
+        scope: sharepoint.engineering_standards
 ```
 
 The override replaces that agent's capabilities entirely and is per agent, so the others keep their
-defaults. The renderer rejects an override naming an agent that does not exist, and the build guide
+defaults. Tenant URLs need `org` mode: a store package leaves every scope empty (see
+[editions.md](editions.md)). The renderer rejects an override naming an agent that does not exist, and the build guide
 changes to tell you to add SharePoint rather than website URLs.
 
 Pick the source that matches where your standards actually live:
@@ -240,14 +242,14 @@ Two consequences of permission-respecting sources worth planning for:
 
 ## Adding a tenant knowledge source
 
-`OneDriveAndSharePoint` and `GraphConnectors` are tenant specific, so no useful default exists for a
-public repository. To point an agent at your own content, add to the agent's `capabilities`:
+`OneDriveAndSharePoint` and `GraphConnectors` are tenant specific, so the URLs and connection ids
+live in the profile, never in the agent. The agent names a purpose:
 
 ```yaml
   - name: OneDriveAndSharePoint
-    items_by_url:
-      - url: https://contoso.sharepoint.com/sites/PlatformEngineering
+    scope: sharepoint.engineering_standards
 ```
 
-Omitting both `items_by_url` and `items_by_sharepoint_ids` grants the agent **every** SharePoint and
-OneDrive source in the organisation. Scope it deliberately.
+and an `org`-mode profile lists the sites under `m365.scopes.sharepoint.engineering_standards`. An
+empty list, or any `store`-mode profile, leaves the node out, which grants the agent **every**
+SharePoint and OneDrive source the user can open. In your own catalogue, scope it deliberately.

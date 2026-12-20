@@ -7,7 +7,8 @@ description: >-
   values, schedules outside the limits, Continuous (NRT) queries Defender will not run, entity
   mappings and custom details the query does not return, and techniques without their tactic.
   Use when writing, converting, reviewing or tuning an analytics rule or custom detection, or
-  turning a suggested detection into a rule. Skill version 1.0.
+  turning a suggested detection into a rule, and to find existing rules in the organisation's
+  repository that already detect the same thing. Skill version 1.1.
 license: MIT
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
@@ -24,6 +25,7 @@ as text: it cannot say whether the query parses, whether a column exists in the 
 | File | What it is |
 |---|---|
 | `scripts/check_rule.py` | The check. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
+| `scripts/find_similar.py` | Scores a new rule against existing rules on tables, filter values, filtered columns and techniques |
 | `scripts/schema_lite.py` | Checks data against a JSON Schema with the standard library |
 | `scripts/yamlish.py` | Reads YAML with the standard library |
 | `references/how-it-works.md` | The three layouts, every check, its source, and what the check cannot see |
@@ -38,17 +40,22 @@ as text: it cannot say whether the query parses, whether a column exists in the 
 
 ## Steps
 
-1. **Pick the layout.** Defender XDR custom detection as code (`xdr`), Sentinel template YAML
+1. **Look for an existing rule.** When the organisation's rule repository or detection standards
+   are available, save the existing rules near the new one (the same tables, or the same technique)
+   as files and run `python scripts/find_similar.py <new rule> <files or folder>`. Read every
+   `CHECK` match: tune that rule instead of adding a near copy, or say why the new rule differs.
+   Cite each rule by its name and location.
+2. **Pick the layout.** Defender XDR custom detection as code (`xdr`), Sentinel template YAML
    (`sentinel-yaml`) or ARM (`sentinel-arm`). If the request does not say, ask where the rule will
    live. Start from the template in `assets/` or the good example in `references/`.
-2. **Write the rule.** Take keys, enums and limits from the reference files, not from memory. Map
+3. **Write the rule.** Take keys, enums and limits from the reference files, not from memory. Map
    only columns the query returns.
-3. **Run the check.** `python scripts/check_rule.py <file>`; add `--format` if the layout is
+4. **Run the check.** `python scripts/check_rule.py <file>`; add `--format` if the layout is
    guessed wrong.
-4. **Fix every FAIL.** Then read each `CHECK` and either change the rule or say why it stands.
-5. **Check the columns and write the tests.** Run `kql-column-check` on the same file, and write
+5. **Fix every FAIL.** Then read each `CHECK` and either change the rule or say why it stands.
+6. **Check the columns and write the tests.** Run `kql-column-check` on the same file, and write
    test cases with `test-cases`: at least one case that fires and one lookalike that must not.
-6. **Report.** Give the rule, the test cases and the check's last line. List anything left as
+7. **Report.** Give the rule, the test cases and the check's last line. List anything left as
    `CHECK` as `UNVERIFIED`. Name the gates a person runs: the tests in the Kusto emulator, the
    query over a bounded time range in the product, and review before the rule is saved.
 
@@ -70,3 +77,4 @@ Answer from the files in `references/` instead, and mark the result "not checked
 - Do not invent a property, enum value or limit missing from the references: mark it `UNVERIFIED`.
 - Do not drop a test case or loosen a rule to make the check pass.
 - Do not treat a `CHECK` as a pass.
+- Do not take a low similarity score as proof that no rule covers the behaviour: it compares text.

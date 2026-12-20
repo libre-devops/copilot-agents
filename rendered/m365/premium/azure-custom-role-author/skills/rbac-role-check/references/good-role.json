@@ -1,0 +1,18 @@
+{
+  "Name": "Web App Restart Operator",
+  "IsCustom": true,
+  "Description": "Restarts web apps and reads their configuration and logs in the assigned scope.",
+  "Actions": [
+    "Microsoft.Web/sites/read",
+    "Microsoft.Web/sites/restart/Action",
+    "Microsoft.Web/sites/providers/Microsoft.Insights/logDefinitions/read",
+    "Microsoft.Insights/diagnosticSettings/read",
+    "Microsoft.Resources/subscriptions/resourceGroups/read"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-prd-001"
+  ]
+}

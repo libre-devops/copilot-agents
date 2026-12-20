@@ -73,6 +73,11 @@ check profile:
 profiles:
     @for f in profiles/*.yaml; do n=$(basename "$f" .yaml); printf '  %-24s %s\n' "$n" "$(grep -m1 'brand_name:' "$f" | cut -d: -f2- | xargs)"; done
 
+# The profiles whose Microsoft 365 packages are for many organisations (m365.mode: store), one per
+# line. CI runs the store validation on these only.
+store-profiles:
+    @uv run python -c 'import sys; sys.path.insert(0, "tools"); import common; print(*(n for n in common.profile_names() if common.load_profile(n)["m365"]["mode"] == common.STORE), sep="\n")'
+
 # Create a profile. Asks for each value with a sensible default: press Enter to accept.
 # The new file is gitignored, so an internal profile cannot reach a public repository by accident.
 new-profile name:
