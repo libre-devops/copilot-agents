@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KNOWLEDGE = ROOT / "knowledge"
+KNOWLEDGE = ROOT / "m365" / "knowledge"
 PROFILES = ROOT / "profiles"
 DEFAULT_PROFILE = "default"
 BUILDER_URL = "https://m365.cloud.microsoft/agents/new"
@@ -88,7 +88,7 @@ def main() -> int:
     if run(["tools/render.py", "--profile", profile]) != 0:
         print("failed. Run `uv run just render", profile, "` for the full output.")
         return 1
-    out = Path("rendered") if profile == DEFAULT_PROFILE else Path("build") / profile
+    out = Path("rendered") / "m365" if profile == DEFAULT_PROFILE else Path("build") / profile / "m365"
     agents = sorted(p.name for p in (ROOT / out).iterdir() if p.is_dir() and p.name != "assets")
     done(f"{len(agents)} agents")
 

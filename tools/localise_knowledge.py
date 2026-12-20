@@ -42,8 +42,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-AGENTS = ROOT / "agents"
-KNOWLEDGE = ROOT / "knowledge"
+AGENTS = ROOT / "m365" / "agents"
+KNOWLEDGE = ROOT / "m365" / "knowledge"
 LOCAL = KNOWLEDGE / "local"
 PROFILES = ROOT / "profiles"
 

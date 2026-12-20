@@ -37,7 +37,7 @@ jobs:
         run: uv run tools/lint.py
 
       - name: Check the knowledge packs render into every agent
-        run: test -s rendered/terraform-author/knowledge/terraform-standards.txt
+        run: test -s rendered/m365/terraform-author/knowledge/terraform-standards.txt
 
       - name: Regenerate icons and check for drift
         run: |

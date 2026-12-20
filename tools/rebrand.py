@@ -56,7 +56,7 @@ def tracked_files(include_sources: bool) -> list[Path]:
         rel = path.relative_to(ROOT)
         if set(rel.parts) & SKIP_DIRS or rel.name in SKIP_FILES:
             continue
-        if rel.parts[0] == "knowledge" and rel.suffix == ".txt":
+        if rel.parts[:2] == ("m365", "knowledge") and rel.suffix == ".txt":
             continue
         if rel.as_posix() == "knowledge/sources.yaml" and not include_sources:
             continue

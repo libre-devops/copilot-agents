@@ -33,7 +33,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-KNOWLEDGE = ROOT / "knowledge"
+KNOWLEDGE = ROOT / "m365" / "knowledge"
 SOURCES = KNOWLEDGE / "sources.yaml"
 
 # Agent Builder allows 20 uploaded files, and each embedded .txt may be up to 512 MB. The practical

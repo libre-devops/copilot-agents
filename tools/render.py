@@ -49,14 +49,14 @@ import make_icons
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-AGENTS = ROOT / "agents"
-FRAGMENTS = ROOT / "fragments"
-RENDERED = ROOT / "rendered"
+AGENTS = ROOT / "m365" / "agents"
+FRAGMENTS = ROOT / "m365" / "fragments"
+RENDERED = ROOT / "rendered" / "m365"
 BUILD = ROOT / "build"
 DIST = ROOT / "dist"
 ASSETS = ROOT / "assets"
 PROFILES = ROOT / "profiles"
-KNOWLEDGE = ROOT / "knowledge"
+KNOWLEDGE = ROOT / "m365" / "knowledge"
 DEFAULT_PROFILE = "default"
 
 # {{token}} placeholders substituted from the profile. Chosen to avoid colliding with the manifest's
@@ -694,7 +694,7 @@ def render_one(agent_id: str, profile: dict, embedded: bool, dest_root: Path) ->
 
 def package_one(agent_id: str, profile: dict, source_root: Path) -> Path:
     version = str(profile["package"]["version"])
-    dist = DIST if profile["id"] == DEFAULT_PROFILE else DIST / profile["id"]
+    dist = DIST / "m365" if profile["id"] == DEFAULT_PROFILE else DIST / profile["id"] / "m365"
     dist.mkdir(parents=True, exist_ok=True)
     target = dist / f"{agent_id}-{version}.zip"
     source = source_root / agent_id
@@ -763,7 +763,7 @@ def main() -> int:
             print(f"  {app_id}: {', '.join(owners)}", file=sys.stderr)
         return 1
 
-    live_root = RENDERED if args.profile == DEFAULT_PROFILE else BUILD / args.profile
+    live_root = RENDERED if args.profile == DEFAULT_PROFILE else BUILD / args.profile / "m365"
 
     with tempfile.TemporaryDirectory() as tmp:
         # In --check mode render into a scratch tree and compare. A gate that writes to the thing it

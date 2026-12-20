@@ -37,7 +37,7 @@ from jsonschema import Draft4Validator
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "schema" / "declarative-agent-v1.8.schema.json"
-RENDERED = ROOT / "rendered"
+RENDERED = ROOT / "rendered" / "m365"
 BUILD = ROOT / "build"
 PROFILES = ROOT / "profiles"
 DEFAULT_PROFILE = "default"
@@ -234,7 +234,7 @@ def main() -> int:
         profile = argv[index + 1]
         del argv[index : index + 2]
 
-    root = RENDERED if profile == DEFAULT_PROFILE else BUILD / profile
+    root = RENDERED if profile == DEFAULT_PROFILE else BUILD / profile / "m365"
     if not root.is_dir():
         print(f"nothing to lint at {root}, run `just render {profile}` first", file=sys.stderr)
         return 2

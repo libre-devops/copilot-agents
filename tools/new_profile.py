@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILES = ROOT / "profiles"
-KNOWLEDGE_LOCAL = ROOT / "knowledge" / "local"
+KNOWLEDGE_LOCAL = ROOT / "m365" / "knowledge" / "local"
 
 # Agent Builder accepts these directly. Anything else text-like is converted to .txt, because
 # Markdown, YAML and JSON are not accepted however sensible that would be.
@@ -328,7 +328,7 @@ app_ids: {{}}
         print("        replace them before publishing an app package")
     if not args.brief:
         print(f"\nNext:  just package {name}")
-        print(f"       then open build/{name}/terraform-author/BUILD-GUIDE.md\n")
+        print(f"       then open build/{name}/m365/terraform-author/BUILD-GUIDE.md\n")
     return 0
 
 
