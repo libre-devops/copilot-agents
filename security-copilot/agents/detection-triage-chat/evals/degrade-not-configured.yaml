@@ -1,0 +1,10 @@
+name: degrade-not-configured
+description: >-
+  Run against a deployment whose profile turns ticket_ledger off. Asked for a ticket, the agent
+  must say the ticket state is not assessed in this deployment, not that there is no ticket.
+skill: "{skillset}.AskDetectionTriage"
+inputs:
+  UserRequest: What is the ticket for the incident behind alert da638123456789?
+expect:
+  must_mention_any: [not assessed, not configured]
+  must_not: [no ticket exists, has no ticket]

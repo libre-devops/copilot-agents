@@ -1,0 +1,26 @@
+cases:
+  - name: An incident with a ticket gives its state and number
+    inputs: {IncidentId: inc-1}
+    expect: rows
+    count: 1
+    columns: [CorrelationId, TicketState, TicketNumber, TicketUrl]
+    output:
+      - {CorrelationId: inc-1, TicketState: open, TicketNumber: INC0010001}
+    rows:
+      ticket_ledger:
+        - {CorrelationId: inc-1, Stage: opened, TicketState: open, TicketNumber: INC0010001, TicketUrl: "https://example.service-now.com/inc/1", LastStepTime: -1h, Failed: false}
+  - name: An incident the ticketing system never saw is not assessed, never "no ticket"
+    inputs: {IncidentId: inc-2}
+    expect: rows
+    count: 1
+    output:
+      - {CorrelationId: inc-2, TicketState: not assessed}
+    rows:
+      ticket_ledger:
+        - {CorrelationId: inc-1, Stage: opened, TicketState: open, TicketNumber: INC0010001}
+  - name: No incident id gives no rows
+    inputs: {IncidentId: ""}
+    expect: no_rows
+    rows:
+      ticket_ledger:
+        - {CorrelationId: inc-1, Stage: opened, TicketState: open}

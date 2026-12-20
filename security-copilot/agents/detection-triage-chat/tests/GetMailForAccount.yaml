@@ -1,0 +1,20 @@
+cases:
+  - name: A message whose link the account clicked, and a message with a threat
+    inputs: {AccountUpn: ash@contoso.com, LookbackHours: "24"}
+    expect: rows
+    count: 2
+    columns: [Timestamp, SenderFromAddress, Subject, ThreatTypes, Clicks, ClickedThrough]
+    output:
+      - {Subject: Invoice, Clicks: 1, ClickedThrough: 1}
+      - {Subject: Payroll update, ThreatTypes: Phish}
+    rows:
+      email:
+        - {Timestamp: -2h, EmailRecord: message, NetworkMessageId: m1, SenderFromAddress: a@new-sender.example, RecipientEmailAddress: Ash@contoso.com, Subject: Invoice, DeliveryAction: Delivered}
+        - {Timestamp: -1h, EmailRecord: click, NetworkMessageId: m1, AccountUpn: ash@contoso.com, Url: "https://login.new-sender.example/a", ActionType: ClickAllowed, IsClickedThrough: true}
+        - {Timestamp: -3h, EmailRecord: message, NetworkMessageId: m2, SenderFromAddress: hr@lookalike.example, RecipientEmailAddress: ash@contoso.com, Subject: Payroll update, DeliveryAction: Blocked, ThreatTypes: Phish}
+  - name: Clean mail nobody clicked gives no rows
+    inputs: {AccountUpn: ash@contoso.com, LookbackHours: "24"}
+    expect: no_rows
+    rows:
+      email:
+        - {Timestamp: -2h, EmailRecord: message, NetworkMessageId: m3, SenderFromAddress: colleague@contoso.com, RecipientEmailAddress: ash@contoso.com, Subject: Lunch, DeliveryAction: Delivered}

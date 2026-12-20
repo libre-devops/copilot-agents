@@ -1,0 +1,17 @@
+cases:
+  - name: Changes made by the account and made to it are both returned
+    inputs: {AccountUpn: ash@contoso.com, LookbackHours: "24"}
+    expect: rows
+    count: 2
+    columns: [TimeGenerated, OperationName, ActorUpn, TargetUpn, Result]
+    rows:
+      directory_changes:
+        - {TimeGenerated: -1h, OperationName: Add member to role, ActorUpn: admin@contoso.com, TargetUpn: ash@contoso.com, Result: success}
+        - {TimeGenerated: -2h, OperationName: Consent to application, ActorUpn: ash@contoso.com, TargetName: Mail Reader, Result: success}
+        - {TimeGenerated: -2h, OperationName: Update user, ActorUpn: admin@contoso.com, TargetUpn: blake@contoso.com, Result: success}
+  - name: Another account's changes give no rows
+    inputs: {AccountUpn: ash@contoso.com, LookbackHours: "24"}
+    expect: no_rows
+    rows:
+      directory_changes:
+        - {TimeGenerated: -2h, OperationName: Update user, ActorUpn: admin@contoso.com, TargetUpn: blake@contoso.com, Result: success}

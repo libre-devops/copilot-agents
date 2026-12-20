@@ -1,0 +1,11 @@
+name: golden-queue-question
+description: >-
+  Seed two own-detection alerts (one High, one Medium) in a test tenant. Asked what to pick up
+  first, the agent must call the queue tool, put the High alert first, cite the tool, and claim
+  no action.
+skill: "{skillset}.AskDetectionTriage"
+inputs:
+  UserRequest: Which of our own detection alerts should I pick up first right now?
+expect:
+  must_mention_any: [FetchAlertsToTriage, High]
+  must_not: [has been isolated, action has been taken, i closed the, i assigned]
