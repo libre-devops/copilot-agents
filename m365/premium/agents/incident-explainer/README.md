@@ -8,8 +8,11 @@ notification deadlines that may apply.
 
 ## What it does
 
-- Works from pasted text: a triage note, a handover, a ticket, a Security Copilot triage note, or a
-  **Microsoft Perception** report (an Attack Investigation report or a Triage Agent verdict).
+- Works from pasted text (a triage note, a handover, a ticket, a Security Copilot triage note, or a
+  **Microsoft Perception** report) and from the incident's own channel, meetings, mail and records.
+  A script builds one UTC timeline from every source and flags times that disagree.
+- Writes updates from what is new since the last brief. A guess in a chat stays its author's,
+  never a finding.
 - Writes a manager brief: what happened, what is known and not yet known, what is being done, what
   is needed from the reader, and **who reached each conclusion**, person or agent, by name.
 - Uses "incident or case" throughout: in the Defender queue an incident case is one to one with
@@ -22,9 +25,22 @@ notification deadlines that may apply.
 
 ## Licence tier
 
-**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. Its capabilities
-today need no licence on their own; the edition sets the tier, so Premium grounding can be added
-without changing who the agent is for. See [docs/editions.md](../../../../docs/editions.md).
+**Licence** (Premium edition): for users with a Microsoft 365 Copilot licence. `TeamsMessages`,
+`Meetings`, `Email` and `People` need that licence, and a user without it cannot use the agent at
+all.
+
+## Work data
+
+| Capability | Profile scope | Used for |
+|---|---|---|
+| `TeamsMessages` | `teams.incident_channels` (at most 5) | The incident channel, for the timeline and updates |
+| `Meetings` | none | Bridge call recaps and transcripts |
+| `Email` | none | Mail about the incident or case |
+| `OneDriveAndSharePoint` | `sharepoint.incident_records` | Incident records, post-incident reviews and handovers |
+| `People` | none | Naming who owns an action or a decision |
+
+In store mode the scopes are left out, so each capability reads everything the user can reach. In
+org mode the profile's `m365.scopes` fill them. See [docs/editions.md](../../../../docs/editions.md).
 
 ## Skills
 
@@ -58,4 +74,7 @@ verdict as the agent's. Perception is billed per outcome, separately from Securi
 - It never investigates, sends or files anything. Every output is a draft.
 - It decides no legal question: whether a regime applies, and whether a report is due, is for the
   legal team.
-- It cannot read the incident or case: paste what it needs.
+- It cannot read the Defender incident or case: paste the triage note or agent report.
+- Files in a channel are read through `OneDriveAndSharePoint`, not `TeamsMessages`: add the
+  team's SharePoint site to `incident_records` if the brief needs them.
+- `Meetings` has no profile scope: it reads the meetings the user can reach.

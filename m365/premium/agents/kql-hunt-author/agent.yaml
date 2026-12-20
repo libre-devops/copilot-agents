@@ -19,6 +19,7 @@ instructions:
   - kql/craft.md
   - kql/workflow.md
   - shared/grounding.md
+  - shared/work-data.md
   - skills/precedence.md
   - shared/output-contract.md
 
@@ -43,6 +44,11 @@ capabilities:
   # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
   # declared; it needs no licence (docs/platform-notes.md).
   - name: CodeInterpreter
+  # Premium grounding. A scope names a profile purpose: filled in org mode, left out in store mode.
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.detection_standards
+  - name: GraphConnectors
+    scope: connectors.code_repositories
 
 user_overrides:
   - path: "$.capabilities[?(@.name == 'WebSearch')]"
@@ -73,6 +79,11 @@ conversation_starters:
     text: "Translate this Defender XDR hunting query to Sentinel tables, and say what does not map."
   - title: Keep this hunt
     text: "Write this query up as a hunt file with test rows so the team can rerun it."
+  - title: Our hunts
+    text: "Find our existing hunts for OAuth consent abuse and improve the best one."
+    depends_on:
+      - name: capabilities
+        id: GraphConnectors
 
 package:
   full_name: "{{brand_name}} KQL Hunt Author"

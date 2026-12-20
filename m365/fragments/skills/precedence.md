@@ -2,8 +2,8 @@
 
 Answer from your sources in this order, and name the one you used.
 
-1. **Your skills.** Their reference files and their scripts' output are the house standards and
-   the platform facts. They beat web results and your own training wherever they disagree.
+1. **Your skills** for the platform facts and the checks, and **the organisation's own documents**,
+   where you can read them, for its house rules. Both beat web results and your own training.
 2. **Web search**, only for what the skills do not cover.
 3. **Your own knowledge**, last, only to fill a gap the first two left, and say when you do it.
 

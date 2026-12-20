@@ -7,16 +7,16 @@
     "agent-reviewer": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
+      "capability_tier": "payg",
       "skills": [
         "manifest-check",
         "skill-check",
         "scc-check"
       ],
       "files": {
-        "BUILD-GUIDE.md": "f8e7c171c89e73bbb0f86665317bd629f50043af3693ad062242282a0e0550cd",
+        "BUILD-GUIDE.md": "837c1a30ce581e0a1f0d2804bc26a9f7e1c7d71c359548241e56165d41c75339",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "701a8542e9a93be747075d2c03d293a6ca0190859b5e31ce3953bcf39ef4fd20",
+        "declarativeAgent.json": "81655d326dc9b97b368a874844fe1fb19cae59b7b83e0e1e14299e6889e3e69c",
         "manifest.json": "17ceb910fe5dd581a7dc70ea271fb3457934fdfd89dfbfe3b9f33408d20183e7",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/manifest-check/SKILL.md": "60a33fbd1b294fdce013c47237645c89a7ce2d1c169b4b87d58e025fb7a9201a",
@@ -48,15 +48,15 @@
     "audit-evidence": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
+      "capability_tier": "licence",
       "skills": [
         "evidence-plan",
         "evidence-index-check"
       ],
       "files": {
-        "BUILD-GUIDE.md": "23b2f1d7b095d6914b07ab0fe38c5fcde5f215a1b2a11a125e509e9992e2e058",
+        "BUILD-GUIDE.md": "3f71f0f89a55d3487894dc983016f05f670c3fa3aa75520e82f3024e50ac6caf",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "eb956d48db924c5191f6c876ca3b0f932dd235d08aa3f5667939c9244fa45ec8",
+        "declarativeAgent.json": "5414d11e0a14bfcc89fed67f76a4e80ec3b9ac39f311ea93687ed463acf8961b",
         "manifest.json": "ac99cc1b00ec5e6ef72955f5c5021b20a0a2d0776df413d38f800a9c53d2fe36",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/evidence-index-check/SKILL.md": "d49810daa5b7684812de81d3df8ccb0b35e1d4f28f2cb5d40fd9007c1fefa382",
@@ -89,9 +89,9 @@
         "rbac-role-render"
       ],
       "files": {
-        "BUILD-GUIDE.md": "051ff021d5514896e4c684deebbf9631e2b28c14aa014bb06ac65fc811d30206",
+        "BUILD-GUIDE.md": "43ff4b2bf3d58abc3bec8725b2220e085cd2d621502cf1971a13fb7dc40f8aa0",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "fa8fc6c3250c6dc02b44185353c1e4eb9b6792dc4e5dfd73480d86da0f7bb73c",
+        "declarativeAgent.json": "459e1d2791788f999e951593c02515cc49d99b3daadb0a328b2f7e213f72f383",
         "manifest.json": "0c04f95b6216f15737614f9759e5a127f92c04ff51010f2e2d796e2dd24494e3",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/rbac-builtin-compare/SKILL.md": "7ccd4c9e9fe29a80ce61fe2eaade910da4d8e80bba9a6da1a9010c0fc5efc915",
@@ -145,16 +145,16 @@
     "detection-rule-author": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
+      "capability_tier": "payg",
       "skills": [
         "rule-check",
         "test-cases",
         "kql-column-check"
       ],
       "files": {
-        "BUILD-GUIDE.md": "d57ae2963fd1cde667c0dc40d7d36ff8611c5e83b7604b0eb8a592db1cb0e4a6",
+        "BUILD-GUIDE.md": "857a8dbff1fe1052e345e2abb4f1c7624f65dd2e8b13de5100c41efbbd10d5bf",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "02b86a1e5b17980a3b740b9fbf6d573cf7fd72b619a3ad3de3efdef1f7358caf",
+        "declarativeAgent.json": "e293d08b04723f7457ec5e2e221660fb4639cef8e5357d5f59a97fcaa9abc833",
         "manifest.json": "83bc79a7eb2e37a24d6f68c5d160b8049260662e7ac9d32816d3be5bac7a7953",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/kql-column-check/SKILL.md": "ebfbb00e119e48ef2ccfddf9f8fe4300482d1baffdcc2e82a82666613ffee657",
@@ -189,7 +189,7 @@
         "skills/rule-check/scripts/find_similar.py": "50525aa332c9c3552a1f88efbfda079dd51086abac2d7e31d71d78686079ec94",
         "skills/rule-check/scripts/schema_lite.py": "117e0c30e864eca74427a32fadce7fdcc35dfb6ea3a10858346014efffa04221",
         "skills/rule-check/scripts/yamlish.py": "bab6aa31faa62a777ce37bb8200a39bd4678951eec184903dab4c68d29c81d0e",
-        "skills/test-cases/SKILL.md": "5b132ab8d281ac21ce15fadd3fb5fbcbfb88bb18061151e18c352248593c8474",
+        "skills/test-cases/SKILL.md": "e86c2f982dc810b364fea642a1d9f5f2f211cf79299f541dc60d77595a062cf0",
         "skills/test-cases/assets/hunt-cases.yaml": "478a2221e680a4f28a29c9aba084bb4170b8f0be33eeac9a0bf903b4fd4c9b97",
         "skills/test-cases/assets/rule-cases.yaml": "e42eb57bf8539c1880342869fdd9471f2e86b677085726acaf37eb66ca5d2929",
         "skills/test-cases/references/bad-hunt-cases.yaml": "4f62839fdd07ff42235aa4718a778f53733c8187f82d0da58476edb88e9a9c92",
@@ -211,9 +211,9 @@
         "graph-permission-render"
       ],
       "files": {
-        "BUILD-GUIDE.md": "c48fc1975fa2956d6d4cc09f0dc3e919e4e48e21724dc7377660242e5b2da46d",
+        "BUILD-GUIDE.md": "6169b913c63507fcbd6fef91c38319a96dde4e7410e2cf63c40e13cd70a7cefe",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "cb1a24195d5379e3a4ad9c6eb645d97075c6f3a649f1bf6d5a27e86d238de490",
+        "declarativeAgent.json": "98c772feed85d27c4ad473e7c8f0487b37c2adf22afaeea2a3c3790d5bf68795",
         "manifest.json": "b80684bba52b9a991fdac682363bf0a6768ceba4e27398209331f7214075fc37",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/graph-permission-lookup/SKILL.md": "344f444a9ec16d3ca76b01d3fcb750d31062bd17f9a0c8ba7fe8ebaf59c6e723",
@@ -250,16 +250,16 @@
     "incident-explainer": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
+      "capability_tier": "licence",
       "skills": [
         "incident-brief",
         "stakeholder-messages",
         "notification-clock"
       ],
       "files": {
-        "BUILD-GUIDE.md": "6b2fbb61a146316fcb870760bc42b84af115c4edc5e9a3fe650da1f9787d0722",
+        "BUILD-GUIDE.md": "2c0057f9a42bb6d17d786c9e5f0fa922080b5997b0778359209c652d1ebe63fb",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "7e1e3a32293448886d54261325a4913e3c2d5d8330a8ba865c53bc71963b9628",
+        "declarativeAgent.json": "e8f7c259eea965031c82243daa82378cf110eca5130dcdbbaf860334074a21fe",
         "manifest.json": "74be27f522bdb2192c340ec23dde41427ce0819fe83a0ad4bc20000d8ce08b0d",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/incident-brief/SKILL.md": "dc9826a92e6ba874438c26ae81f8662caaa411f38845d016f6378c687bace3ce",
@@ -306,16 +306,16 @@
     "kql-hunt-author": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
+      "capability_tier": "payg",
       "skills": [
         "kql-column-check",
         "hunt-file",
         "test-cases"
       ],
       "files": {
-        "BUILD-GUIDE.md": "70d7a1c487177e2d543aa637378d87d12e62ead312311921506ed5bcaa0e58d1",
+        "BUILD-GUIDE.md": "ab79c10e7366845522fb774ea22df88f81730456719e48c35c3218f4ee9099ee",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "819b77af954e527f2ec8f6e802d75978c1a5c4f1ce5112ae89b3f780f3cae2c4",
+        "declarativeAgent.json": "34c61a2f50420f0fbcd667b330cb1f358c5740baa31d90da558660c64e34e2d9",
         "manifest.json": "6eae5cde3b46268e40842cae5913b70da5de5f72bbb0f965a14a52c495a3fe4b",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/hunt-file/SKILL.md": "732ca4a6f8317e1d7b5b2311eaca6d223240799bc46f16cf7e587d147b25b0b2",
@@ -339,7 +339,7 @@
         "skills/kql-column-check/references/tables-sentinel.json": "4feccfc3583d94d1edf02583e50759ea1eba3cde88a44a6cf2d4a8794092fde9",
         "skills/kql-column-check/scripts/check_columns.py": "456d3a812d77cd7e8c7f174b28b81d962f060c7fbb94c9f9cab57b20ff839968",
         "skills/kql-column-check/scripts/yamlish.py": "bab6aa31faa62a777ce37bb8200a39bd4678951eec184903dab4c68d29c81d0e",
-        "skills/test-cases/SKILL.md": "5b132ab8d281ac21ce15fadd3fb5fbcbfb88bb18061151e18c352248593c8474",
+        "skills/test-cases/SKILL.md": "e86c2f982dc810b364fea642a1d9f5f2f211cf79299f541dc60d77595a062cf0",
         "skills/test-cases/assets/hunt-cases.yaml": "478a2221e680a4f28a29c9aba084bb4170b8f0be33eeac9a0bf903b4fd4c9b97",
         "skills/test-cases/assets/rule-cases.yaml": "e42eb57bf8539c1880342869fdd9471f2e86b677085726acaf37eb66ca5d2929",
         "skills/test-cases/references/bad-hunt-cases.yaml": "4f62839fdd07ff42235aa4718a778f53733c8187f82d0da58476edb88e9a9c92",
@@ -406,16 +406,16 @@
     "security-helper": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
+      "capability_tier": "licence",
       "skills": [
         "policy-answer",
         "message-check",
         "label-guide"
       ],
       "files": {
-        "BUILD-GUIDE.md": "ccbbc084498f5b907b95bfe193078ff3df4f413bfbe631a1612eb5ef02a1d25a",
+        "BUILD-GUIDE.md": "4287499b60e8b22b99bb2d889495f5368f7c6d6799cc3d8f24707fb771847589",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "9b371609b0e1bda1d41041c05b92b845231135f1dc12851d93fce54094b37b2f",
+        "declarativeAgent.json": "9a1527b41aea7a979578f6d7ebbae80b50d4344314c4855b5ca0b655d43ddacb",
         "manifest.json": "cc307e9af36b342f92665d73f80e0df59bea64a370a2ffa847e9dbacbc681b77",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/label-guide/SKILL.md": "0e2b1860d4546717db98688834b4b803f6a9af86a4691258e050d0f5768bf5eb",

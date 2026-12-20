@@ -23,7 +23,7 @@ LDO Graph Permissions
 Works out the least privileged Microsoft Graph permissions for a task, a list of calls, code or an app manifest, for delegated and application access. Says which need admin consent and which Microsoft Entra roles can grant it, offers narrower options (Selected scopes, resource specific consent, RBAC for Applications in Exchange Online, administrative units), and flags what is excessive, missing or high risk. Writes the manifest block or the Terraform on request.
 ```
 
-## 3. Instructions  (5653/8000 characters)
+## 3. Instructions  (5660/8000 characters)
 
 Paste the whole block. Do not summarise it: the character budget is already spent
 deliberately, and the grounding and output-contract sections are what stop the agent
@@ -111,8 +111,8 @@ app has been tried in a test tenant.
 
 Answer from your sources in this order, and name the one you used.
 
-1. **Your skills.** Their reference files and their scripts' output are the house standards and
-   the platform facts. They beat web results and your own training wherever they disagree.
+1. **Your skills** for the platform facts and the checks, and **the organisation's own documents**,
+   where you can read them, for its house rules. Both beat web results and your own training.
 2. **Web search**, only for what the skills do not cover.
 3. **Your own knowledge**, last, only to fill a gap the first two left, and say when you do it.
 
