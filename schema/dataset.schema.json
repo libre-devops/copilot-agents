@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/libre-devops/copilot-agents/main/schema/dataset.schema.json",
+  "title": "Logical dataset (datasets/<name>.yaml)",
+  "description": "A logical dataset or reference list: the canonical columns KQL skills are written and tested against, and one adapter per backend that produces them. A profile picks the adapter (see docs/datasets.md). A reference list is a dataset whose canonical columns are a single string column named Value.",
+  "type": "object",
+  "required": ["name", "description", "columns", "adapters"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "description": "Equals the file name without .yaml.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "description": { "type": "string", "minLength": 1 },
+    "columns": {
+      "description": "Canonical columns. ASIM names where an ASIM schema exists.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/column" }
+    },
+    "optional_columns": {
+      "description": "Columns an adapter may leave empty (licence-gated). Each must also be in columns.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string" }
+    },
+    "adapters": {
+      "description": "One entry per backend (for example defender, sentinel). null means no adapter on that backend.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": {
+        "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/adapter" }]
+      }
+    }
+  },
+  "definitions": {
+    "kqlType": { "enum": ["bool", "datetime", "decimal", "dynamic", "guid", "int", "long", "real", "string", "timespan"] },
+    "column": {
+      "type": "object",
+      "required": ["name", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+        "type": { "$ref": "#/definitions/kqlType" },
+        "description": { "type": "string" }
+      }
+    },
+    "adapter": {
+      "type": "object",
+      "required": ["target", "query"],
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "description": "The KQL skill Target this adapter runs on.",
+          "enum": ["Defender", "Sentinel", "SentinelDataLake", "LogAnalytics", "Kusto"]
+        },
+        "query": { "description": "A tabular expression that returns the canonical columns.", "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "settings": {
+          "description": "Extra KQL skill settings this target needs (Kusto: Cluster, Database).",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "tables": {
+          "description": "Schemas of custom physical tables the query reads, for the Kusto emulator. Built-in Microsoft tables come from ldo.",
+          "type": "object",
+          "additionalProperties": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/column" } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/libre-devops/copilot-agents/main/schema/kql-tests.schema.json",
+  "title": "Kusto emulator cases for one KQL skill or dataset adapter",
+  "description": "The xdr-detections hunt test format (ldo xdr hunts test) plus inputs, run by ldo copilot test. Skill cases (security-copilot/agents/<id>/tests/<SkillName>.yaml) use canonical dataset tables; adapter cases (datasets/tests/<name>.<backend>.yaml) use physical tables.",
+  "type": "object",
+  "required": ["cases"],
+  "additionalProperties": false,
+  "properties": {
+    "cases": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/case" } }
+  },
+  "definitions": {
+    "case": {
+      "type": "object",
+      "required": ["name", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "\\S" },
+        "description": { "type": "string" },
+        "inputs": {
+          "description": "Values for the skill's {{Inputs}}, filled before the run.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        },
+        "expect": { "enum": ["rows", "no_rows"] },
+        "count": { "description": "Exactly this many rows; only with expect: rows.", "type": "integer", "minimum": 1 },
+        "columns": {
+          "description": "Columns the result must have.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "\\S" }
+        },
+        "rows": {
+          "description": "Table name to a list of rows. A column a row leaves out is empty. Times may be now, an offset such as -10m, or a time with its zone.",
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "if": { "properties": { "expect": { "const": "no_rows" } }, "required": ["expect"] },
+      "then": { "not": { "required": ["count"] } }
+    }
+  }
+}
