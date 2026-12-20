@@ -71,11 +71,11 @@ Microsoft 365 Copilot, Premium edition.
 | `agent-reviewer` | yes | Reviews agent manifests for data reach, write actions and missing injection rules |
 | `graph-permissions-advisor` | yes | Least privileged Microsoft Graph permissions for an app, and reviews what one asks for |
 | `azure-custom-role-author` | yes | Writes and reviews least privilege Azure custom roles, preferring a built-in role |
-| `terraform-author` | no | Terraform to the Libre DevOps Terraform Standard |
-| `logic-app-author` | no | Logic App Standard workflow definitions |
-| `azure-infra-consultant` | no | Azure design and review to the house standards |
-| `powershell-author` | no | PowerShell 7 to the house style |
-| `mde-exclusion-reviewer` | no | Reviews Defender for Endpoint exclusions against the never-exclude lists |
+| `terraform-author` | yes | Terraform to the Libre DevOps Terraform Standard |
+| `logic-app-author` | yes | Logic App Standard workflow definitions |
+| `azure-infra-consultant` | yes | Azure design and review to the house standards |
+| `powershell-author` | yes | PowerShell 7 to the house style |
+| `mde-exclusion-reviewer` | yes | Reviews Defender for Endpoint exclusions against the never-exclude lists |
 
 Each agent's folder has a README with its licence tier, what it reads and its limits.
 
@@ -85,9 +85,11 @@ Each agent's folder has a README with its licence tier, what it reads and its li
 Podman or Docker for the Kusto emulator.
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh     # macOS and Linux
-winget install --id=astral-sh.uv                    # Windows
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
+
+Linux and macOS. On Windows, use WSL: the recipes run in `sh`. `just actionlint` and
+`just secret-scan` fetch Linux x86_64 releases; on macOS install actionlint and gitleaks with brew.
 
 ## Quick start
 
@@ -157,7 +159,8 @@ render) then lint. `uv run just test` runs pytest for the tools and every skill'
   on, and have no skills yet. Each agent README states its tier.
 - Security Copilot runs spend SCUs from your capacity. Schedules ship off and each fetch returns at
   most `max_items` items (default 5). Microsoft Perception is billed separately, per outcome.
-- Security Copilot agents run as a user account, which must exist first and cannot use PIM.
+- Security Copilot custom agents run as an existing user account chosen at setup, with its access
+  and permissions. A dedicated agent identity is offered only for Microsoft-built agents.
 - Both platforms change often. Dated findings are in
   [docs/platform-notes.md](./docs/platform-notes.md).
 
@@ -179,8 +182,9 @@ render) then lint. `uv run just test` runs pytest for the tools and every skill'
 ## Forking
 
 `uv run just rebrand` rewrites the repository for a fork: names, URLs, the app id namespace and the
-Security Copilot names. Run it once, just after you fork, before anything is installed. CI runs it
-on a scratch copy and then the gate, so a rebrand always builds.
+Security Copilot names. Dependencies keep their names: the `ldo` CLI from `libre-devops-helpers`,
+its `--ldo` flag and its `LDO` override. Run it once, just after you fork, before anything is
+installed. CI runs it on a scratch copy and then the gate, so a rebrand always builds.
 
 ## Privacy
 
@@ -196,4 +200,16 @@ at the licence.
 
 ## Licence
 
-[MIT](./LICENSE).
+The code, fragments, profiles and agent definitions are [MIT](./LICENSE). Data and documents that
+came from elsewhere keep their own licences:
+
+- Knowledge files: [m365/knowledge/ATTRIBUTION.md](./m365/knowledge/ATTRIBUTION.md), and each
+  file's header (MIT, CC BY 4.0, MPL 2.0).
+- Skill reference data: each skill's `references/sources.md`, and the `license` field in its
+  `SKILL.md`.
+- Microsoft schemas in `schema/microsoft/`: Microsoft's, byte for byte, with no licence statement
+  of their own (see its README).
+
+Learn text ships only where its public source repository grants a licence (CC BY 4.0, listed in
+`ATTRIBUTION.md`): Learn's own terms are for personal, non-commercial use. The rule for skills is
+that data from a Learn page without such a licence is kept as facts in our own words, with a link.

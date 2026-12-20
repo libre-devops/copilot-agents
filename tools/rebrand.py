@@ -59,16 +59,30 @@ ATTRIBUTION = "m365/knowledge/ATTRIBUTION.md"
 FORK_PROFILES = ("default.yaml", "azure-soc-accelerator.yaml")
 
 # Kept exactly as written: projects a fork still uses, which do not move when the fork is renamed.
-# tools/lint.py skips the same names in its brand leakage check.
+# tools/lint.py skips the same names in its brand leakage check. The ldo CLI (libre-devops-helpers
+# on PyPI) keeps its command, its --ldo flag and its LDO override, wherever they are written.
 PROTECTED = [
-    r"libre-devops-helpers(?:==[^\s\"'`]+)?(?:\s+ldo\b)?",  # the ldo CLI on PyPI, and its command
+    # The package, its pinned version (a literal or a workflow expression) and its command.
+    r"libre-devops-helpers(?:==(?:\$\{\{[^}\n]*\}\}|[^\s\"'`]+))?(?:\s+ldo\b)?",
     r"libre-devops/ldo-cli",
     r"\bldo-cli\b",
     r"\bLDO_VERSION\b",
-    r"\bldo(?=\s+(?:copilot|xdr)\b)",
+    # The LDO override: a shell assignment, just's env("LDO", ...) and a workflow env key.
+    r"\bLDO=\"[^\"\n]*\"",
+    r"env\(\"LDO\"",
+    r"\bLDO:[ \t]+uvx?\b[^\n]*",
+    r"`LDO`",  # in backticks, prose always means the override variable
+    # The --ldo flag of tools/sca, its argparse field and the just variable behind it.
+    r"--ldo\b(?:\s+\"[^\"\n]*\")?",
+    r"\bargs\.ldo\b",
+    r"\bsca_ldo\b",
+    # Prose naming the command.
+    r"`?\bldo`?(?=\s+(?:copilot|xdr|CLI|command|release|runs|matches)\b)",
     r"libre-devops/azure-soc-accelerator",
     r"libre-devops/xdr-detections",
 ]
+# Lines that install, run or override the ldo CLI. A rebrand must leave each one exactly as it was.
+CLI_LINE = re.compile(r"libre-devops-helpers|--ldo\b|env\(\"LDO\"|\bLDO=|\bLDO:[ \t]+uvx?\b")
 
 
 def tracked_files(include_sources: bool) -> list[Path]:
@@ -166,6 +180,15 @@ def build_mapping(values: dict[str, str]) -> dict[str, str]:
         "craigthackerx@gmail.com": values["email"],
     }
     return {k: v for k, v in mapping.items() if v and k != v}
+
+
+def broken_cli_lines(original: str, updated: str) -> list[str]:
+    """Lines that install, run or override the ldo CLI and did not survive a rewrite unchanged."""
+    before = [line for line in original.splitlines() if CLI_LINE.search(line)]
+    after = [line for line in updated.splitlines() if CLI_LINE.search(line)]
+    if before == after:
+        return []
+    return [line.strip() for line in before if line not in after] or [line.strip() for line in before]
 
 
 def rewrite(text: str, mapping: dict[str, str]) -> tuple[str, int]:
@@ -312,6 +335,7 @@ def main() -> int:
         print(f"    {key:<24} -> {value}")
 
     changes: list[tuple[Path, int, str]] = []
+    broken: list[str] = []
     for path in tracked_files(include_sources):
         try:
             original = path.read_text(encoding="utf-8")
@@ -320,6 +344,14 @@ def main() -> int:
         updated, count = rewrite(original, mapping)
         if count:
             changes.append((path, count, updated))
+            broken += [f"{path.relative_to(ROOT)}: {line}" for line in broken_cli_lines(original, updated)]
+
+    if broken:
+        print("\n  ERROR these values would rewrite how the ldo CLI is installed or run:", file=sys.stderr)
+        for line in broken:
+            print(f"    {line}", file=sys.stderr)
+        print("  Nothing written. Add the form to PROTECTED in tools/rebrand.py.\n", file=sys.stderr)
+        return 1
 
     if not changes:
         print("\n  Nothing to change.\n")

@@ -43,9 +43,10 @@ Sources: [build from a YAML file](https://learn.microsoft.com/en-us/copilot/secu
 A custom agent runs as **an existing user account** chosen at setup. Creating an Entra agent
 identity is offered only for Microsoft-built agents.
 
-- The account and its permissions must exist before setup. Plugins read data on behalf of it.
-- It cannot use PIM or a Temporary Access Pass. If its sign-in expires, the agent stops: use a long
-  sign-in lifetime and protect the account with Conditional Access.
+- The account and its permissions must exist before setup. The agent uses its credentials and
+  inherits its access and permissions while it is active
+  ([agents overview](https://learn.microsoft.com/en-us/copilot/security/agents-overview)).
+- Use a dedicated account with only the roles below, protected by Conditional Access.
 - An identity without every permission the manifest needs fails with
   `ForbiddenIdentityConfiguration` or a related identity error.
 

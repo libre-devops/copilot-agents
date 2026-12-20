@@ -64,6 +64,16 @@ DEPENDENCY_NAMES = re.compile("|".join(rebrand.PROTECTED))
 # App icons (https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/design/
 # design-teams-app-icon-store-appbar): colour 192 x 192, outline 32 x 32 white on transparent.
 ICON_SIZES = {"color": (192, 192), "outline": (32, 32)}
+# Every skill records where its data came from (references/sources.md: file, source, licence, date,
+# sha256, changes) and its SKILL.md `license` names MIT for the code and each data licence, for
+# example "MIT; data CC BY 4.0, see references/sources.md". Warnings while the skills catch up
+# (review of 20 December 2026); set True to make them errors.
+SKILL_LICENCE_ERRORS = False
+DATA_LICENCES = {
+    "CC BY 4.0": re.compile(r"\bCC[ -]?BY\b", re.IGNORECASE),
+    "MPL 2.0": re.compile(r"\bMPL\b"),
+    "Apache 2.0": re.compile(r"\bApache\b"),
+}
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -367,16 +377,51 @@ def lint_app_manifest(path: Path) -> None:
         )
 
 
+def skill_licence_findings(skill_dir: Path) -> list[str]:
+    """What is missing from a skill's licence record: references/sources.md, and a `license` that
+    names MIT for the code and every data licence sources.md lists."""
+    findings: list[str] = []
+    sources = skill_dir / "references" / "sources.md"
+    listed = sources.read_text(encoding="utf-8") if sources.is_file() else ""
+    if not listed:
+        findings.append(
+            "references/sources.md is missing: list each data file with its source, licence, date, "
+            "sha256 and changes"
+        )
+    md = skill_dir / "SKILL.md"
+    data, _ = skill_rules.parse_front_matter(md.read_text(encoding="utf-8")) if md.is_file() else (None, "")
+    licence = data.get("license") if isinstance(data, dict) else None
+    if not isinstance(licence, str) or not licence.strip():
+        findings.append('SKILL.md has no license: say "MIT" for the code and name each data licence')
+        return findings
+    if "MIT" not in licence:
+        findings.append(f"license {licence!r} does not name MIT, the licence of the code")
+    missing = [
+        name
+        for name, pattern in DATA_LICENCES.items()
+        if pattern.search(listed) and not pattern.search(licence)
+    ]
+    if missing:
+        findings.append(
+            f"license {licence!r} does not name {', '.join(missing)}, which references/sources.md "
+            "lists: for example \"MIT; data CC BY 4.0, see references/sources.md\""
+        )
+    return findings
+
+
 def lint_source_skills() -> None:
-    """Every skill in m365/skills/, from source: the SKILL.md rules and file placement."""
+    """Every skill in m365/skills/, from source: the SKILL.md rules, file placement and licences."""
     if not SKILLS.is_dir():
         return
     for skill_dir in sorted(p for p in SKILLS.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
+        where = f"m365/skills/{skill_dir.name}"
         skill_errors, skill_warnings = skill_rules.check_skill(skill_dir)
         for message in skill_errors:
-            error(f"m365/skills/{skill_dir.name}", message)
+            error(where, message)
         for message in skill_warnings:
-            warn(f"m365/skills/{skill_dir.name}", message)
+            warn(where, message)
+        for message in skill_licence_findings(skill_dir):
+            (error if SKILL_LICENCE_ERRORS else warn)(where, message)
 
 
 def lint_readme(agent_id: str) -> None:

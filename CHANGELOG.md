@@ -20,16 +20,18 @@ from one repository and one profile.
   (evidence plans per control), `graph-permissions-advisor` (least privileged Microsoft Graph
   permissions, reviews of what an app asks for) and `azure-custom-role-author` (least privilege
   Azure custom roles, built-in roles first).
-- 21 Agent Skills (`m365/skills/`): `policy-answer`, `message-check`, `label-guide`,
+- 27 Agent Skills (`m365/skills/`): `policy-answer`, `message-check`, `label-guide`,
   `incident-brief`, `stakeholder-messages`, `notification-clock`, `evidence-plan`,
   `evidence-index-check`, `rule-check`, `test-cases`, `kql-column-check`, `hunt-file`,
   `manifest-check`, `skill-check`, `scc-check`, `graph-permission-lookup`,
   `graph-permission-review`, `graph-permission-render`, `rbac-role-check`,
-  `rbac-builtin-compare`, `rbac-role-render`. Packaged in each app package and as one Agent
+  `rbac-builtin-compare`, `rbac-role-render`, `terraform-standard-check`, `azure-name-check`,
+  `logic-app-workflow-check`, `powershell-script-check`, `mde-exclusion-check`,
+  `azure-region-check`. See `docs/authoring.md` for which agent uses which. Packaged in each app package and as one Agent
   Builder zip per skill. Reference data is extracted from public sources by each skill's
   `extract/` scripts, and every script has tests.
-- `CodeInterpreter` on the eight agents with skills, and a fallback in every skill for when its
-  script cannot run.
+- `CodeInterpreter` on all 13 agents, which all have skills, and a fallback in every skill for when
+  its script cannot run.
 - Logical datasets and reference lists, so the Security Copilot agents run on Defender, Sentinel or
   an organisation's own tables. Optional datasets for a SOAR ticket ledger, a detection catalogue
   and Defender cases, all off by default.
