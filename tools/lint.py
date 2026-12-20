@@ -66,9 +66,9 @@ DEPENDENCY_NAMES = re.compile("|".join(rebrand.PROTECTED))
 ICON_SIZES = {"color": (192, 192), "outline": (32, 32)}
 # Every skill records where its data came from (references/sources.md: file, source, licence, date,
 # sha256, changes) and its SKILL.md `license` names MIT for the code and each data licence, for
-# example "MIT; data CC BY 4.0, see references/sources.md". Warnings while the skills catch up
-# (review of 20 December 2026); set True to make them errors.
-SKILL_LICENCE_ERRORS = False
+# example "MIT; data CC BY 4.0, see references/sources.md". Errors: every skill has both since the
+# review of 20 December 2026.
+SKILL_LICENCE_ERRORS = True
 DATA_LICENCES = {
     "CC BY 4.0": re.compile(r"\bCC[ -]?BY\b", re.IGNORECASE),
     "MPL 2.0": re.compile(r"\bMPL\b"),

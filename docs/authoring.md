@@ -74,8 +74,7 @@ changes, and the `license` field says the code is MIT and names each data licenc
 `MIT; data CC BY 4.0, see references/sources.md`. Data from a Learn page whose source repository
 grants no licence is kept as facts in our own words, with a link, never quoted. The linter reports a
 missing `sources.md`, a missing `license`, or a licence in the Licence column of `sources.md` that
-the field does not name (warnings for now; `SKILL_LICENCE_ERRORS` in `tools/lint.py` makes them
-errors).
+the field does not name, as an error.
 
 The Licence cell names the licence first (`CC BY 4.0, (c) Microsoft`); only its start is read, so
 "Not confirmed: the page names a repository (CC BY 4.0)" ships no licensed text. Facts carry no

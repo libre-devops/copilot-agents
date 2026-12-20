@@ -68,7 +68,7 @@ def test_licence_without_mit_is_reported(tmp_path: Path) -> None:
 def test_findings_are_warnings_until_switched_to_errors(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, as_errors: bool
 ) -> None:
-    add_skill(tmp_path, "check-thing")
+    add_skill(tmp_path, "check-thing", licensed=False)
     monkeypatch.setattr(lint, "SKILLS", tmp_path / "m365" / "skills")
     monkeypatch.setattr(lint, "SKILL_LICENCE_ERRORS", as_errors)
     monkeypatch.setattr(lint, "errors", [])

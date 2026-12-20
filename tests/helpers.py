@@ -29,15 +29,27 @@ def write(path: Path, text: str) -> Path:
     return path
 
 
-def add_skill(root: Path, name: str, *, version: str = "1.0", extra: dict[str, str] | None = None) -> Path:
-    """A minimal valid skill under m365/skills/, plus any extra files given as {path: text}."""
+def add_skill(
+    root: Path,
+    name: str,
+    *,
+    version: str = "1.0",
+    extra: dict[str, str] | None = None,
+    licensed: bool = True,
+) -> Path:
+    """A minimal valid skill under m365/skills/, plus any extra files given as {path: text}.
+
+    licensed=False leaves out the `license` field and references/sources.md, for the licence checks.
+    """
     skill = root / "m365" / "skills" / name
+    licence_line = "license: MIT; no extracted data, see references/sources.md" if licensed else ""
     write(
         skill / "SKILL.md",
         f"""
         ---
         name: {name}
         description: Checks a thing and reports what it found. Skill version {version}.
+        {licence_line}
         ---
 
         # {name}
@@ -47,6 +59,8 @@ def add_skill(root: Path, name: str, *, version: str = "1.0", extra: dict[str, s
     )
     write(skill / "scripts" / "check.py", "print('ok')\n")
     write(skill / "references" / "notes.md", "Reference notes.\n")
+    if licensed:
+        write(skill / "references" / "sources.md", "# Sources\n\nNo extracted data.\n")
     write(skill / "tests" / "test_check.py", "def test_ok():\n    assert True\n")
     for rel, text in (extra or {}).items():
         write(skill / rel, text)

@@ -70,7 +70,7 @@ def test_skill_zip_has_skill_md_at_its_root(repo: Path) -> None:
     skill_zip = repo / "dist" / "default" / "m365" / "skills" / "check-thing-2.3.zip"
     with zipfile.ZipFile(skill_zip) as z:
         names = sorted(z.namelist())
-    assert names == ["SKILL.md", "references/notes.md", "scripts/check.py"]
+    assert names == ["SKILL.md", "references/notes.md", "references/sources.md", "scripts/check.py"]
 
     with zipfile.ZipFile(repo / "dist" / "default" / "m365" / "premium" / "terraform-author-1.0.0.zip") as z:
         names = set(z.namelist())
