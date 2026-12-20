@@ -482,6 +482,29 @@ def test_an_adapter_that_reads_a_table_still_needs_a_rows_case(repo, profile):
     assert warnings == ["datasets/tests/quiet_list.sentinel.yaml: needs at least one case with expect: rows"]
 
 
+def test_instructions_naming_a_removed_skill_outside_a_block_fail(repo, lab):
+    edit_file(
+        agent_dir(repo) / "instructions.md",
+        "2. **Verdict.**",
+        "2. **Check.** Compare with GetSignInContext output.\n3. **Verdict.**",
+    )
+    errors, _ = run(lab, repo)
+    assert (
+        f"security-copilot/agents/{AGENT}: AGENT skill TriageAlert instructions name GetSignInContext, "
+        "which is not in its ChildSkills: this profile removed it, so wrap the text in "
+        "{{if skill:GetSignInContext}} ... {{end}}"
+    ) in errors
+
+
+def test_instructions_naming_a_skill_that_is_not_a_child_fail(repo, profile):
+    edit_file(agent_dir(repo) / "instructions.md", "2. **Verdict.**", "2. **Verdict.** Unlike GetOpenAlerts,")
+    errors, _ = run(profile, repo)
+    assert (
+        f"security-copilot/agents/{AGENT}: AGENT skill TriageAlert instructions name GetOpenAlerts, "
+        "which is not in its ChildSkills: add it to ChildSkills or reword"
+    ) in errors
+
+
 def test_a_non_string_default_value_in_the_output_fails(repo, profile):
     out = sca.output_dir("default", repo)
     sca.render(profile, repo, out)
