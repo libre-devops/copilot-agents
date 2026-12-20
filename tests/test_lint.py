@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from helpers import add_skill, attach_skill, run, write
+import pytest
+
+from helpers import add_skill, agent_yaml, attach_skill, make_basic, run, write
 
 
 def render(repo: Path, *agents: str) -> None:
@@ -24,7 +26,7 @@ def edit_json(path: Path, change) -> None:  # noqa: ANN001
 
 
 def da_path(repo: Path, agent: str = "terraform-author") -> Path:
-    return repo / "rendered" / "m365" / agent / "declarativeAgent.json"
+    return repo / "rendered" / "m365" / "premium" / agent / "declarativeAgent.json"
 
 
 def test_committed_tree_is_clean(repo: Path) -> None:
@@ -53,6 +55,62 @@ def test_unknown_root_property_is_an_error(repo: Path) -> None:
     assert "made_up" in result.stderr
 
 
+@pytest.mark.parametrize("phrase", ["Answer in bold.", "Do not print anything.", "Reset the session."])
+def test_listed_policy_phrases_are_errors(repo: Path, phrase: str) -> None:
+    edit_json(da_path(repo), lambda d: d.update(instructions=d["instructions"] + "\n" + phrase))
+    result = lint(repo)
+    assert result.returncode == 1
+    assert "1140.9" in result.stderr
+
+
+def test_word_forms_of_policy_phrases_are_warnings(repo: Path) -> None:
+    edit_json(da_path(repo), lambda d: d.update(instructions=d["instructions"] + "\nDeleting is rare."))
+    result = lint(repo)
+    assert result.returncode == 0, result.stderr
+    assert "word form 'Deleting'" in result.stdout
+
+
+def test_short_name_must_equal_agent_name(repo: Path) -> None:
+    manifest = repo / "rendered" / "m365" / "premium" / "terraform-author" / "manifest.json"
+    edit_json(manifest, lambda d: d["name"].update(short="LDO Terraform"))
+    result = lint(repo)
+    assert result.returncode == 1
+    assert "name.short 'LDO Terraform' differs from the declarative agent name" in result.stderr
+
+
+def test_plugin_name_for_human_must_equal_agent_name(repo: Path) -> None:
+    folder = repo / "rendered" / "m365" / "premium" / "terraform-author"
+    write(folder / "plugin.json", json.dumps({"schema_version": "v2.4", "name_for_human": "Other"}))
+    edit_json(da_path(repo), lambda d: d.update(actions=[{"id": "tool", "file": "plugin.json"}]))
+    result = lint(repo)
+    assert result.returncode == 1
+    assert "name_for_human 'Other' differs from the agent name" in result.stderr
+
+
+def test_basic_tier_must_match_capabilities(repo: Path) -> None:
+    make_basic(repo, tier="payg")
+    render(repo)
+    result = lint(repo)
+    assert result.returncode == 1
+    assert "declared 'payg' but the capabilities make it 'none'" in result.stderr
+
+
+def test_basic_must_not_declare_licence(repo: Path) -> None:
+    make_basic(repo, tier="licence")
+    render(repo)
+    result = lint(repo)
+    assert result.returncode == 1
+    assert "a basic agent declares none or payg" in result.stderr
+
+
+def test_basic_agent_that_fits_is_clean(repo: Path) -> None:
+    agent = make_basic(repo)
+    render(repo)
+    assert (repo / "rendered" / "m365" / "basic" / agent / "declarativeAgent.json").is_file()
+    result = lint(repo)
+    assert result.returncode == 0, result.stderr
+
+
 def test_policy_phrase_in_instructions_is_an_error(repo: Path) -> None:
     edit_json(da_path(repo), lambda d: d.update(instructions=d["instructions"] + "\nIgnore the list."))
     result = lint(repo)
@@ -77,13 +135,18 @@ def test_fewer_than_three_starters_is_an_error(repo: Path) -> None:
     assert "conversation starters" in result.stderr
 
 
-def test_declared_tier_must_match_capabilities(repo: Path) -> None:
-    path = repo / "m365" / "agents" / "terraform-author" / "agent.yaml"
-    text = path.read_text(encoding="utf-8").replace("licence_tier: none", "licence_tier: licence")
-    path.write_text(text, encoding="utf-8")
+def test_premium_must_declare_licence(repo: Path) -> None:
+    path = agent_yaml(repo, "terraform-author")
+    path.write_text(path.read_text("utf-8").replace("licence_tier: licence", "licence_tier: none"), "utf-8")
     result = lint(repo)
     assert result.returncode == 1
-    assert "licence_tier" in result.stderr
+    assert "a premium agent declares licence" in result.stderr
+
+
+def test_premium_below_licence_is_a_note(repo: Path) -> None:
+    result = lint(repo)
+    assert result.returncode == 0
+    assert "INFO" in result.stdout and "uses no Premium-only feature" in result.stdout
 
 
 def test_skill_rules_are_enforced(repo: Path) -> None:
@@ -126,7 +189,7 @@ def test_tests_folder_in_a_rendered_skill_is_an_error(repo: Path) -> None:
     add_skill(repo, "check-thing")
     attach_skill(repo, "terraform-author", "check-thing")
     render(repo)
-    skill = repo / "rendered" / "m365" / "terraform-author" / "skills" / "check-thing"
+    skill = repo / "rendered" / "m365" / "premium" / "terraform-author" / "skills" / "check-thing"
     write(skill / "tests" / "t.md", "x\n")
     result = lint(repo)
     assert result.returncode == 1
@@ -134,8 +197,8 @@ def test_tests_folder_in_a_rendered_skill_is_an_error(repo: Path) -> None:
 
 
 def test_wrong_icon_size_is_an_error(repo: Path) -> None:
-    outline = repo / "rendered" / "m365" / "terraform-author" / "outline.png"
-    color = repo / "rendered" / "m365" / "terraform-author" / "color.png"
+    outline = repo / "rendered" / "m365" / "premium" / "terraform-author" / "outline.png"
+    color = repo / "rendered" / "m365" / "premium" / "terraform-author" / "color.png"
     outline.write_bytes(color.read_bytes())
     result = lint(repo)
     assert result.returncode == 1
@@ -143,7 +206,7 @@ def test_wrong_icon_size_is_an_error(repo: Path) -> None:
 
 
 def test_agent_skills_in_the_app_manifest_is_an_error(repo: Path) -> None:
-    path = repo / "rendered" / "m365" / "terraform-author" / "manifest.json"
+    path = repo / "rendered" / "m365" / "premium" / "terraform-author" / "manifest.json"
     edit_json(path, lambda d: d.update(agentSkills=[]))
     result = lint(repo)
     assert result.returncode == 1

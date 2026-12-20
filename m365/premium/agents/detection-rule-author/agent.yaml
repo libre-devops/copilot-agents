@@ -1,0 +1,82 @@
+# {{brand_short}} Detection Rule Author. Source of truth for the rendered declarative agent manifest.
+# Render with: just render detection-rule-author
+---
+id: detection-rule-author
+name: "{{brand_short}} Detection Rule Author"
+description: >-
+  Writes and reviews Microsoft Defender XDR custom detections and Microsoft Sentinel analytics
+  rules, each with test cases: rows that must alert and lookalikes that must not. Writes Defender
+  rules as code in the xdr-detections YAML layout, and Sentinel rules as template YAML or ARM.
+  Checks every rule against the platform limits, every column against the published table schemas,
+  and every case file against the test format. Turns a hunt, a tuning proposal or a Microsoft
+  Perception detection draft into a reviewable rule kept in a repository.
+
+# Concatenated in order into the manifest `instructions` field, which caps at 8,000 characters.
+instructions:
+  - shared/literal-execution.md
+  - shared/house-style.md
+  - detection/purpose.md
+  - detection/rule.md
+  - detection/workflow.md
+  - shared/grounding.md
+  - skills/precedence.md
+  - shared/output-contract.md
+
+# Folders under m365/skills/. The renderer copies each into the package as skills/<id>/ and lists
+# it as agent_skills in declarativeAgent.json (declarative agent 1.9). At most 8.
+skills:
+  - rule-check
+  - test-cases
+  - kql-column-check
+
+# Premium edition: for users with a Microsoft 365 Copilot licence. The linter recomputes the
+# tier the capabilities need and notes when it is lower; see docs/editions.md.
+licence_tier: licence
+
+capabilities:
+  # Max 4 sites. Each URL takes at most two path segments and no query string.
+  - name: WebSearch
+    sites:
+      - url: https://learn.microsoft.com/en-us/defender-xdr
+      - url: https://learn.microsoft.com/en-us/azure
+      - url: https://learn.microsoft.com/en-us/kusto
+      - url: https://{{docs_url}}
+  # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
+  # declared; it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
+
+user_overrides:
+  - path: "$.capabilities[?(@.name == 'WebSearch')]"
+    allowed_actions: [remove]
+
+behavior_overrides:
+  # NOT discouraging model knowledge: the agent needs KQL fluency and attacker context that no
+  # reference file states. The skills make the platform limits and schemas win on facts.
+  special_instructions:
+    discourage_model_knowledge: false
+  default_response_mode: Auto
+
+disclaimer:
+  text: >-
+    A rule and its test cases, not a deployed detection. Run the cases, run the query over a
+    bounded time range in your own tenant, and review the rule before anyone saves it.
+
+conversation_starters:
+  - title: New Defender rule
+    text: "Write a Defender XDR custom detection for this behaviour, with its test cases."
+  - title: New Sentinel rule
+    text: "Write a Sentinel scheduled analytics rule for this behaviour, with entity mapping and test cases."
+  - title: Review a rule
+    text: "Review this rule and list only what is wrong or missing, including the limits it breaches."
+  - title: Hunt to rule
+    text: "Turn this hunting query into a detection rule with test cases, and say what tuning it still needs."
+  - title: Perception draft to rule
+    text: "Turn this Perception detection report into a rule with test cases that we can review and keep."
+  - title: Write test cases
+    text: "Write test cases for this rule: rows that must alert and lookalikes that must not."
+  - title: Continuous or scheduled
+    text: "Can this rule run continuously, or does it need a schedule? Show what stops it."
+
+package:
+  full_name: "{{brand_name}} Detection Rule Author"
+  short_description: Writes and reviews detection rules with test cases.

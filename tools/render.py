@@ -5,10 +5,11 @@
 # ///
 """Render the agents for one profile: Microsoft 365 Copilot and Security Copilot.
 
-Microsoft 365: each agent is authored once, in `m365/agents/<id>/agent.yaml`, with its instructions
-assembled from fragments under `m365/fragments/` and its skills copied from `m365/skills/`. This
-renderer substitutes the profile's tokens, concatenates the fragments, enforces every platform limit
-the manifest cannot enforce for itself, and writes declarative agent v1.9 and app manifest 1.31.
+Microsoft 365: each agent is authored once, in `m365/<edition>/agents/<id>/agent.yaml` (edition
+`premium` or `basic`), with its instructions assembled from fragments under `m365/fragments/` and its
+skills copied from `m365/skills/`. This renderer substitutes the profile's tokens, concatenates the
+fragments, enforces every platform limit the manifest cannot enforce for itself, and writes
+declarative agent v1.9 and app manifest 1.31 into `<output>/<edition>/<id>/`.
 
 Security Copilot: rendered by `tools/sca/` through the interface in its `__init__.py`. A checkout
 without it renders the Microsoft 365 half and says what it skipped.
@@ -51,10 +52,10 @@ import common
 import make_icons
 import skills as skill_rules
 from common import (
-    AGENTS,
     APP_MANIFEST_VERSION,
     APP_SCHEMA_URL,
     ASSETS,
+    BASIC,
     BUILD,
     DA_SCHEMA_URL,
     DA_VERSION,
@@ -76,7 +77,10 @@ LEFTOVER_RE = re.compile(r"\{\{.*?\}\}", re.S)
 # Declarative agent schema 1.9 limits (https://learn.microsoft.com/en-us/microsoft-365/copilot/
 # extensibility/declarative-agent-manifest-1.9, read 20 December 2026).
 MAX_INSTRUCTIONS = 8000
-MAX_NAME = 100
+# The schema allows 100, but the agent has one name: the app manifest short name (30) and the
+# declarative agent name must be identical (Copilot agent validation guidelines), and Agent Builder
+# allows 30.
+MAX_NAME = 30
 MAX_DESCRIPTION = 1000
 MAX_STARTERS = 12
 MAX_ACTIONS = 10
@@ -241,7 +245,11 @@ def build_declarative_agent(
             "knowledge source.",
         )
     if len(name) > MAX_NAME:
-        fail(agent_id, f"name is {len(name)} characters, the limit is {MAX_NAME}")
+        fail(
+            agent_id,
+            f"name {name!r} is {len(name)} characters, the limit is {MAX_NAME}. It is also the app "
+            "manifest short name, so shorten the agent name or the profile's brand_short.",
+        )
     if len(description) > MAX_DESCRIPTION:
         fail(agent_id, f"description is {len(description)} characters, the limit is {MAX_DESCRIPTION}")
 
@@ -295,13 +303,14 @@ def build_declarative_agent(
 
 def build_app_manifest(agent_id: str, spec: dict, profile: dict) -> dict:
     pkg = spec["package"]
-    short_name = pkg["short_name"]
+    # One name: the app manifest short name is the agent's name.
+    short_name = spec["name"]
     full_name = pkg["full_name"]
     short_desc = " ".join(pkg["short_description"].split())
     full_desc = " ".join(spec["description"].split())
 
     for value, limit, label in (
-        (short_name, MAX_APP_NAME_SHORT, "package.short_name"),
+        (short_name, MAX_APP_NAME_SHORT, "name"),
         (full_name, MAX_APP_NAME_FULL, "package.full_name"),
         (short_desc, MAX_APP_DESC_SHORT, "package.short_description"),
         (full_desc, MAX_APP_DESC_FULL, "description"),
@@ -337,6 +346,7 @@ def build_guide(
     knowledge: list[str],
     skill_zips: list[tuple[str, str]],
     tier: str,
+    edition: str,
 ) -> str:
     """A paste-ready guide for Agent Builder, which has no import path.
 
@@ -362,7 +372,7 @@ def build_guide(
             f"{MAX_BUILDER_NAME}.** Shorten it in the profile or the agent definition before you "
             "paste it.\n"
         )
-    tier_line = f"Licence tier: **{tier}**, which {common.TIER_TEXT[tier]}."
+    tier_line = f"Edition: **{edition}**. Licence tier: **{tier}**, which {common.TIER_TEXT[tier]}."
     if knowledge:
         tier_line += (
             " Uploading the knowledge files in section 4 needs pay-as-you-go metering or a licence."
@@ -591,8 +601,9 @@ def icon_source(profile: dict) -> Path:
 
 
 def load_spec(agent_id: str, profile: dict) -> dict:
-    raw = (AGENTS / agent_id / "agent.yaml").read_text(encoding="utf-8")
-    spec = yaml.safe_load(substitute(raw, profile["tokens"], f"m365/agents/{agent_id}/agent.yaml"))
+    source = common.m365_agent_dir(agent_id) / "agent.yaml"
+    raw = source.read_text(encoding="utf-8")
+    spec = yaml.safe_load(substitute(raw, profile["tokens"], source.relative_to(ROOT).as_posix()))
     if not isinstance(spec, dict):
         fail(agent_id, "agent.yaml must be a mapping")
     problems = common.schema_errors(M365_AGENT_SCHEMA, spec)
@@ -620,7 +631,15 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def guide_tier(edition: str, computed: str, declared: str | None) -> str:
+    """The tier the build guide states: a Premium agent is for licensed users whatever it uses."""
+    if edition == common.PREMIUM:
+        return "licence"
+    return declared if declared in common.EDITION_TIERS[edition] else computed
+
+
 def render_one(agent_id: str, profile: dict, embedded: bool, dest_root: Path) -> dict:
+    edition = common.m365_agents()[agent_id]
     spec = load_spec(agent_id, profile)
     instructions = compose_instructions(agent_id, spec["instructions"], profile["tokens"])
     check_dashes(agent_id, instructions)
@@ -631,12 +650,18 @@ def render_one(agent_id: str, profile: dict, embedded: bool, dest_root: Path) ->
     override = (profile.get("agent_overrides") or {}).get(agent_id, {})
     knowledge_files = override.get("knowledge_files", spec.get("knowledge_files", []))
     agent_skills = spec.get("skills", [])
+    if agent_skills and edition == BASIC:
+        fail(
+            agent_id,
+            "skills in a Basic agent are not supported yet: it is not confirmed that Copilot Chat "
+            "users without a licence get them. See docs/editions.md.",
+        )
     if len(agent_skills) > skill_rules.MAX_SKILLS_PER_AGENT:
         fail(agent_id, f"{len(agent_skills)} skills, the limit is {skill_rules.MAX_SKILLS_PER_AGENT}")
 
     # Wipe first. `--check` promises that rendered/ equals a fresh render, which is only true if
     # a file that is no longer produced also disappears.
-    out = dest_root / agent_id
+    out = dest_root / edition / agent_id
     if out.is_dir():
         shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -652,7 +677,9 @@ def render_one(agent_id: str, profile: dict, embedded: bool, dest_root: Path) ->
         skill_zips.append((skill, f"dist/{profile['id']}/m365/skills/{skill}-{version}.zip"))
 
     # The Agent Builder bridge. Not part of the app package: see tools/package.py.
-    guide = build_guide(agent_id, da, app, profile, knowledge_files, skill_zips, tier)
+    declared = override.get("licence_tier", spec.get("licence_tier"))
+    shown = guide_tier(edition, tier, declared)
+    guide = build_guide(agent_id, da, app, profile, knowledge_files, skill_zips, shown, edition)
     (out / "BUILD-GUIDE.md").write_text(guide, encoding="utf-8")
 
     for icon in ("color.png", "outline.png"):
@@ -694,10 +721,16 @@ def render_one(agent_id: str, profile: dict, embedded: bool, dest_root: Path) ->
     used = len(instructions)
     pct = used * 100 // MAX_INSTRUCTIONS
     print(
-        f"  {agent_id}: instructions {used}/{MAX_INSTRUCTIONS} ({pct}%), "
-        f"{len(agent_skills)} skill(s), tier {tier}, {len(files)} files"
+        f"  {edition}/{agent_id}: instructions {used}/{MAX_INSTRUCTIONS} ({pct}%), "
+        f"{len(agent_skills)} skill(s), tier {shown}, {len(files)} files"
     )
-    return {"licence_tier": tier, "skills": agent_skills, "files": files}
+    return {
+        "edition": edition,
+        "licence_tier": shown,
+        "capability_tier": tier,
+        "skills": agent_skills,
+        "files": files,
+    }
 
 
 def tree_drift(fresh: Path, live: Path, label: str) -> list[str]:
@@ -725,8 +758,24 @@ def write_inventory(path: Path, profile_id: str, agents: dict, extra: dict | Non
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def stale_folders(live_root: Path, editions: dict[str, str]) -> list[Path]:
+    """Rendered folders whose agent no longer exists in that edition, and unknown top-level folders."""
+    if not live_root.is_dir():
+        return []
+    stale = []
+    for top in sorted(p for p in live_root.iterdir() if p.is_dir()):
+        if top.name not in common.EDITIONS:
+            stale.append(top)
+            continue
+        stale += sorted(
+            p for p in top.iterdir() if p.is_dir() and editions.get(p.name) != top.name
+        )
+    return stale
+
+
 def render_m365(profile: dict, selected: list[str], args: argparse.Namespace) -> int:
-    available = common.m365_agent_ids()
+    editions = common.m365_agents()
+    available = list(editions)
     # Cross-agent check over every agent rather than only the selected ones: two agents sharing an
     # app id collide on install, and rendering one at a time must not hide that.
     ids: dict[str, list[str]] = {}
@@ -764,14 +813,15 @@ def render_m365(profile: dict, selected: list[str], args: argparse.Namespace) ->
             drifted: list[str] = []
             label = live_root.relative_to(ROOT).as_posix()
             for agent_id in selected:
-                drifted += tree_drift(dest_root / agent_id, live_root / agent_id, f"{label}/{agent_id}")
+                part = f"{editions[agent_id]}/{agent_id}"
+                drifted += tree_drift(dest_root / part, live_root / part, f"{label}/{part}")
             if whole:
                 write_inventory(dest_root / "inventory.json", profile["id"], inventory, inventory_extra)
                 drifted += tree_drift_file(dest_root / "inventory.json", live_root / "inventory.json", label)
-                stale = sorted(
-                    p.name for p in live_root.iterdir() if p.is_dir() and p.name not in available
-                ) if live_root.is_dir() else []
-                drifted += [f"{label}/{name}/ (no longer generated)" for name in stale]
+                drifted += [
+                    f"{label}/{p.relative_to(live_root).as_posix()}/ (no longer generated)"
+                    for p in stale_folders(live_root, editions)
+                ]
             return report_drift(drifted, label)
 
     # Keep inventory.json whole when only some agents were rendered, and drop agents that no longer
@@ -780,8 +830,8 @@ def render_m365(profile: dict, selected: list[str], args: argparse.Namespace) ->
     previous = {}
     if not whole and path.is_file():
         previous = json.loads(path.read_text(encoding="utf-8")).get("agents", {})
-    if whole and live_root.is_dir():
-        for stale in (p for p in live_root.iterdir() if p.is_dir() and p.name not in available):
+    if whole:
+        for stale in stale_folders(live_root, editions):
             shutil.rmtree(stale)
     write_inventory(path, profile["id"], {**previous, **inventory}, inventory_extra)
     return 0

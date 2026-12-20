@@ -26,7 +26,7 @@ DEFAULT_PROFILE = "default"
 BUILDER_URL = "https://m365.cloud.microsoft/agents/new"
 
 # The agent to start with. One working agent teaches the flow, and the rest are the same paste job.
-FIRST_AGENT = "terraform-author"
+FIRST_AGENT = "premium/terraform-author"
 
 
 def run(args: list[str], *, interactive: bool = False) -> int:
@@ -89,7 +89,14 @@ def main() -> int:
         print("failed. Run `uv run just render", profile, "` for the full output.")
         return 1
     out = Path("rendered") / "m365" if profile == DEFAULT_PROFILE else Path("build") / profile / "m365"
-    agents = sorted(p.name for p in (ROOT / out).iterdir() if p.is_dir() and p.name != "assets")
+    # Every edition folder: <out>/<edition>/<id>/. Premium first, the main line.
+    agents = [
+        f"{edition}/{p.name}"
+        for edition in ("premium", "basic")
+        if (ROOT / out / edition).is_dir()
+        for p in sorted((ROOT / out / edition).iterdir())
+        if p.is_dir()
+    ]
     done(f"{len(agents)} agents")
 
     step(4, total, "Linting")

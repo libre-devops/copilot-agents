@@ -12,9 +12,11 @@ Microsoft 365, in layers, because no single one is sufficient:
    declare draft-04 but use `const` and `propertyNames`, which a Draft 4 validator skips.
 2. Semantics the schemas do not express: one capability of each type, WebSearch URL shape, embedded
    files, icon sizes, the app manifest pointing at files that exist, agent skills (the Agent Skills
-   rules and Microsoft's limits), and the licence tier declared in the agent definition.
-3. Store text policy 1140.9 as errors: no instructional phrases, URLs, emoji or hidden characters in
-   names, descriptions, instructions or starters, and at least three conversation starters.
+   rules and Microsoft's limits), and the licence tier the agent's edition allows.
+3. Store text policy 1140.9 as errors: none of the listed instructional phrases, URLs, emoji or
+   hidden characters in names, descriptions, instructions or starters, and at least three
+   conversation starters. Other word forms of the listed phrases are warnings. One name: the app
+   manifest short name, the declarative agent name and any plugin's name_for_human are identical.
 4. House rules: no em or en dashes, instruction headroom reported.
 5. Brand leakage: for a profile other than the default, any default token value that the profile
    changed but that still appears in the output.
@@ -23,7 +25,7 @@ Usage:
     uv run tools/lint.py                     # the default profile, everything under rendered/
     uv run tools/lint.py --profile acme      # build/acme/
     uv run tools/lint.py --platform m365
-    uv run tools/lint.py rendered/m365/terraform-author
+    uv run tools/lint.py rendered/m365/premium/terraform-author
 
 Exit codes: 0 clean (warnings allowed), 1 errors, 2 usage.
 """
@@ -39,12 +41,12 @@ import yaml
 
 import common
 import skills as skill_rules
-from common import AGENTS, DEFAULT_PROFILE, M365_PLATFORM, ROOT, SC_PLATFORM, SCHEMA_FILES, SKILLS
+from common import BASIC, DEFAULT_PROFILE, M365_PLATFORM, ROOT, SC_PLATFORM, SCHEMA_FILES, SKILLS
 
 MAX_INSTRUCTIONS = 8000
 WARN_INSTRUCTIONS = 7600  # 95 percent of the cap, leaving 400 characters of buffer
-# Agent Builder's Name field allows 30 characters where the manifest allows 100. An over-long name
-# packages fine but cannot be typed into the builder, so this is a warning, not an error.
+# The agent's one name is also the app manifest short name (30), and Agent Builder's Name field
+# allows 30, where the declarative agent schema allows 100.
 MAX_BUILDER_NAME = 30
 MIN_STARTERS = 3  # Copilot agent validation guidelines: at least three working starters
 EMBEDDED_SUFFIXES = {".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".txt", ".pdf"}
@@ -55,6 +57,7 @@ ICON_SIZES = {"color": (192, 192), "outline": (32, 32)}
 
 errors: list[str] = []
 warnings: list[str] = []
+infos: list[str] = []
 
 
 def error(where: str, message: str) -> None:
@@ -63,6 +66,10 @@ def error(where: str, message: str) -> None:
 
 def warn(where: str, message: str) -> None:
     warnings.append(f"{where}: {message}")
+
+
+def info(where: str, message: str) -> None:
+    infos.append(f"{where}: {message}")
 
 
 def rel(path: Path) -> str:
@@ -93,13 +100,17 @@ def validate(path: Path, kind: str, version: str, document: dict) -> None:
 def policy(where: str, field: str, text: str) -> None:
     for finding in common.policy_findings(text):
         error(where, f"store policy 1140.9: {field}: {finding}")
+    for finding in common.policy_warnings(text):
+        warn(where, f"store policy 1140.9: {field}: {finding}")
 
 
 def declared_tier(agent_id: str, profile: dict) -> str | None:
     override = (profile.get("agent_overrides") or {}).get(agent_id, {})
     if override.get("licence_tier"):
         return override["licence_tier"]
-    source = AGENTS / agent_id / "agent.yaml"
+    if agent_id not in common.m365_agents():
+        return None
+    source = common.m365_agent_dir(agent_id) / "agent.yaml"
     if not source.is_file():
         return None
     spec = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
@@ -174,25 +185,29 @@ def lint_declarative_agent(path: Path, profile: dict) -> None:
 
     name = manifest.get("name") or ""
     if len(name) > MAX_BUILDER_NAME:
-        warn(
+        error(
             where,
-            f"name is {len(name)} characters. The manifest allows 100, but Agent Builder's Name "
-            f"field allows {MAX_BUILDER_NAME}, so this agent cannot be built there as named.",
+            f"name is {len(name)} characters. It is also the app manifest short name, which allows "
+            f"{MAX_BUILDER_NAME}, and Agent Builder's Name field allows the same.",
         )
 
     agent_id = path.parent.name
+    edition = path.parent.parent.name
+    if edition not in common.EDITIONS:
+        error(where, f"not under an edition folder ({', '.join(common.EDITIONS)})")
+        edition = common.PREMIUM
     tier, notes = common.licence_tier(manifest)
     for note in notes:
         warn(where, note)
-    declared = declared_tier(agent_id, profile)
-    if declared is None:
-        warn(where, f"licence_tier is not declared in agent.yaml; the capabilities make it {tier!r}")
-    elif declared != tier:
-        error(
-            where,
-            f"licence_tier is declared {declared!r} but the capabilities make it {tier!r}. One "
-            "capability that needs a licence makes the whole agent need one.",
-        )
+    tier_errors, tier_notes = common.edition_tier_findings(
+        edition, declared_tier(agent_id, profile), tier
+    )
+    for message in tier_errors:
+        error(where, message)
+    for message in tier_notes:
+        info(where, message)
+    if edition == BASIC and manifest.get("agent_skills"):
+        error(where, "skills in a Basic agent are not supported yet, see docs/editions.md")
 
     lint_agent_skills(path, manifest)
     for action in manifest.get("actions", []) or []:
@@ -201,6 +216,13 @@ def lint_declarative_agent(path: Path, profile: dict) -> None:
             document = load_json(plugin)
             if document is not None:
                 validate(plugin, "plugin", str(document.get("schema_version")), document)
+                human = document.get("name_for_human")
+                if human is not None and human != name:
+                    error(
+                        rel(plugin),
+                        f"name_for_human {human!r} differs from the agent name {name!r}; the "
+                        "validation guidelines require them to be identical",
+                    )
         else:
             error(where, f"action points at a missing plugin file: {action.get('file')}")
 
@@ -279,6 +301,19 @@ def lint_app_manifest(path: Path) -> None:
         elif icon == "outline" and header[2] not in (4, 6):
             error(where, "icons.outline has no alpha channel; it must be white on transparent")
 
+    da_path = path.parent / "declarativeAgent.json"
+    if da_path.is_file():
+        try:
+            da_name = json.loads(da_path.read_text(encoding="utf-8")).get("name")
+        except json.JSONDecodeError:
+            da_name = None
+        short = app.get("name", {}).get("short")
+        if da_name is not None and short != da_name:
+            error(
+                where,
+                f"name.short {short!r} differs from the declarative agent name {da_name!r}; the "
+                "validation guidelines require them to be identical",
+            )
     for field, limit in (("short", 30), ("full", 100)):
         value = app.get("name", {}).get(field, "")
         if len(value) > limit:
@@ -316,12 +351,14 @@ def lint_source_skills() -> None:
 
 
 def lint_readme(agent_id: str) -> None:
-    readme = AGENTS / agent_id / "README.md"
+    folder = common.m365_agent_dir(agent_id)
+    where = folder.relative_to(ROOT).as_posix()
+    readme = folder / "README.md"
     if not readme.is_file():
-        error(f"m365/agents/{agent_id}", "README.md is missing")
+        error(where, "README.md is missing")
         return
     if "licence tier" not in readme.read_text(encoding="utf-8").lower():
-        warn(f"m365/agents/{agent_id}/README.md", "does not state the licence tier")
+        warn(f"{where}/README.md", "does not state the licence tier")
 
 
 def default_tokens() -> dict:
@@ -357,7 +394,13 @@ def lint_m365(profile: dict, targets: list[Path]) -> int:
         if not root.is_dir():
             print(f"nothing to lint at {rel(root)}, run `just render {profile['id']}` first", file=sys.stderr)
             return 2
-        targets = sorted(p for p in root.iterdir() if p.is_dir() and (p / "declarativeAgent.json").is_file())
+        targets = sorted(
+            agent
+            for edition in common.EDITIONS
+            if (root / edition).is_dir()
+            for agent in (root / edition).iterdir()
+            if agent.is_dir() and (agent / "declarativeAgent.json").is_file()
+        )
     if not targets:
         print("nothing to lint, run `just render` first", file=sys.stderr)
         return 2
@@ -377,7 +420,7 @@ def lint_m365(profile: dict, targets: list[Path]) -> int:
             lint_app_manifest(app)
         else:
             error(rel(target), "manifest.json is missing")
-        if (AGENTS / target.name).is_dir():
+        if target.name in common.m365_agents():
             lint_readme(target.name)
         if defaults:
             lint_brand_leakage(da, profile, defaults)
@@ -426,6 +469,8 @@ def main() -> int:
     if SC_PLATFORM in platforms:
         lint_security_copilot(profile)
 
+    for message in infos:
+        print(f"INFO  {message}")
     for message in warnings:
         print(f"WARN  {message}")
     for message in errors:

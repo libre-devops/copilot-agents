@@ -42,7 +42,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-AGENTS = ROOT / "m365" / "agents"
+M365 = ROOT / "m365"
 KNOWLEDGE = ROOT / "m365" / "knowledge"
 LOCAL = KNOWLEDGE / "local"
 PROFILES = ROOT / "profiles"
@@ -132,8 +132,9 @@ def agent_knowledge(agent_id: str) -> list[str]:
     documents would therefore silently drop everything else the agent needs, which for the Logic App
     agent is the entire Workflow Definition Language reference and both AzApi documents.
     """
-    path = AGENTS / agent_id / "agent.yaml"
-    if not path.is_file():
+    # m365/<edition>/agents/<id>/: the id is unique across editions.
+    path = next(M365.glob(f"*/agents/{agent_id}/agent.yaml"), None)
+    if path is None:
         return []
     raw = path.read_text(encoding="utf-8")
     files: list[str] = []

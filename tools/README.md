@@ -6,9 +6,9 @@ The `just` recipes call them; you rarely need them directly.
 | Script | What it does |
 |---|---|
 | `render.py` | Renders both platforms for a profile. `--check` is the drift gate, `--platform` picks one half, `--test-mode` renders the Security Copilot KQL for the emulator, `--with-embedded-knowledge` emits that capability |
-| `lint.py` | Validates a rendered tree: vendored schemas as Draft 7, store policy 1140.9, licence tier, skills, icons, brand leakage; the Security Copilot half through `tools/sca/` |
-| `package.py` | Writes `dist/<profile>/`: deterministic app package zips, one zip per skill, the Security Copilot packages, `SHA256SUMS` |
-| `common.py` | Paths, profile loading and validation, schema validation, text rules, licence tiers |
+| `lint.py` | Validates a rendered tree: vendored schemas as Draft 7, store policy 1140.9, one name, the edition's licence tier rules, skills, icons, brand leakage; the Security Copilot half through `tools/sca/` |
+| `package.py` | Writes `dist/<profile>/`: deterministic app package zips per edition, one zip per skill, the Security Copilot packages, `SHA256SUMS` |
+| `common.py` | Paths, editions, profile loading and validation, schema validation, text rules, licence tiers |
 | `skills.py` | The Agent Skills rules and limits |
 | `new_profile.py` | Creates a profile by asking for each value, with defaults |
 | `rebrand.py` | Rewrites the repository for a fork, including the Security Copilot names |

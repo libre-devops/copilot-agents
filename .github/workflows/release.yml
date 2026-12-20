@@ -40,6 +40,8 @@ jobs:
           uv run just package default
           uv run just package azure-soc-accelerator
 
+      # Each bundle is the whole of dist/<profile>/: both Microsoft 365 editions (m365/premium/ and
+      # m365/basic/ once it has agents), the skill zips and the Security Copilot packages.
       - name: One bundle per profile, and SHA256SUMS over the release assets
         env:
           TAG: ${{ github.ref_name }}
@@ -47,6 +49,13 @@ jobs:
           version="${TAG#v}"
           mkdir -p release
           for profile in default azure-soc-accelerator; do
+            for edition in premium basic; do
+              if [ -d "m365/${edition}/agents" ] && ls m365/"${edition}"/agents/*/agent.yaml > /dev/null 2>&1 \
+                && [ ! -d "dist/${profile}/m365/${edition}" ]; then
+                echo "::error::m365/${edition} has agents but dist/${profile}/m365/${edition}/ is missing"
+                exit 1
+              fi
+            done
             (cd dist && zip -X -q -r "../release/copilot-agents-${profile}-${version}.zip" "${profile}")
           done
           (cd release && sha256sum -- *.zip > SHA256SUMS)

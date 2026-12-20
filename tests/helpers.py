@@ -51,9 +51,9 @@ def add_skill(root: Path, name: str, *, version: str = "1.0", extra: dict[str, s
     return skill
 
 
-def attach_skill(root: Path, agent: str, skill: str) -> None:
+def attach_skill(root: Path, agent: str, skill: str, *, edition: str = "premium") -> None:
     """List a skill in an agent's agent.yaml."""
-    path = root / "m365" / "agents" / agent / "agent.yaml"
+    path = root / "m365" / edition / "agents" / agent / "agent.yaml"
     text = path.read_text(encoding="utf-8")
     assert "\nskills:" not in text
     text = text.replace("\ninstructions:", f"\nskills:\n  - {skill}\n\ninstructions:", 1)
@@ -64,3 +64,28 @@ def remove_sca(root: Path) -> None:
     """Take the Security Copilot tooling out of a copy, to test the Microsoft 365 half alone."""
     shutil.rmtree(root / "tools" / "sca", ignore_errors=True)
     (root / "security-copilot.just").unlink(missing_ok=True)
+
+
+def agent_yaml(root: Path, agent: str, edition: str = "premium") -> Path:
+    return root / "m365" / edition / "agents" / agent / "agent.yaml"
+
+
+def make_basic(
+    root: Path, source: str = "powershell-author", new_id: str | None = None, *, tier: str = "none"
+) -> str:
+    """Copy a Premium agent into the Basic edition as `<source>-basic`, declaring `tier`."""
+    new_id = new_id or f"{source}-basic"
+    target = root / "m365" / "basic" / "agents" / new_id
+    shutil.copytree(root / "m365" / "premium" / "agents" / source, target)
+    path = target / "agent.yaml"
+    lines = []
+    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
+        if line.startswith("id:"):
+            line = f"id: {new_id}\n"
+        elif line.startswith("licence_tier:"):
+            line = f"licence_tier: {tier}\n"
+        elif line.startswith("name:"):
+            line = 'name: "{{brand_short}} Basic Helper"\n'
+        lines.append(line)
+    path.write_text("".join(lines), encoding="utf-8")
+    return new_id

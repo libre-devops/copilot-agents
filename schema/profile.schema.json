@@ -27,6 +27,14 @@
     },
     "tokens": {
       "description": "Values for {{token}} placeholders in fragments and agent definitions.",
+      "properties": {
+        "brand_short": {
+          "description": "Prefix of every Microsoft 365 agent name. Names are '<brand_short> <noun>' and 30 characters at most, the app manifest short name limit.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 7
+        }
+      },
       "type": "object",
       "propertyNames": {"pattern": "^[a-z0-9_]+$"},
       "additionalProperties": {"type": ["string", "number"]}

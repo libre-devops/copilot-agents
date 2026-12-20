@@ -38,10 +38,21 @@ from one repository and one profile.
 
 ### Changed
 
+- Microsoft 365 agents come in two editions. Premium (`m365/premium/agents/`) is the main line, for
+  users with a Microsoft 365 Copilot licence, and holds all 11 agents. Basic (`m365/basic/agents/`)
+  is for Copilot Chat without a licence and has no agents yet. Output, packages and build guides
+  are split by edition (`rendered/m365/<edition>/`, `dist/<profile>/m365/<edition>/`). Every agent
+  keeps its app id. See `docs/editions.md`.
 - Declarative agent 1.9 (was 1.8) and app manifest 1.31 (was 1.18, which has no schema). Every
   rendered file is validated against Microsoft's published schema as Draft 7.
-- Store policy 1140.9 text rules are lint errors for Microsoft 365 agents.
-- Each Microsoft 365 agent declares its licence tier, checked against its capabilities.
+- Store policy 1140.9 text rules are lint errors for Microsoft 365 agents, including "Answer in
+  Bold" and "Do not print anything"; other forms of the listed verbs are warnings.
+- One name per agent: the declarative agent name is also the app manifest short name, at most 30
+  characters, and the linter fails a plugin `name_for_human` that differs. `package.short_name` is
+  gone. Seven agents' short names change to their full agent name (for example `LDO Terraform`
+  becomes `LDO Terraform Author`).
+- Each Microsoft 365 agent declares the licence tier its edition allows: Premium `licence`, Basic
+  what its capabilities need.
 - Renamed, keeping their app ids so installed copies update in place:
   - `sentinel-rule-author` is now `detection-rule-author` (app id `5182cfed-0127-5f99-8b1d-d4cb5ea222b7`,
     pinned in the profiles because it was derived). It writes Defender custom detections as well

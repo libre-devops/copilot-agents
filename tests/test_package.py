@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 import common
-from helpers import add_skill, attach_skill, remove_sca, run, write
+from helpers import add_skill, attach_skill, make_basic, remove_sca, run, write
 
 
 def build(repo: Path, profile: str = "default") -> None:
@@ -21,8 +21,9 @@ def build(repo: Path, profile: str = "default") -> None:
 def test_layout_and_checksums(repo: Path) -> None:
     build(repo)
     dist = repo / "dist" / "default"
-    agents = sorted(p.name for p in (repo / "m365" / "agents").iterdir() if (p / "agent.yaml").is_file())
-    zips = sorted(p.name for p in (dist / "m365").glob("*.zip"))
+    premium = repo / "m365" / "premium" / "agents"
+    agents = sorted(p.name for p in premium.iterdir() if (p / "agent.yaml").is_file())
+    zips = sorted(p.name for p in (dist / "m365" / "premium").glob("*.zip"))
     assert zips == [f"{a}-1.0.0.zip" for a in agents]
 
     sums = (dist / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
@@ -40,7 +41,7 @@ def test_layout_and_checksums(repo: Path) -> None:
 
 def test_app_package_holds_only_what_the_manifests_reference(repo: Path) -> None:
     build(repo)
-    with zipfile.ZipFile(repo / "dist" / "default" / "m365" / "logic-app-author-1.0.0.zip") as z:
+    with zipfile.ZipFile(repo / "dist" / "default" / "m365" / "premium" / "logic-app-author-1.0.0.zip") as z:
         names = sorted(z.namelist())
         assert names == ["color.png", "declarativeAgent.json", "manifest.json", "outline.png"]
         da = json.loads(z.read("declarativeAgent.json"))
@@ -66,7 +67,7 @@ def test_skill_zip_has_skill_md_at_its_root(repo: Path) -> None:
         names = sorted(z.namelist())
     assert names == ["SKILL.md", "references/notes.md", "scripts/check.py"]
 
-    with zipfile.ZipFile(repo / "dist" / "default" / "m365" / "terraform-author-1.0.0.zip") as z:
+    with zipfile.ZipFile(repo / "dist" / "default" / "m365" / "premium" / "terraform-author-1.0.0.zip") as z:
         names = set(z.namelist())
     assert "skills/check-thing/SKILL.md" in names
     assert not any("/tests/" in n for n in names)
@@ -74,7 +75,7 @@ def test_skill_zip_has_skill_md_at_its_root(repo: Path) -> None:
 
 def test_an_extra_file_is_refused(repo: Path) -> None:
     assert run(repo, "render.py", "--platform", "m365").returncode == 0
-    write(repo / "rendered" / "m365" / "terraform-author" / "notes.txt", "stray\n")
+    write(repo / "rendered" / "m365" / "premium" / "terraform-author" / "notes.txt", "stray\n")
     result = run(repo, "package.py", "--platform", "m365")
     assert result.returncode == 1
     assert "notes.txt" in result.stderr
@@ -88,7 +89,7 @@ def test_nothing_rendered_says_so(repo: Path) -> None:
 
 def test_other_profiles_package_into_their_own_folder(repo: Path) -> None:
     build(repo, "example")
-    assert sorted((repo / "dist" / "example" / "m365").glob("*.zip"))
+    assert sorted((repo / "dist" / "example" / "m365" / "premium").glob("*.zip"))
     assert not (repo / "dist" / "default").exists()
 
 
@@ -116,3 +117,16 @@ def test_release_notes_need_a_dated_matching_section(repo: Path) -> None:
     wrong = run(repo, "release_notes.py", "0.4.1")
     assert wrong.returncode == 1
     assert "pyproject.toml" in wrong.stderr
+
+
+def test_packages_are_split_by_edition(repo: Path) -> None:
+    agent = make_basic(repo)
+    assert run(repo, "render.py", "--platform", "m365").returncode == 0
+    packaged = run(repo, "package.py", "--platform", "m365")
+    assert packaged.returncode == 0, packaged.stderr
+    m365 = repo / "dist" / "default" / "m365"
+    assert (m365 / "basic" / f"{agent}-1.0.0.zip").is_file()
+    assert (m365 / "premium" / "powershell-author-1.0.0.zip").is_file()
+    assert not list(m365.glob("*.zip")), "no package outside an edition folder"
+    sums = (repo / "dist" / "default" / "SHA256SUMS").read_text(encoding="utf-8")
+    assert f"m365/basic/{agent}-1.0.0.zip" in sums

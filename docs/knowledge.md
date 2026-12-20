@@ -60,7 +60,7 @@ Limits, enforced by both the renderer and the linter:
 ## Uploaded knowledge is the default, and it comes first
 
 The five engineering agents ship a **knowledge pack**: the standards they are meant to enforce,
-converted to `.txt` and staged in `rendered/m365/<agent>/knowledge/` ready to drag into Agent
+converted to `.txt` and staged in `rendered/m365/<edition>/<agent>/knowledge/` ready to drag into Agent
 Builder's Knowledge section.
 The build guide lists them as step one, before any website.
 

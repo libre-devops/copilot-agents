@@ -61,7 +61,7 @@ jobs:
         run: uv run just test
 
       - name: Check the knowledge packs render into every agent
-        run: test -s rendered/m365/terraform-author/knowledge/terraform-standards.txt
+        run: test -s rendered/m365/premium/terraform-author/knowledge/terraform-standards.txt
 
       - name: Regenerate icons and check for drift
         run: |
@@ -106,8 +106,15 @@ jobs:
           name: dist
           path: dist/
 
-      - name: Microsoft 365 packages, with the store rules
-        run: uvx --from "libre-devops-helpers==${LDO_VERSION}" ldo copilot validate --store dist/default/m365/*.zip
+      - name: Microsoft 365 packages, both editions, with the store rules
+        run: |
+          shopt -s nullglob
+          files=(dist/default/m365/premium/*.zip dist/default/m365/basic/*.zip)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::No Microsoft 365 packages in dist/default/m365/premium/ or basic/"
+            exit 1
+          fi
+          uvx --from "libre-devops-helpers==${LDO_VERSION}" ldo copilot validate --store "${files[@]}"
 
       - name: Is the Security Copilot tooling in this checkout?
         id: sca

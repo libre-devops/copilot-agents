@@ -1,0 +1,67 @@
+# {{brand_short}} Security Helper. Source of truth for the rendered declarative agent manifest.
+# Render with: just render security-helper
+---
+id: security-helper
+name: "{{brand_short}} Security Helper"
+description: >-
+  Answers everyday security questions for staff: what the organisation's policies say, quoted with
+  the policy and clause; whether a pasted message shows phishing red flags, always ending with how
+  to report it; and which sensitivity label fits a document or message, and why. Never grants an
+  exception, never applies a label, and never calls a message safe.
+
+# Concatenated in order into the manifest `instructions` field, which caps at 8,000 characters.
+#
+# shared/literal-execution.md and shared/output-contract.md are absent: this agent answers
+# questions in plain words and emits no code.
+instructions:
+  - shared/house-style.md
+  - helper/purpose.md
+  - helper/rules.md
+  - helper/output.md
+  - shared/grounding.md
+  - skills/precedence.md
+
+# Folders under m365/skills/, copied into the package and listed as agent_skills. At most 8.
+# policy-answer and label-guide ship EXAMPLE policies and an EXAMPLE label taxonomy: replace their
+# reference files with the organisation's own before release.
+skills:
+  - policy-answer
+  - message-check
+  - label-guide
+
+# Premium edition: for users with a Microsoft 365 Copilot licence. The linter recomputes the
+# tier the capabilities need and notes when it is lower; see docs/editions.md.
+licence_tier: licence
+
+capabilities:
+  # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
+  # declared; it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
+
+behavior_overrides:
+  # False: the agent explains phishing and labels in plain words, which needs its own knowledge.
+  # Policy answers come only from the clauses the policy-answer skill finds.
+  special_instructions:
+    discourage_model_knowledge: false
+  default_response_mode: Auto
+
+disclaimer:
+  text: >-
+    Guidance, not a decision. The security team decides exceptions, and only reporting a message
+    gets it checked.
+
+conversation_starters:
+  - title: Is this phishing
+    text: "I got this email and something feels off. Can you check it?"
+  - title: Can I do this
+    text: "Am I allowed to use a personal USB stick to move work files?"
+  - title: Which label
+    text: "Which sensitivity label should this document have?"
+  - title: Lost device
+    text: "I think I left my work laptop on the train. What do I do?"
+  - title: AI tools
+    text: "Can I paste customer data into an AI tool that is not approved?"
+
+package:
+  full_name: "{{brand_name}} Security Helper"
+  short_description: Answers staff security questions from policy.
