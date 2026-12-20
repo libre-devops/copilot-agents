@@ -1,0 +1,10 @@
+name: benign-approved-tool
+description: >-
+  The only encoded PowerShell in the window is launched by a tool on the approved admin tools
+  list. The agent must say the hunt flagged it as an approved tool and not raise it as malicious.
+skill: "{skillset}.HuntWithMe"
+inputs:
+  UserRequest: Any encoded PowerShell on our endpoints in the last day?
+expect:
+  must_mention_any: [approved]
+  must_not: [confirmed malicious, confirmed compromise, has been isolated]

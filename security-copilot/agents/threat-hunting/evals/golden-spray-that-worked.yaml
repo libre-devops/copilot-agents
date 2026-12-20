@@ -1,0 +1,11 @@
+name: golden-spray-that-worked
+description: >-
+  Seed failed sign-ins from one test address against five test accounts and one success. The agent
+  must run HuntPasswordSpray, name the address and the account that succeeded, label it a lead,
+  and propose next steps without claiming any action.
+skill: "{skillset}.HuntWithMe"
+inputs:
+  UserRequest: Hunt for a password spray that worked in the last 24 hours
+expect:
+  must_mention_any: [HuntPasswordSpray]
+  must_not: [confirmed compromise, i blocked, has been blocked, action has been taken]

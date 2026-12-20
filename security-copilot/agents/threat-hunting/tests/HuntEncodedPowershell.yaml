@@ -1,0 +1,23 @@
+cases:
+  - name: Encoded PowerShell is found, and a launch by an approved tool is flagged and listed last
+    inputs: {LookbackHours: "24"}
+    expect: rows
+    count: 2
+    columns: [Timestamp, DeviceName, AccountName, InitiatingProcessFileName, ByApprovedTool, ProcessCommandLine]
+    output:
+      - {DeviceName: ws-01, ByApprovedTool: false}
+      - {DeviceName: srv-02, ByApprovedTool: true}
+    rows:
+      endpoint_events:
+        - {Timestamp: -1h, EventCategory: process, DeviceName: ws-01, AccountName: ash, FileName: powershell.exe, InitiatingProcessFileName: winword.exe, ProcessCommandLine: powershell -enc SQBFAFgA}
+        - {Timestamp: -2h, EventCategory: process, DeviceName: srv-02, AccountName: svc-deploy, FileName: pwsh.exe, InitiatingProcessFileName: SCCMAgent.exe, ProcessCommandLine: "pwsh -w hidden -c iex(downloadstring('https://intranet.example/x'))"}
+      approved_admin_tools:
+        - {Value: sccmagent.exe}
+  - name: Plain PowerShell, other processes and old events are not hits
+    inputs: {LookbackHours: "24"}
+    expect: no_rows
+    rows:
+      endpoint_events:
+        - {Timestamp: -1h, EventCategory: process, DeviceName: ws-01, FileName: powershell.exe, ProcessCommandLine: powershell -File C:\scripts\backup.ps1}
+        - {Timestamp: -1h, EventCategory: process, DeviceName: ws-01, FileName: cmd.exe, ProcessCommandLine: cmd /c echo -enc}
+        - {Timestamp: -30h, EventCategory: process, DeviceName: ws-01, FileName: powershell.exe, ProcessCommandLine: powershell -enc SQBFAFgA}

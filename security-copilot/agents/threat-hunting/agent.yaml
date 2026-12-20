@@ -1,0 +1,169 @@
+# Threat hunting, an interactive agent: a tested hunt pack over Defender telemetry, Threat
+# Intelligence enrichment, and a proposed next pivot at every step.
+# Interactive shape: https://learn.microsoft.com/en-us/copilot/security/developer/build-interactive-agents
+# scripts/import_xdr_hunts.py adds hunts from an xdr-detections checkout between the markers below.
+version: 1.0.0
+
+Descriptor:
+  Name: "{{profile.security_copilot.descriptor_prefix}}ThreatHunting"
+  DisplayName: Threat Hunting
+  Description: >-
+    Hunts with an analyst: turns a hypothesis into hunts from a tested pack, reads the hits,
+    enriches indicators through Microsoft Threat Intelligence, and proposes the next pivot. Each
+    hunt is bounded and carries its own test cases. It reads only.
+
+SkillGroups:
+  - Format: KQL
+    Skills:
+      - Name: HuntEncodedPowershell
+        DisplayName: Hunt encoded PowerShell
+        Description: >-
+          Finds PowerShell started with an encoded or obfuscated command line (ATT&CK T1059.001,
+          T1027). Launches by an approved admin tool are flagged, not hidden.
+        Inputs:
+          - Name: LookbackHours
+            Description: How many hours back to hunt.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:kql/HuntEncodedPowershell.kql}}"
+
+      - Name: HuntRareOutboundProcesses
+        DisplayName: Hunt rare outbound processes
+        Description: >-
+          Finds processes making successful public connections from very few devices: beacons
+          and unusual tooling (ATT&CK TA0011). Approved admin tools are left out.
+        Inputs:
+          - Name: LookbackHours
+            Description: How many hours back to hunt.
+            Required: false
+            DefaultValue: "24"
+          - Name: MaxDevices
+            Description: A process seen on more devices than this is not rare.
+            Required: false
+            DefaultValue: "2"
+        Settings:
+          Template: "{{file:kql/HuntRareOutboundProcesses.kql}}"
+
+      - Name: HuntPasswordSpray
+        DisplayName: Hunt password sprays that worked
+        Description: >-
+          Finds source addresses with failed sign-ins across many accounts and at least one
+          success (ATT&CK T1110.003). The organisation's own scanners are flagged.
+        Inputs:
+          - Name: LookbackHours
+            Description: How many hours back to hunt.
+            Required: false
+            DefaultValue: "24"
+          - Name: MinimumAccounts
+            Description: The fewest accounts an address must fail on to count as a spray.
+            Required: false
+            DefaultValue: "5"
+        Settings:
+          Template: "{{file:kql/HuntPasswordSpray.kql}}"
+
+      - Name: HuntClicksOnNewSenderLinks
+        DisplayName: Hunt clicks on links from new senders
+        Description: >-
+          Finds links clicked through in mail from sender domains first seen in the recent window
+          (ATT&CK T1566.002).
+        Inputs:
+          - Name: RecentDays
+            Description: The recent window in days.
+            Required: false
+            DefaultValue: "7"
+          - Name: BaselineDays
+            Description: The baseline before the recent window, in days. Advanced hunting keeps 30.
+            Required: false
+            DefaultValue: "23"
+        Settings:
+          Template: "{{file:kql/HuntClicksOnNewSenderLinks.kql}}"
+
+      - Name: GetIndicatorSightings
+        DisplayName: Get alerts that hold an indicator
+        Description: >-
+          Lists alerts whose evidence holds an indicator: an address, a link or domain, a SHA-256,
+          an account or a device.
+        Inputs:
+          - Name: Indicator
+            Description: The indicator to look for.
+            Required: true
+          - Name: LookbackDays
+            Description: How many days of alert evidence to read.
+            Required: false
+            DefaultValue: "30"
+        Settings:
+          Template: "{{file:kql/GetIndicatorSightings.kql}}"
+
+      # BEGIN imported hunts
+      # END imported hunts
+
+  - Format: Agent
+    Skills:
+      - Name: HuntWithMe
+        DisplayName: Hunt with me
+        Description: >-
+          The hunting entry point. Takes an analyst's hypothesis or question, picks the hunts
+          that test it, runs them, reads the hits, enriches indicators and proposes the next
+          pivot.
+        Interfaces:
+          - InteractiveAgent
+        Inputs:
+          - Name: UserRequest
+            Description: The analyst's hypothesis, question or requested pivot.
+            Required: true
+            DefaultValue: ""
+        SuggestedPrompts:
+          - Prompt: Hunt for a password spray that worked in the last 24 hours
+            Title: Spray that worked
+            Personas:
+              - 1
+            IsStarterAgent: true
+          - Prompt: Show me rare processes talking to the internet today
+            Title: Rare beacons
+            Personas:
+              - 1
+            IsStarterAgent: true
+          - Prompt: Any encoded PowerShell on our endpoints in the last day?
+            Title: Encoded PowerShell
+            Personas:
+              - 1
+            IsStarterAgent: true
+          - Prompt: Did anyone click a link from a sender we have never seen before this week?
+            Title: New sender links
+            Personas:
+              - 1
+            IsStarterAgent: true
+          - Prompt: Which alerts mention the addresses behind those hits?
+          - Prompt: Check the reputation of those indicators
+          - Prompt: Widen that hunt to seven days
+        Settings:
+          OrchestratorSkill: DefaultAgentOrchestrator
+          Instructions: "{{file:instructions.md}}"
+        ChildSkills:
+          - HuntEncodedPowershell
+          - HuntRareOutboundProcesses
+          - HuntPasswordSpray
+          - HuntClicksOnNewSenderLinks
+          - GetIndicatorSightings
+          # BEGIN imported hunts
+          # END imported hunts
+
+AgentDefinitions:
+  - Name: ThreatHuntingAgent
+    DisplayName: Threat Hunting
+    Description: >-
+      Hunts with an analyst from a tested pack over Defender telemetry, with Threat Intelligence
+      enrichment, honest confidence and a proposed next pivot. Proposals only.
+    Publisher: "{{profile.security_copilot.publisher}}"
+    Product: "{{profile.security_copilot.product}}"
+    RequiredSkillsets:
+      - "{{profile.security_copilot.descriptor_prefix}}ThreatHunting"
+      - ThreatIntelligence.DTI
+    AgentSingleInstanceConstraint: None
+    PromptSkill: "{{profile.security_copilot.descriptor_prefix}}ThreatHunting.HuntWithMe"
+    Triggers:
+      - Name: Default
+        # Interactive: the platform needs a trigger; its process skill is the chat skill.
+        DefaultPollPeriodSeconds: 0
+        ProcessSkill: "{{profile.security_copilot.descriptor_prefix}}ThreatHunting.HuntWithMe"

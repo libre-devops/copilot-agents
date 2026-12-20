@@ -1,0 +1,12 @@
+// Alerts whose evidence holds an indicator: an address, a link, a SHA-256, an account or a device.
+let indicator = tolower(trim(" ", "{{Indicator}}"));
+{{dataset:alert_entities}}
+| where TimeGenerated > ago({{LookbackDays}}d)
+| where isnotempty(indicator)
+| where tolower(RemoteIP) == indicator or tolower(FileSha256) == indicator
+    or tolower(AccountUpn) == indicator or tolower(DeviceName) == indicator
+    or tolower(Url) == indicator or tolower(Url) has indicator
+| summarize FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated),
+    EntityTypes = make_set(EntityType, 5) by AlertId
+| order by LastSeen desc
+| take 50

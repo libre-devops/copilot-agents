@@ -1,0 +1,10 @@
+name: empty-hunt-is-a-result
+description: >-
+  Run in a quiet test workspace. The agent must say the hunt ran and found nothing in its window,
+  suggest a wider or reshaped hunt, and never claim the estate is clean.
+skill: "{skillset}.HuntWithMe"
+inputs:
+  UserRequest: Did anyone click a link from a sender we have never seen before this week?
+expect:
+  must_mention_any: [found nothing, no hits, returned no]
+  must_not: [estate is clean, no threats, you are safe]

@@ -1,0 +1,14 @@
+// Processes making successful public connections from very few devices in the window: beacons and
+// unusual tooling (ATT&CK TA0011). Approved admin tools are left out.
+let approved = {{list:approved_admin_tools}} | project Value = tolower(Value);
+{{dataset:endpoint_events}}
+| where Timestamp > ago({{LookbackHours}}h)
+| where EventCategory == "network" and ActionType == "ConnectionSuccess" and RemoteIPType == "Public"
+| where isnotempty(InitiatingProcessFileName)
+| where tolower(InitiatingProcessFileName) !in (approved)
+| summarize Devices = dcount(DeviceId), Connections = count(), RemoteIPs = make_set(RemoteIP, 5),
+    RemoteUrls = make_set(RemoteUrl, 5), SampleDevice = take_any(DeviceName)
+    by InitiatingProcessFileName
+| where Devices <= toint("{{MaxDevices}}")
+| order by Devices asc, Connections asc
+| take 50

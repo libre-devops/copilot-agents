@@ -1,0 +1,23 @@
+cases:
+  - name: A click-through on a link from a sender domain first seen this week
+    inputs: {RecentDays: "7", BaselineDays: "23"}
+    expect: rows
+    count: 1
+    columns: [Timestamp, AccountUpn, Url, SenderFromDomain, Subject]
+    output:
+      - {AccountUpn: ash@contoso.com, SenderFromDomain: new-sender.example}
+    rows:
+      email:
+        - {Timestamp: -20d, EmailRecord: message, NetworkMessageId: m0, SenderFromAddress: billing@partner.example, SenderFromDomain: partner.example, RecipientEmailAddress: ash@contoso.com, Subject: Statement}
+        - {Timestamp: -2d, EmailRecord: message, NetworkMessageId: m1, SenderFromAddress: a@new-sender.example, SenderFromDomain: new-sender.example, RecipientEmailAddress: ash@contoso.com, Subject: Invoice, DeliveryAction: Delivered}
+        - {Timestamp: -2d, EmailRecord: click, NetworkMessageId: m1, AccountUpn: ash@contoso.com, Url: "https://login.new-sender.example/a", ActionType: ClickAllowed, IsClickedThrough: true}
+  - name: Clicks on mail from a known sender, and blocked clicks, are not hits
+    inputs: {RecentDays: "7", BaselineDays: "23"}
+    expect: no_rows
+    rows:
+      email:
+        - {Timestamp: -20d, EmailRecord: message, NetworkMessageId: m0, SenderFromAddress: billing@partner.example, SenderFromDomain: partner.example, RecipientEmailAddress: ash@contoso.com, Subject: Statement}
+        - {Timestamp: -2d, EmailRecord: message, NetworkMessageId: m2, SenderFromAddress: billing@partner.example, SenderFromDomain: partner.example, RecipientEmailAddress: ash@contoso.com, Subject: Statement}
+        - {Timestamp: -2d, EmailRecord: click, NetworkMessageId: m2, AccountUpn: ash@contoso.com, Url: "https://partner.example/s", ActionType: ClickAllowed, IsClickedThrough: true}
+        - {Timestamp: -2d, EmailRecord: message, NetworkMessageId: m3, SenderFromAddress: x@fresh.example, SenderFromDomain: fresh.example, RecipientEmailAddress: ash@contoso.com, Subject: Hello}
+        - {Timestamp: -2d, EmailRecord: click, NetworkMessageId: m3, AccountUpn: ash@contoso.com, Url: "https://fresh.example/x", ActionType: ClickBlocked, IsClickedThrough: false}
