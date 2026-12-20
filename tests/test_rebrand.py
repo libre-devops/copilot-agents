@@ -147,3 +147,11 @@ def test_rebrand_check_is_portable() -> None:
     recipe = justfile.split("rebrand-check:\n", 1)[1].split("\n\n", 1)[0]
     assert recipe.strip() == "uv run tools/rebrand_check.py"
     assert "--parents" not in (REPO / "tools" / "rebrand_check.py").read_text(encoding="utf-8")
+
+
+def test_agents_md_follows_the_rebranded_ai_md(rebranded: Path) -> None:
+    import ai_instructions
+
+    text = (rebranded / "AI.md").read_text(encoding="utf-8")
+    assert "Libre DevOps" not in text and "Acme Corp" in text
+    assert ai_instructions.is_current(rebranded)

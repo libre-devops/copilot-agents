@@ -12,6 +12,7 @@ The `just` recipes call them; you rarely need them directly.
 | `skills.py` | The Agent Skills rules and limits |
 | `new_profile.py` | Creates a profile by asking for each value, with defaults |
 | `rebrand.py` | Rewrites the repository for a fork, including the Security Copilot names; keeps the `ldo` CLI, its `--ldo` flag and `LDO` override as written |
+| `ai_instructions.py` | `just ai`: writes `AGENTS.md` from `AI.md`; `--check` fails when it is out of date |
 | `rebrand_check.py` | `just rebrand-check`: rebrands a scratch copy, then runs the gate there |
 | `update_schema.py` | Refreshes the vendored Microsoft schemas, or checks them for drift (`--check`) |
 | `release_notes.py` | Prints a version's CHANGELOG section and checks it matches the tag and `pyproject.toml` |

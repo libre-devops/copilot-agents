@@ -65,6 +65,8 @@ def main() -> int:
         step([*uv, "tools/render.py"], scratch)
         step([*uv, "tools/render.py", "--check"], scratch)
         step([*uv, "tools/lint.py"], scratch)
+        if (scratch / "tools" / "ai_instructions.py").is_file():
+            step([*uv, "tools/ai_instructions.py", "--check"], scratch)
         if (scratch / "tools" / "sca").is_dir():
             command = [*uv, "python", "-m", "sca", "render", "--profile", "default", "--test"]
             step(command, scratch, {"PYTHONPATH": "tools"})

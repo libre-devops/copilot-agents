@@ -378,6 +378,10 @@ def main() -> int:
 
     for path, _, updated in changes:
         path.write_text(updated, encoding="utf-8")
+    if (ROOT / "AI.md").is_file():
+        import ai_instructions  # noqa: PLC0415  (tools/ is on the path when run as a script)
+
+        ai_instructions.write(ROOT)  # AGENTS.md is generated from the rebranded AI.md
 
     namespace = uuid.uuid5(uuid.NAMESPACE_DNS, f"{domain}/copilot-agents")
     for profile in profiles:

@@ -62,10 +62,16 @@ package profile="default":
     uv run tools/lint.py --profile {{profile}}
     uv run tools/package.py --profile {{profile}}
 
-# The offline gate for the default profile: the drift gate (render --check) then lint.
+# The offline gate for the default profile: the drift gate (render --check), lint, and AGENTS.md
+# against AI.md.
 validate:
     uv run tools/render.py --check
     uv run tools/lint.py
+    uv run tools/ai_instructions.py --check
+
+# Write AGENTS.md from AI.md. Edit AI.md; CLAUDE.md imports it.
+ai:
+    uv run tools/ai_instructions.py
 
 # pytest for the tools and for every skill's scripts. No network.
 test *args:
