@@ -299,6 +299,8 @@ def _lint_manifest(m: dict, built: BuiltAgent, view: dict, where: str, errors, w
     for group, skill in iter_skills(m):
         local[str(skill.get("Name"))] = (str(group.get("Format", "")), skill)
 
+    if "version" in m:
+        errors.append(f"{where}: the rendered manifest carries the source-only version key")
     for text in iter_strings(m):
         hit = REPO_PLACEHOLDER_RE.search(text)
         if hit:

@@ -393,3 +393,12 @@ def test_profile_entry_for_an_unknown_dataset_warns(repo, profile):
     profile["datasets"] = {"alertz": None}
     _, warnings = run(profile, repo)
     assert "profile default: datasets.alertz names no datasets/alertz.yaml" in joined(warnings)
+
+
+def test_version_leaking_into_the_output_fails(repo, profile):
+    out = sca.output_dir("default", repo)
+    sca.render(profile, repo, out)
+    path = out / AGENT / "AgentManifest.yaml"
+    path.write_text("version: 1.2.0\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
+    errors, _ = run(profile, repo, render=False)
+    assert "carries the source-only version key" in joined(errors)

@@ -7,6 +7,11 @@
   "required": ["Descriptor", "SkillGroups"],
   "additionalProperties": false,
   "properties": {
+    "version": {
+      "description": "Source only (security-copilot/agents/<id>/agent.yaml): the agent's semantic version, used to name its packages. The renderer strips it; the platform's manifest has no such key, so the linter fails a rendered manifest that carries it.",
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
     "Descriptor": { "$ref": "#/definitions/descriptor" },
     "SkillGroups": {
       "type": "array",
