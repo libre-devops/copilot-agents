@@ -40,6 +40,13 @@ GUARDRAIL = (
 IGNORE_RE = re.compile(r"\bignor(?:e|es|ed|ing)\b", re.IGNORECASE)
 MAX_ITEMS_RE = re.compile(r"\{\{\s*profile\.security_copilot\.max_items\s*\}\}")
 GPT_MODELS = {"gpt-4.1", "gpt-4o"}
+# Microsoft skills an agent may list by bare name in ChildSkills, with the skillset that must be in
+# RequiredSkillsets for the skill to be invoked. Add one only with the page that shows it.
+FIRST_PARTY_SKILLS = {
+    # Agent manifest sample, updated 4 Jun 2026:
+    # https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest
+    "GetDnsResolutionsByIndicators": "ThreatIntelligence.DTI",
+}
 # Microsoft product names that may not appear in an agent's name (Security Store review).
 PRODUCT_WORDS = {
     "microsoft",
@@ -380,6 +387,13 @@ def _lint_manifest(m: dict, built: BuiltAgent, view: dict, where: str, errors, w
                         errors.append(f"{where}: child skill {child} is not in this manifest")
                     elif set_name != skillset and set_name not in _required(m):
                         errors.append(f"{where}: child skill {child} needs {set_name} in RequiredSkillsets")
+                elif child in FIRST_PARTY_SKILLS and child not in local:
+                    needed = FIRST_PARTY_SKILLS[child]
+                    if needed not in _required(m):
+                        errors.append(
+                            f"{where}: child skill {child} is Microsoft's and runs only with "
+                            f"{needed} in RequiredSkillsets"
+                        )
                 elif child not in local:
                     warnings.append(
                         f"{where}: child skill {child} is not in this manifest; "

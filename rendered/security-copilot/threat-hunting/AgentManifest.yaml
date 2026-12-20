@@ -3,6 +3,29 @@ Descriptor:
   Name: LibreDevOpsThreatHunting
   DisplayName: Threat Hunting
   Description: 'Hunts with an analyst: turns a hypothesis into hunts from a tested pack, reads the hits, looks up where hostnames resolve through Microsoft Threat Intelligence, and proposes the next pivot. Each hunt is bounded and carries its own test cases. It reads only.'
+  SupportedAuthTypes:
+    - None
+  Settings:
+    - Name: TenantId
+      Label: Tenant ID
+      Description: Microsoft Entra tenant ID of the Microsoft Sentinel workspace.
+      SettingType: String
+      Required: true
+    - Name: SubscriptionId
+      Label: Subscription ID
+      Description: Azure subscription ID that holds the Microsoft Sentinel workspace.
+      SettingType: String
+      Required: true
+    - Name: ResourceGroupName
+      Label: Resource group
+      Description: Resource group that holds the Microsoft Sentinel workspace.
+      SettingType: String
+      Required: true
+    - Name: WorkspaceName
+      Label: Workspace name
+      Description: Name of the Log Analytics workspace Microsoft Sentinel runs on.
+      SettingType: String
+      Required: true
 SkillGroups:
   - Format: KQL
     Skills:
@@ -174,14 +197,25 @@ SkillGroups:
             DefaultValue: '30'
             Required: false
         Settings:
-          Target: Defender
+          Target: Sentinel
+          TenantId: '{{TenantId}}'
+          SubscriptionId: '{{SubscriptionId}}'
+          ResourceGroupName: '{{ResourceGroupName}}'
+          WorkspaceName: '{{WorkspaceName}}'
           Template: |-
             // Alerts whose evidence holds an indicator: an address, a link, a SHA-256, an account or a device.
             let indicator = tolower(trim(" ", "{{Indicator}}"));
             (
-                AlertEvidence
-                | project AlertId, TimeGenerated = Timestamp, EntityType, AccountUpn = tolower(AccountUpn),
-                    DeviceName, RemoteIP, Url = RemoteUrl, FileSha256 = SHA256
+                SecurityAlert
+                | summarize arg_max(TimeGenerated, *) by SystemAlertId
+                | mv-expand Entity = todynamic(Entities)
+                | extend Name = tostring(Entity.Name), Suffix = tostring(Entity.UPNSuffix)
+                // Name holds only the UPN prefix from July 2026; older alerts may hold the whole UPN.
+                | project AlertId = SystemAlertId, TimeGenerated, EntityType = tostring(Entity.Type),
+                    AccountUpn = tolower(case(Name has "@", Name, isnotempty(Suffix), strcat(Name, "@", Suffix), "")),
+                    DeviceName = tostring(Entity.HostName), RemoteIP = tostring(Entity.Address),
+                    Url = tostring(Entity.Url),
+                    FileSha256 = iff(tostring(Entity.Algorithm) =~ "SHA256", tostring(Entity.Value), "")
             )
             | where TimeGenerated > ago({{LookbackDays}}d)
             | where isnotempty(indicator)

@@ -114,6 +114,10 @@ triage:
 # The optional datasets are off: the skills that read them are removed at render time, and the
 # agents say "not assessed" for them instead of spending a run to find out.
 datasets:
+  # Same backend as incidents, so the triage gate can match an alert to its incident
+  # (Defender and Sentinel give one alert different ids).
+  alerts: {adapter: sentinel}
+  alert_entities: {adapter: sentinel}
   ticket_ledger: null
   detection_catalogue: null
   # Defender cases, replayed from SecurityCaseEvent. Needs a Sentinel workspace.

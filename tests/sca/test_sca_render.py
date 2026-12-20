@@ -147,15 +147,119 @@ def test_list_from_a_dataset_file(repo, profile):
     assert "(Priv_CL | project Value = Upn)" in skill(manifest, "GetSignInContext")["Settings"]["Template"]
 
 
-def test_mixed_targets_in_one_skill_fail(repo, profile):
-    # alerts resolves to Defender; a watchlist is Sentinel.
+MIX = (
+    "| where IsOwnDetection\n"
+    "| join kind=leftanti ({{dataset:signins}}) on $left.AccountUpn == $right.TargetUsername"
+)
+
+
+def test_datasets_on_two_targets_in_one_skill_fail(repo, profile):
+    # alerts resolves to Defender and signins to Sentinel.
+    edit_file(agent_dir(repo) / "kql" / "GetOpenAlerts.kql", "| where IsOwnDetection", MIX)
+    with pytest.raises(
+        sca.ScaError,
+        match=r"skill GetOpenAlerts mixes KQL targets \(dataset alerts -> Defender, dataset signins",
+    ):
+        render(profile, repo)
+
+
+def test_a_watchlist_on_a_defender_skill_fails_with_the_fix(repo, profile):
     edit_file(
         agent_dir(repo) / "kql" / "GetOpenAlerts.kql",
         "| where IsOwnDetection",
         "| where AccountUpn in ({{list:privileged_accounts}})",
     )
     profile["lists"] = {"privileged_accounts": {"watchlist": "PrivilegedAccounts"}}
-    with pytest.raises(sca.ScaError, match="mixes KQL targets"):
+    with pytest.raises(sca.ScaError) as exc:
+        render(profile, repo)
+    assert str(exc.value) == (
+        f"security-copilot/agents/{AGENT}: skill GetOpenAlerts: list privileged_accounts is the Microsoft "
+        "Sentinel watchlist PrivilegedAccounts, but the skill runs on Defender, which has no watchlists. "
+        "In profile default, give lists.privileged_accounts as values: [...] or as a query with target: "
+        "Defender, or read the skill's datasets from Sentinel"
+    )
+
+
+def test_a_watchlist_on_a_sentinel_skill_works(repo, profile):
+    profile["datasets"] = {"alerts": {"adapter": "sentinel"}}
+    edit_file(
+        agent_dir(repo) / "kql" / "GetOpenAlerts.kql",
+        "| where IsOwnDetection",
+        "| where AccountUpn in ({{list:privileged_accounts}})",
+    )
+    profile["lists"] = {"privileged_accounts": {"watchlist": "PrivilegedAccounts"}}
+    _, manifest, _ = render(profile, repo)
+    for name in ("GetOpenAlerts", "GetSignInContext"):
+        settings = skill(manifest, name)["Settings"]
+        assert settings["Target"] == "Sentinel"
+        assert "_GetWatchlist('PrivilegedAccounts')" in settings["Template"]
+
+
+KNOWN_HOSTS = """name: known_hosts
+description: Hosts the SOC knows.
+columns:
+  - {name: Value, type: string}
+adapters:
+  defender:
+    target: Defender
+    query: DeviceInfo | distinct Value = DeviceName
+  sentinel:
+    target: Sentinel
+    query: Heartbeat | distinct Value = Computer
+"""
+
+
+def test_a_list_follows_the_target_of_each_skill_that_reads_it(repo, profile):
+    (repo / "datasets" / "known_hosts.yaml").write_text(KNOWN_HOSTS, encoding="utf-8")
+    edit_file(
+        agent_dir(repo) / "kql" / "GetOpenAlerts.kql",
+        "| where IsOwnDetection",
+        "| where IsOwnDetection and AccountUpn !in ({{list:known_hosts}}) and AccountUpn !in "
+        "({{list:privileged_accounts}})",
+    )
+    edit_file(
+        agent_dir(repo) / "kql" / "GetSignInContext.kql",
+        "let privileged",
+        "let hosts = {{list:known_hosts}};\nlet privileged",
+    )
+    _, manifest, _ = render(profile, repo)
+    alerts = skill(manifest, "GetOpenAlerts")["Settings"]
+    signins = skill(manifest, "GetSignInContext")["Settings"]
+    assert (
+        alerts["Target"] == "Defender" and "(DeviceInfo | distinct Value = DeviceName)" in alerts["Template"]
+    )
+    assert (
+        signins["Target"] == "Sentinel" and "(Heartbeat | distinct Value = Computer)" in signins["Template"]
+    )
+    # Literal values run on either target.
+    assert (
+        '(datatable(Value: string) ["admin@fixture.example", "root@fixture.example"])' in alerts["Template"]
+    )
+    assert (
+        '(datatable(Value: string) ["admin@fixture.example", "root@fixture.example"])' in signins["Template"]
+    )
+
+
+def test_a_list_without_an_adapter_for_the_skill_target_removes_the_skill(repo, profile):
+    (repo / "datasets" / "known_hosts.yaml").write_text(KNOWN_HOSTS.split("  sentinel:")[0], encoding="utf-8")
+    edit_file(
+        agent_dir(repo) / "kql" / "GetSignInContext.kql",
+        "let privileged",
+        "let hosts = {{list:known_hosts}};\nlet privileged",
+    )
+    entries, manifest, _ = render(profile, repo)
+    assert not has_skill(manifest, "GetSignInContext")
+    assert entries[0]["removed_skills"] == ["GetSignInContext"]
+    assert entries[0]["not_configured"] == ["known_hosts"]
+
+
+def test_a_declared_target_steers_a_skill_that_reads_only_lists(repo, profile):
+    data = read_agent(repo)
+    skill(data, "GetOpenAlerts")["Settings"]["Template"] = "{{list:privileged_accounts}}"
+    skill(data, "GetOpenAlerts")["Settings"]["Target"] = "Defender"
+    write_agent(repo, data)
+    profile["lists"] = {"privileged_accounts": {"watchlist": "PrivilegedAccounts"}}
+    with pytest.raises(sca.ScaError, match="skill GetOpenAlerts: list privileged_accounts is the Microsoft"):
         render(profile, repo)
 
 
@@ -493,3 +597,18 @@ def test_a_list_default_value_fails(repo, profile):
         sca.ScaError, match="LookbackHours DefaultValue must be a string, number or true/false"
     ):
         render(profile, repo)
+
+
+def test_a_list_ignores_adapters_for_backends_the_profile_does_not_use(repo, profile):
+    (repo / "datasets" / "known_hosts.yaml").write_text(
+        KNOWN_HOSTS.replace("  sentinel:", "  soar:"), encoding="utf-8"
+    )
+    edit_file(
+        agent_dir(repo) / "kql" / "GetSignInContext.kql",
+        "let privileged",
+        "let hosts = {{list:known_hosts}};\nlet privileged",
+    )
+    entries, manifest, out = render(profile, repo)
+    assert not has_skill(manifest, "GetSignInContext")
+    guide = (out / AGENT / "BUILD-GUIDE.md").read_text(encoding="utf-8")
+    assert "no adapter with target Sentinel for backends defender, sentinel" in guide

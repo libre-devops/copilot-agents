@@ -147,7 +147,20 @@ def _default_adapter(ds: Dataset, view: dict) -> tuple[str, dict] | None:
     return None
 
 
-def resolve_dataset(name: str, datasets: dict[str, Dataset], view: dict, kind: str = "dataset") -> Resolution:
+def _adapter_for_target(ds: Dataset, view: dict, target: str) -> tuple[str, dict] | None:
+    """The first adapter, in the profile's backend order, whose target is `target`."""
+    for backend in view["backend"]:
+        adapter = ds.adapters.get(backend)
+        if isinstance(adapter, dict) and adapter.get("target") == target:
+            return backend, adapter
+    return None
+
+
+def resolve_dataset(
+    name: str, datasets: dict[str, Dataset], view: dict, kind: str = "dataset", target: str | None = None
+) -> Resolution:
+    """How the profile reads a dataset (or a list kept as a dataset file). A list passes `target`,
+    the target of the skill that reads it, and follows it when no profile entry decides."""
     where = f"profile {view['id']}: {kind} {name}"
     ds = datasets.get(name)
     entries = view["datasets"] if kind == "dataset" else {}
@@ -182,6 +195,18 @@ def resolve_dataset(name: str, datasets: dict[str, Dataset], view: dict, kind: s
                 settings=dict(entry.get("settings") or {}),
             )
         raise ScaError(f"{where}: expected null, {{adapter: ...}} or {{query: ...}}")
+    if kind == "list" and target and _default_adapter(ds, view) is not None:
+        picked = _adapter_for_target(ds, view, target)
+        if picked is None:
+            backends = ", ".join(view["backend"])
+            return Resolution(
+                kind,
+                name,
+                False,
+                source="skill target",
+                reason=f"no adapter with target {target} for backends {backends}",
+            )
+        return _from_adapter(kind, name, picked[0], picked[1], view, where)
     picked = _default_adapter(ds, view)
     if picked is None:
         backends = ", ".join(view["backend"]) or "none"
@@ -191,7 +216,12 @@ def resolve_dataset(name: str, datasets: dict[str, Dataset], view: dict, kind: s
     return _from_adapter(kind, name, picked[0], picked[1], view, where)
 
 
-def resolve_list(name: str, datasets: dict[str, Dataset], view: dict) -> Resolution:
+def resolve_list(
+    name: str, datasets: dict[str, Dataset], view: dict, target: str | None = None
+) -> Resolution:
+    """How the profile reads a reference list for a skill that runs on `target` (the target of the
+    skill's datasets, or its declared Target). Literal values run on any target, a watchlist only on
+    Sentinel, and a list kept as a dataset file uses its adapter for that target."""
     where = f"profile {view['id']}: list {name}"
     lists = view["lists"]
     if name in lists:
@@ -202,6 +232,13 @@ def resolve_list(name: str, datasets: dict[str, Dataset], view: dict) -> Resolut
             raise ScaError(f"{where}: expected null, {{watchlist: ...}}, {{values: [...]}} or {{query: ...}}")
         if "watchlist" in entry:
             alias = str(entry["watchlist"]).replace("'", "")
+            if target and target != WATCHLIST_TARGET:
+                raise ScaError(
+                    f"list {name} is the Microsoft Sentinel watchlist {alias}, but the skill runs on "
+                    f"{target}, which has no watchlists. In profile {view['id']}, give lists.{name} as "
+                    f"values: [...] or as a query with target: {target}, or read the skill's datasets "
+                    "from Sentinel"
+                )
             return Resolution(
                 "list",
                 name,
@@ -235,7 +272,7 @@ def resolve_list(name: str, datasets: dict[str, Dataset], view: dict) -> Resolut
             )
         raise ScaError(f"{where}: expected null, {{watchlist: ...}}, {{values: [...]}} or {{query: ...}}")
     if name in datasets:
-        return resolve_dataset(name, datasets, view, kind="list")
+        return resolve_dataset(name, datasets, view, kind="list", target=target)
     raise ScaError(
         f"list {name!r} is not declared: add datasets/{name}.yaml or an entry under the profile's lists"
     )
