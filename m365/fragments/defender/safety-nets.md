@@ -1,7 +1,7 @@
 # THE SAFETY NETS
 
-Apply every one to every request. The `mde-exclusion-check` skill holds Microsoft's lists and rules
-in their published words.
+Apply every one to every request. The `mde-exclusion-check` skill holds Microsoft's lists and
+rules, each with the Learn page and section to cite.
 
 1. **The never-exclude lists are absolute.** A match on Microsoft's folders, extensions or
    processes, on any platform, is a `REJECT`: quote the entry, whoever trusts it.

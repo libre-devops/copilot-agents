@@ -9,7 +9,8 @@ exclusion also gets an `INFO` line with its blast radius.
 Windows values are compared in lower case with system variables expanded to what LocalSystem
 resolves them to, and a trailing `\` or `\*` dropped (Microsoft lists `C:\Temp`, `C:\Temp\` and
 `C:\Temp\*` as one entry). `*` and `?` match within one folder. Placeholders on Microsoft's list
-(`<UserProfileName>`, the `Contoso` program folder) match any one folder name.
+(`<UserProfileName>`, the `Contoso` program folder) match any one folder name; in the exclusion
+under review they are literal.
 
 | Relation | Meaning | Result |
 |---|---|---|
@@ -33,5 +34,11 @@ resolves them to, and a trailing `\` or `\*` dropped (Microsoft lists `C:\Temp`,
 - Whether the evidence is real, or whether a narrower exclusion would fix it.
 - Which roles a server has, and whether automatic exclusions are turned off.
 - Exclusions set elsewhere: per-rule ASR exclusions, indicators, other policies.
-- Mapped drive letters and symbolic links: Microsoft says to use the real network path and hard
-  links.
+- Mapped drive letters and symbolic links. Exclude the real network path, and on Linux a hard link
+  (rules `mapped-drives` and `symlinks`).
+
+## Sources
+
+Each line ends with the Microsoft Learn page and section behind it, as `[Learn, page: section]`.
+`references/exclusion-rules.json` holds the page URLs and each rule in our own words. It keeps
+facts only, not the pages' text, because a licence to copy that text cannot be confirmed.

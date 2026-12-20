@@ -63,7 +63,7 @@ def test_bad_exclusions_fail_for_each_mistake():
         "CHECK 1 process powershell.exe: an image name: use the full path",
         "CHECK 4 extension .png: on the never-exclude list, allowed only with strict update policies",
         "CHECK 5 path %TEMP%\\build: %TEMP% resolves to C:\\Windows\\TEMP for LocalSystem",
-        "CHECK 5 path %TEMP%\\build: inside the never-exclude folder",
+        "CHECK 5 path %TEMP%\\build: inside a never-exclude folder (%Windir%\\Temp",
         "(Print Server exclusions), for real-time protection only",
         "(Web Server exclusions), for real-time protection only",
         "CHECK 1 process powershell.exe: no owner",
@@ -75,12 +75,28 @@ def test_bad_exclusions_fail_for_each_mistake():
     assert out.splitlines()[-1] == "Passes: none"
 
 
-def test_every_quoted_rule_is_on_record():
+def test_every_cited_rule_is_on_record():
     _, out = run(str(REFS / "bad-exclusions.csv"))
-    rules = re.findall(r"\[([a-z-]+): \"", out)
-    assert rules
-    for rule in rules:
-        assert rule in RULES["quotes"], rule
+    cited = re.findall(r"\[Learn, ([^:\]]+): ([^\]]+)\]", out)
+    assert cited
+    held = {(RULES["sources"][r["source"]]["short"], r["section"]) for r in RULES["rules"].values()}
+    for page, section in cited:
+        assert (page, section) in held, (page, section)
+    script = (SKILL / "scripts" / "check_exclusions.py").read_text(encoding="utf-8")
+    for rule in re.findall(r'cite\("([^"]+)"\)', script):
+        assert rule in RULES["rules"], rule
+
+
+def test_no_page_text_is_kept():
+    # The licence of the pages' text is not confirmed: facts, our own rule statements, page
+    # titles and section headings only.
+    assert "quotes" not in RULES
+    for rule in RULES["rules"].values():
+        assert set(rule) == {"rule", "source", "section"}
+    for kind in ("never_folders", "never_processes"):
+        for entries in RULES[kind].values():
+            for entry in entries:
+                assert set(entry) <= {"forms", "any_app"}, entry
 
 
 def test_get_mppreference_output(tmp_path):
@@ -101,7 +117,7 @@ def test_plain_lines_json_and_paths_inside(tmp_path):
     code, out = run(
         write(tmp_path, "plain.txt", "# a comment\nfolder C:\\Users\\bob\\AppData\\Local\\Temp\\x\n")
     )
-    assert "inside the never-exclude folder C:\\Users\\" in out
+    assert "inside a never-exclude folder (C:\\Users\\ or C:\\Users\\*)" in out
     rows = [
         {
             "type": "folder",
@@ -120,12 +136,12 @@ def test_plain_lines_json_and_paths_inside(tmp_path):
         },
     ]
     code, out = run(write(tmp_path, "list.json", json.dumps(rows)))
-    assert "CHECK 1 path /usr/lib/app: inside the never-exclude folder /usr/lib" in out
+    assert "CHECK 1 path /usr/lib/app: inside a never-exclude folder (/usr/lib)" in out
     assert (
         "FAIL 2 process %ProgramFiles%\\Java\\bin\\java.exe: a never-exclude process on Windows: java.exe"
         in out
     )
-    assert "inside the never-exclude folder %ProgramFiles%\\Java or C:\\Program Files\\Java" in out
+    assert "inside a never-exclude folder (%ProgramFiles%\\Java or C:\\Program Files\\Java)" in out
 
 
 def test_example_names_are_placeholders_only_in_microsoft_entries(tmp_path):
@@ -137,7 +153,10 @@ def test_example_names_are_placeholders_only_in_microsoft_entries(tmp_path):
     ]
     code, out = run(write(tmp_path, "pf.csv", "\n".join(lines) + "\n"))
     assert code == 1
-    assert "FAIL 1 path %ProgramFiles%\\Contoso\\: a never-exclude folder: Program folders" in out
+    assert (
+        "FAIL 1 path %ProgramFiles%\\Contoso\\: a never-exclude folder: an installed app's program folder"
+        in out
+    )
     assert "FAIL 2 path C:\\Program Files\\Java: a never-exclude folder: %ProgramFiles%\\Java" in out
 
 
@@ -151,7 +170,8 @@ def test_unreadable_and_empty(tmp_path):
 def test_references_record_their_sources():
     for key, source in RULES["sources"].items():
         assert source["url"].startswith("https://learn.microsoft.com/"), key
-        assert "CC BY 4.0" in source["licence"], key
+        assert "only facts" in source["licence"], key
+        assert source["title"] and source["short"], key
         assert len(source["sha256"]) == 64, key
     assert len(RULES["never_extensions"]) >= 30
     assert RULES["max_wildcards"] == 6

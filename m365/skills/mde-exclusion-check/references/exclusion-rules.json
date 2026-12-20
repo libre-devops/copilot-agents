@@ -1,41 +1,54 @@
 {
  "name": "Defender exclusion rules",
+ "about": "Facts about Defender exclusions, written by extract/build_exclusion_rules.py. Never edit by hand. Each rule is stated in our own words, with the page and section that hold it.",
  "read": "2026-12-20",
  "extracted_by": "extract/build_exclusion_rules.py",
  "sources": {
   "avoid": {
    "url": "https://learn.microsoft.com/en-us/defender-endpoint/defender-endpoint-exclusions-common-mistakes",
-   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "title": "Exclusions to avoid in Microsoft Defender Antivirus and Defender for Endpoint",
+   "short": "Exclusions to avoid",
+   "licence": "Microsoft Learn content, (c) Microsoft. The page names MicrosoftDocs/defender-docs (CC BY 4.0) as its source, but that repository returned 404 on 20 December 2026, and the Microsoft Learn terms of use (https://learn.microsoft.com/en-us/legal/termsofuse) default to personal, non-commercial use. So only facts about the product are recorded, and none of the page's text",
    "updated_at": "2026-12-05T08:32:00.0000000Z",
    "sha256": "2f9ce8d30c7711a209b7cd587662e16647bbd3a9401013ff5737c58fc7f24edf"
   },
   "overview": {
    "url": "https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-exclusions-overview",
-   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "title": "Exclusions in Microsoft Defender Antivirus",
+   "short": "Antivirus exclusions",
+   "licence": "Microsoft Learn content, (c) Microsoft. The page names MicrosoftDocs/defender-docs (CC BY 4.0) as its source, but that repository returned 404 on 20 December 2026, and the Microsoft Learn terms of use (https://learn.microsoft.com/en-us/legal/termsofuse) default to personal, non-commercial use. So only facts about the product are recorded, and none of the page's text",
    "updated_at": "2026-12-05T08:32:00.0000000Z",
    "sha256": "b450c306c87486cfb5fb8f770cf1dcde1cc22b1a1dfb214b1e4b0d1c4b1d347b"
   },
   "server": {
    "url": "https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-exclusions-windows-server",
-   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "title": "Microsoft Defender Antivirus exclusions on Windows Server",
+   "short": "Windows Server exclusions",
+   "licence": "Microsoft Learn content, (c) Microsoft. The page names MicrosoftDocs/defender-docs (CC BY 4.0) as its source, but that repository returned 404 on 20 December 2026, and the Microsoft Learn terms of use (https://learn.microsoft.com/en-us/legal/termsofuse) default to personal, non-commercial use. So only facts about the product are recorded, and none of the page's text",
    "updated_at": "2026-11-17T23:36:00.0000000Z",
    "sha256": "c6c074720d000b3c95e21c83269af7c9338670dfd70d1fb64a379e64779033bb"
   },
   "asr": {
    "url": "https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-overview",
-   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "title": "ASR rules overview",
+   "short": "ASR rules overview",
+   "licence": "Microsoft Learn content, (c) Microsoft. The page names MicrosoftDocs/defender-docs (CC BY 4.0) as its source, but that repository returned 404 on 20 December 2026, and the Microsoft Learn terms of use (https://learn.microsoft.com/en-us/legal/termsofuse) default to personal, non-commercial use. So only facts about the product are recorded, and none of the page's text",
    "updated_at": "2026-12-14T08:35:00.0000000Z",
    "sha256": "4c85b038208b2d4fb7f3b1f5281100f4f53932c3f9bc1d7a81700eb3d0bfc45b"
   },
   "linux": {
    "url": "https://learn.microsoft.com/en-us/defender-endpoint/linux-exclusions",
-   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "title": "Linux exclusions for Microsoft Defender for Endpoint",
+   "short": "Linux exclusions",
+   "licence": "Microsoft Learn content, (c) Microsoft. The page names MicrosoftDocs/defender-docs (CC BY 4.0) as its source, but that repository returned 404 on 20 December 2026, and the Microsoft Learn terms of use (https://learn.microsoft.com/en-us/legal/termsofuse) default to personal, non-commercial use. So only facts about the product are recorded, and none of the page's text",
    "updated_at": "2026-12-14T08:35:00.0000000Z",
    "sha256": "309dd2bb6c44e16dd8bb164040cd026612b0666853b1c3f9fe5107484829eaf0"
   },
   "macos": {
    "url": "https://learn.microsoft.com/en-us/defender-endpoint/mac-exclusions",
-   "licence": "CC BY 4.0 as published in MicrosoftDocs/defender-docs, the source the page links to; that repository returned 404 on 20 December 2026, so the licence of the live page is not re-confirmed",
+   "title": "Configure and validate exclusions for Microsoft Defender for Endpoint on macOS",
+   "short": "macOS exclusions",
+   "licence": "Microsoft Learn content, (c) Microsoft. The page names MicrosoftDocs/defender-docs (CC BY 4.0) as its source, but that repository returned 404 on 20 December 2026, and the Microsoft Learn terms of use (https://learn.microsoft.com/en-us/legal/termsofuse) default to personal, non-commercial use. So only facts about the product are recorded, and none of the page's text",
    "updated_at": "2026-12-14T08:35:00.0000000Z",
    "sha256": "6b05514b3bd00abf21962fe520d8f19dee9105f804914a2406d1d0e768bcd717"
   }
@@ -43,13 +56,11 @@
  "never_folders": {
   "windows": [
    {
-    "entry": "`%systemdrive%`",
     "forms": [
      "%systemdrive%"
     ]
    },
    {
-    "entry": "`C:`, `C:\\`, or `C:\\*`",
     "forms": [
      "C:",
      "C:\\",
@@ -57,23 +68,21 @@
     ]
    },
    {
-    "entry": "`%ProgramFiles%\\Java` or `C:\\Program Files\\Java`",
     "forms": [
      "%ProgramFiles%\\Java",
      "C:\\Program Files\\Java"
     ]
    },
    {
-    "entry": "Program folders for installed apps. For example, `%ProgramFiles%\\Contoso\\`, `C:\\Program Files\\Contoso\\`, `%ProgramFiles(x86)%\\Contoso\\`, or `C:\\Program Files (x86)\\Contoso\\`",
     "forms": [
      "%ProgramFiles%\\Contoso\\",
      "C:\\Program Files\\Contoso\\",
      "%ProgramFiles(x86)%\\Contoso\\",
      "C:\\Program Files (x86)\\Contoso\\"
-    ]
+    ],
+    "any_app": true
    },
    {
-    "entry": "`C:\\Temp`, `C:\\Temp\\`, or `C:\\Temp\\*`",
     "forms": [
      "C:\\Temp",
      "C:\\Temp\\",
@@ -81,21 +90,18 @@
     ]
    },
    {
-    "entry": "`C:\\Users\\` or `C:\\Users\\*`",
     "forms": [
      "C:\\Users\\",
      "C:\\Users\\*"
     ]
    },
    {
-    "entry": "`C:\\Users\\<UserProfileName>\\AppData\\Local\\Temp\\` or `C:\\Users\\<UserProfileName>\\AppData\\LocalLow\\Temp\\`",
     "forms": [
      "C:\\Users\\<UserProfileName>\\AppData\\Local\\Temp\\",
      "C:\\Users\\<UserProfileName>\\AppData\\LocalLow\\Temp\\"
     ]
    },
    {
-    "entry": "`%Windir%\\Prefetch`, `C:\\Windows\\Prefetch`, `C:\\Windows\\Prefetch\\`, or `C:\\Windows\\Prefetch\\*`",
     "forms": [
      "%Windir%\\Prefetch",
      "C:\\Windows\\Prefetch",
@@ -104,20 +110,17 @@
     ]
    },
    {
-    "entry": "`%Windir%\\System32\\Spool` or `C:\\Windows\\System32\\Spool`",
     "forms": [
      "%Windir%\\System32\\Spool",
      "C:\\Windows\\System32\\Spool"
     ]
    },
    {
-    "entry": "`C:\\Windows\\System32\\CatRoot2`",
     "forms": [
      "C:\\Windows\\System32\\CatRoot2"
     ]
    },
    {
-    "entry": "`%Windir%\\Temp`, `C:\\Windows\\Temp`, `C:\\Windows\\Temp\\`, or `C:\\Windows\\Temp\\*`",
     "forms": [
      "%Windir%\\Temp",
      "C:\\Windows\\Temp",
@@ -128,20 +131,17 @@
   ],
   "unix": [
    {
-    "entry": "`/`",
     "forms": [
      "/"
     ]
    },
    {
-    "entry": "`/bin` or `/sbin`",
     "forms": [
      "/bin",
      "/sbin"
     ]
    },
    {
-    "entry": "`/usr/lib`",
     "forms": [
      "/usr/lib"
     ]
@@ -197,235 +197,196 @@
  "never_processes": {
   "windows": [
    {
-    "entry": "`AcroRd32.exe`",
     "forms": [
      "AcroRd32.exe"
     ]
    },
    {
-    "entry": "`addinprocess.exe`",
     "forms": [
      "addinprocess.exe"
     ]
    },
    {
-    "entry": "`addinprocess32.exe`",
     "forms": [
      "addinprocess32.exe"
     ]
    },
    {
-    "entry": "`addinutil.exe`",
     "forms": [
      "addinutil.exe"
     ]
    },
    {
-    "entry": "`bash.exe`",
     "forms": [
      "bash.exe"
     ]
    },
    {
-    "entry": "`bginfo.exe`",
     "forms": [
      "bginfo.exe"
     ]
    },
    {
-    "entry": "`bitsadmin.exe`",
     "forms": [
      "bitsadmin.exe"
     ]
    },
    {
-    "entry": "`cdb.exe`",
     "forms": [
      "cdb.exe"
     ]
    },
    {
-    "entry": "`cmd.exe`",
     "forms": [
      "cmd.exe"
     ]
    },
    {
-    "entry": "`cscript.exe`",
     "forms": [
      "cscript.exe"
     ]
    },
    {
-    "entry": "`csi.exe`",
     "forms": [
      "csi.exe"
     ]
    },
    {
-    "entry": "`dbghost.exe`",
     "forms": [
      "dbghost.exe"
     ]
    },
    {
-    "entry": "`dbgsvc.exe`",
     "forms": [
      "dbgsvc.exe"
     ]
    },
    {
-    "entry": "`dnx.exe`",
     "forms": [
      "dnx.exe"
     ]
    },
    {
-    "entry": "`dotnet.exe`",
     "forms": [
      "dotnet.exe"
     ]
    },
    {
-    "entry": "`excel.exe`",
     "forms": [
      "excel.exe"
     ]
    },
    {
-    "entry": "`fsi.exe`",
     "forms": [
      "fsi.exe"
     ]
    },
    {
-    "entry": "`fsiAnyCpu.exe`",
     "forms": [
      "fsiAnyCpu.exe"
     ]
    },
    {
-    "entry": "`iexplore.exe`",
     "forms": [
      "iexplore.exe"
     ]
    },
    {
-    "entry": "`java.exe`",
     "forms": [
      "java.exe"
     ]
    },
    {
-    "entry": "`kd.exe`",
     "forms": [
      "kd.exe"
     ]
    },
    {
-    "entry": "`lxssmanager.dll`",
     "forms": [
      "lxssmanager.dll"
     ]
    },
    {
-    "entry": "`msbuild.exe`",
     "forms": [
      "msbuild.exe"
     ]
    },
    {
-    "entry": "`mshta.exe`",
     "forms": [
      "mshta.exe"
     ]
    },
    {
-    "entry": "`ntkd.exe`",
     "forms": [
      "ntkd.exe"
     ]
    },
    {
-    "entry": "`ntsd.exe`",
     "forms": [
      "ntsd.exe"
     ]
    },
    {
-    "entry": "`outlook.exe`",
     "forms": [
      "outlook.exe"
     ]
    },
    {
-    "entry": "`powerpnt.exe`",
     "forms": [
      "powerpnt.exe"
     ]
    },
    {
-    "entry": "`powershell.exe`",
     "forms": [
      "powershell.exe"
     ]
    },
    {
-    "entry": "`psexec.exe`",
     "forms": [
      "psexec.exe"
     ]
    },
    {
-    "entry": "`rcsi.exe`",
     "forms": [
      "rcsi.exe"
     ]
    },
    {
-    "entry": "`schtasks.exe`",
     "forms": [
      "schtasks.exe"
     ]
    },
    {
-    "entry": "`svchost.exe`",
     "forms": [
      "svchost.exe"
     ]
    },
    {
-    "entry": "`system.management.automation.dll`",
     "forms": [
      "system.management.automation.dll"
     ]
    },
    {
-    "entry": "`windbg.exe`",
     "forms": [
      "windbg.exe"
     ]
    },
    {
-    "entry": "`winword.exe`",
     "forms": [
      "winword.exe"
     ]
    },
    {
-    "entry": "`wmic.exe`",
     "forms": [
      "wmic.exe"
     ]
    },
    {
-    "entry": "`wscript.exe`",
     "forms": [
      "wscript.exe"
     ]
    },
    {
-    "entry": "`wuauclt.exe`",
     "forms": [
      "wuauclt.exe"
     ]
@@ -433,32 +394,27 @@
   ],
   "unix": [
    {
-    "entry": "`bash`",
     "forms": [
      "bash"
     ]
    },
    {
-    "entry": "`java`",
     "forms": [
      "java"
     ]
    },
    {
-    "entry": "`python` and `python3`",
     "forms": [
      "python",
      "python3"
     ]
    },
    {
-    "entry": "`sh`",
     "forms": [
      "sh"
     ]
    },
    {
-    "entry": "`zsh`",
     "forms": [
      "zsh"
     ]
@@ -803,98 +759,136 @@
    ]
   }
  ],
- "quotes": {
+ "rules": {
   "never-exclude": {
+   "rule": "Microsoft lists folders, file extensions and processes never to exclude, even when trusted.",
    "source": "avoid",
-   "quote": "Don't exclude the files, file types, folders, or processes described in this article, even if you trust that the items aren't malicious."
+   "section": "Exclusions to avoid in Microsoft Defender Antivirus and Defender for Endpoint"
+  },
+  "never-folders": {
+   "rule": "These folders are never excluded, on Windows or on Linux and macOS.",
+   "source": "avoid",
+   "section": "Folders you shouldn't exclude"
+  },
+  "never-extensions": {
+   "rule": "These file extensions are never excluded.",
+   "source": "avoid",
+   "section": "File extensions you shouldn't exclude"
   },
   "image-types": {
+   "rule": "Image file types may be excluded only where software is current and strictly updated.",
    "source": "avoid",
-   "quote": "You can choose to exclude file types (for example, `.gif`, `.jpg`, `.jpeg`, or `.png`) if your organization uses modern, up-to-date software with strict update policies to handle vulnerabilities."
+   "section": "File extensions you shouldn't exclude"
+  },
+  "never-processes": {
+   "rule": "These processes are never excluded, on Windows or on Linux and macOS.",
+   "source": "avoid",
+   "section": "Processes you shouldn't exclude"
   },
   "full-path": {
+   "rule": "On Windows a file name without its path is not a reliable exclusion: give the full path.",
    "source": "avoid",
-   "quote": "A bare file name like `Filename.exe` isn't a reliable file exclusion and doesn't dependably exclude the file."
+   "section": "Don't exclude file names without a full path"
   },
   "name-only-unix": {
+   "rule": "On Linux and macOS a file-name exclusion matches that name in every folder.",
    "source": "avoid",
-   "quote": "macOS and Linux provide a file-name exclusion option in addition to full-path exclusions."
+   "section": "Don't exclude file names without a full path"
   },
   "one-list": {
+   "rule": "Each server workload has its own exclusion list.",
    "source": "avoid",
-   "quote": "Don't use a single exclusion list to define exclusions for multiple server workloads."
+   "section": "Don't use one exclusion list for multiple server workloads"
   },
   "system-context": {
+   "rule": "Defender Antivirus resolves environment variables as LocalSystem, not as the signed-in user.",
    "source": "avoid",
-   "quote": "Microsoft Defender Antivirus resolves environment variables in exclusions by using the **system** (LocalSystem) account."
+   "section": "Don't use environment variables that resolve to unexpected system locations"
   },
   "process-blast": {
+   "rule": "A process exclusion also stops network protection and ASR rules acting on that process.",
    "source": "overview",
-   "quote": "Process exclusions on any platform also prevent network protection and attack surface reduction (ASR) rules from inspecting traffic or enforcing rules for the excluded processes."
+   "section": "Important points about exclusions"
   },
   "iocs": {
+   "rule": "An exclusion also stops file and certificate indicators of compromise for what it covers.",
    "source": "overview",
-   "quote": "They also affect features that depend on the antivirus engine, such as malware protection, file Indicators of Compromise (IOCs), and certificate IOCs."
-  },
-  "all-asr-honour-process": {
-   "source": "asr",
-   "quote": "All ASR rules honor **process** exclusions in Microsoft Defender Antivirus."
-  },
-  "folder-subfolders": {
-   "source": "overview",
-   "quote": "The exclusion covers every file and subfolder in the folder, except reparse point subfolders."
-  },
-  "extension-anywhere": {
-   "source": "overview",
-   "quote": "An extension exclusion, such as `.test` (the leading dot is optional), applies to any file with that extension, anywhere on the device."
-  },
-  "image-name": {
-   "source": "overview",
-   "quote": "Excludes files opened by any process with that name, no matter where it runs from, including removable media."
-  },
-  "image-name-wildcards": {
-   "source": "overview",
-   "quote": "**Image name exclusions**: Wildcards aren't allowed."
-  },
-  "max-wildcards": {
-   "source": "overview",
-   "quote": "You can use a maximum of six wildcards per entry."
-  },
-  "drive-letter": {
-   "source": "overview",
-   "quote": "You can't use a wildcard in place of a drive letter."
-  },
-  "contextual-windows-only": {
-   "source": "overview",
-   "quote": "Contextual file and folder exclusions are a Windows-only feature."
-  },
-  "contextual-backslash": {
-   "source": "overview",
-   "quote": "In contextual exclusions, a backslash (`\\`) is always required immediately before the colon (`:`) that separates the path and the `{}` restrictions"
-  },
-  "contextual-case": {
-   "source": "overview",
-   "quote": "The contextual keyword restrictions (such as `PathType`) and their values (such as `file`, `OnAccess`, and `BM`) are case sensitive"
-  },
-  "contextual-and": {
-   "source": "overview",
-   "quote": "Multiple `ScanType`, `ScanTrigger`, or `PathType` keyword-value pairs in the same contextual exclusion use AND logic."
+   "section": "Important points about exclusions"
   },
   "mapped-drives": {
+   "rule": "Exclude the real network path, never a mapped drive letter.",
    "source": "overview",
-   "quote": "Don't exclude mapped network drives. Specify the actual network path instead."
+   "section": "Important points about exclusions"
+  },
+  "folder-subfolders": {
+   "rule": "A folder exclusion reaches every file and subfolder below it, except reparse points.",
+   "source": "overview",
+   "section": "File and folder exclusions"
+  },
+  "extension-anywhere": {
+   "rule": "An extension exclusion applies to files with that extension anywhere on the device.",
+   "source": "overview",
+   "section": "File extension exclusions"
+  },
+  "image-name": {
+   "rule": "An image name process exclusion matches that process name run from any location.",
+   "source": "overview",
+   "section": "Process exclusions"
+  },
+  "image-name-wildcards": {
+   "rule": "An image name process exclusion takes no wildcards.",
+   "source": "overview",
+   "section": "Wildcards in process exclusions"
+  },
+  "max-wildcards": {
+   "rule": "One entry takes at most 6 wildcards.",
+   "source": "overview",
+   "section": "Wildcards in Microsoft Defender Antivirus exclusions"
+  },
+  "drive-letter": {
+   "rule": "A wildcard never stands for the drive letter.",
+   "source": "overview",
+   "section": "Wildcards in Microsoft Defender Antivirus exclusions"
+  },
+  "contextual-windows-only": {
+   "rule": "Contextual exclusions exist on Windows only.",
+   "source": "overview",
+   "section": "Contextual exclusions"
+  },
+  "contextual-backslash": {
+   "rule": "A contextual exclusion has a backslash just before the colon that opens its restrictions.",
+   "source": "overview",
+   "section": "Contextual exclusions"
+  },
+  "contextual-case": {
+   "rule": "Contextual keywords and their values are case sensitive.",
+   "source": "overview",
+   "section": "Contextual exclusions"
+  },
+  "contextual-and": {
+   "rule": "One keyword given twice in a contextual exclusion needs both values at once (AND).",
+   "source": "overview",
+   "section": "Contextual exclusions"
+  },
+  "all-asr-honour-process": {
+   "rule": "Every ASR rule honours a Defender Antivirus process exclusion.",
+   "source": "asr",
+   "section": "File and folder exclusions for ASR rules"
   },
   "server-rtp-only": {
+   "rule": "Automatic server role exclusions cover real-time protection only.",
    "source": "server",
-   "quote": "Automatic exclusions apply only to real-time protection (RTP)."
+   "section": "Automatic server role exclusions"
   },
   "server-2016": {
+   "rule": "Windows Server 2016 and later exclude server role files automatically.",
    "source": "server",
-   "quote": "On Windows Server 2016 and later, you don't need to define exclusions for server roles."
+   "section": "Automatic server role exclusions"
   },
   "symlinks": {
+   "rule": "On Linux an exclusion path is a hard link, never a symbolic link.",
    "source": "linux",
-   "quote": "Exclusion paths must be hard links, not symbolic links."
+   "section": "Supported exclusion types"
   }
  }
 }

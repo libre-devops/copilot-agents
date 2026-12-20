@@ -404,9 +404,9 @@
         "mde-exclusion-check"
       ],
       "files": {
-        "BUILD-GUIDE.md": "c1596cc087f23cf02b3d02c10fd27243a6966634c2de86a94297ab30d28a70d7",
+        "BUILD-GUIDE.md": "b8c242adaa8d2c55aa9f6aae16a7c9abeae1ae288e670d219d9912938924e4cc",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "9e579661cf0c6d7ace5054241445e03bcd8b542b69abf920aa75c2ca9420b6e4",
+        "declarativeAgent.json": "27b796b6bb640855e9dab45bfef161ee428909ce4f1d90280459df0a90b0b990",
         "knowledge/asr-rules-reference.txt": "055b56ff5183a90122c903af69ff0922643806795eab31ffc127b1cfe974d118",
         "knowledge/mdav-exclusions-overview.txt": "cccbe2dcdcdd59f1093f528095c442430c363d82e2dc032975f8781b59477ef4",
         "knowledge/mde-exclusions-overview.txt": "86a5ccb695e004c61b17ee4a0b7e2aff3df4bc0950760fc4d68d2668058a780d",
@@ -414,12 +414,12 @@
         "knowledge/mde-exclusions-to-avoid.txt": "2cbfd0554faf6a84518adec8ca97e199952dd8586e1407c94f1ce14413daeb71",
         "manifest.json": "02c9195b66524207c254f9bac4079651c2bd5d15c8721002cf09691f45f9b199",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
-        "skills/mde-exclusion-check/SKILL.md": "f835175855fdee0806411c6c82ca2d91681437f5d1c76ef3ab6b18d38b51a0bc",
+        "skills/mde-exclusion-check/SKILL.md": "0b3dcdf24338d883957c331afefad8d11425acff069e58be9b5cb933a59f2268",
         "skills/mde-exclusion-check/references/bad-exclusions.csv": "1a6fb2e70e8a1aa54228df496d6531e9f1e43aaaded91bbc600e1294190f80e1",
-        "skills/mde-exclusion-check/references/exclusion-rules.json": "45054fd6663a8bfd30fb7cba8690d6d91102dba86637f0417a7eb89a1850ff9c",
+        "skills/mde-exclusion-check/references/exclusion-rules.json": "01f9f241226ef4897751a53ca88035bc58c73d960da243855b5a1d0d9fb61e07",
         "skills/mde-exclusion-check/references/good-exclusions.csv": "d2c11342d993308f73724ddf16d86209db56eb61fb9422bbc4c01eeff27279dc",
-        "skills/mde-exclusion-check/references/how-it-works.md": "86f83f2fb73754a5d41a9891a2e28e7a3913ffe5d646edde0ce7e0931eaf826d",
-        "skills/mde-exclusion-check/scripts/check_exclusions.py": "23c849679cfb509a6d4e34f2685279376b77bd7fb67bd28b2aa5115130ffbeae"
+        "skills/mde-exclusion-check/references/how-it-works.md": "af3b57d068427728f4fa76ec7b87b250b710d89c74cd660080cb86546008de68",
+        "skills/mde-exclusion-check/scripts/check_exclusions.py": "fa9cfe3f65d9eb169852e494d80c310d2ac40c70fc281d7cd6dbb763fee1f858"
       }
     },
     "powershell-author": {

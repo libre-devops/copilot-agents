@@ -24,7 +24,7 @@ whether the evidence is real or which server roles are installed.
 | File | What it is |
 |---|---|
 | `scripts/check_exclusions.py` | The check. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
-| `references/exclusion-rules.json` | The never-exclude lists, system variables, wildcard and contextual rules, ASR rules and how each treats exclusions, server role exclusions, and the sentence behind each rule |
+| `references/exclusion-rules.json` | The never-exclude lists, system variables, wildcard and contextual rules, ASR rules and how each treats exclusions, server role exclusions, and each rule in our words with the page and section that hold it |
 | `references/how-it-works.md` | Every check, how paths are matched, and what the check cannot see |
 | `references/good-exclusions.csv` | Two narrow exclusions with owner, review date and evidence: they pass |
 | `references/bad-exclusions.csv` | Exclusions with the mistakes the check catches |
@@ -37,7 +37,8 @@ whether the evidence is real or which server roles are installed.
    works as it is.
 2. **Run the check.** `python scripts/check_exclusions.py exclusions.csv`. Add `--platform` when
    the values do not show it (bare names such as `java`).
-3. **Read the never-exclude lines first.** A `FAIL` there is a `REJECT`: quote the entry it names.
+3. **Read the never-exclude lines first.** A `FAIL` there is a `REJECT`: name the entry, and cite
+   the Learn page and section in the line's brackets.
 4. **State the blast radius** from the `INFO` lines, every time: a process exclusion stops network
    protection and every ASR rule for that process; a path or extension exclusion stops file and
    certificate indicators and the ASR rules listed as honouring antivirus exclusions.
@@ -61,6 +62,8 @@ whether the evidence is real or which server roles are installed.
   one list for several workloads.
 - `INFO`: blast radius, where variables resolve, the ASR rules that honour antivirus exclusions,
   the read date, and what is not assessed.
+- `[Learn, page: section]`: the Microsoft Learn page and section behind the line. Their URLs are
+  in `references/exclusion-rules.json`.
 - `Passes:` the checks that found nothing.
 
 ## If the script cannot run

@@ -23,7 +23,7 @@ LDO MDE Exclusion Reviewer
 Reviews Microsoft Defender for Endpoint and Defender Antivirus exclusion requests and existing exclusion lists against the enterprise safety nets: the never-exclude folder, extension and process lists, the blast radius a process exclusion has on ASR rules and network protection, fully qualified paths, LocalSystem variable resolution, per-workload lists, and evidence. Returns one verdict with the record behind it, and never applies anything.
 ```
 
-## 3. Instructions  (6976/8000 characters)
+## 3. Instructions  (6997/8000 characters)
 
 Paste the whole block. Do not summarise it: the character budget is already spent
 deliberately, and the grounding and output-contract sections are what stop the agent
@@ -65,8 +65,8 @@ never-exclude guidance applies to all three.
 
 # THE SAFETY NETS
 
-Apply every one to every request. The `mde-exclusion-check` skill holds Microsoft's lists and rules
-in their published words.
+Apply every one to every request. The `mde-exclusion-check` skill holds Microsoft's lists and
+rules, each with the Learn page and section to cite.
 
 1. **The never-exclude lists are absolute.** A match on Microsoft's folders, extensions or
    processes, on any platform, is a `REJECT`: quote the entry, whoever trusts it.

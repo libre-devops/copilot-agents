@@ -63,7 +63,9 @@ ones, and the answer cites them. See [docs/editions.md](../../../../docs/edition
 | `mde-exclusion-check` | Never-exclude lists, form and scope, wildcards and variables, contextual syntax, server roles, owner and review date, blast radius; reads CSV, JSON or `Get-MpPreference` output |
 
 The data comes from the Defender for Endpoint exclusion pages on Microsoft Learn, read on
-20 December 2026. The skill's `extract/` folder rebuilds it.
+20 December 2026. Their licence cannot be confirmed, so the skill keeps facts only (paths, names,
+limits) and states each rule in its own words with the page and section to cite. The skill's
+`extract/` folder rebuilds it.
 
 ## Knowledge
 

@@ -31,7 +31,7 @@ from pathlib import Path
 
 REFS = Path(__file__).resolve().parent.parent / "references"
 RULES = json.loads((REFS / "exclusion-rules.json").read_text(encoding="utf-8"))
-QUOTES = RULES["quotes"]
+CITED = RULES["rules"]
 VARIABLES = RULES["system_variables"]
 GROUPS = [
     "never-exclude lists",
@@ -56,8 +56,11 @@ PLACEHOLDER = re.compile(r"<[^>]+>|contoso")
 SEP = re.compile(r"[\\/]")
 
 
-def quote(rule: str) -> str:
-    return f' [{rule}: "{QUOTES[rule]["quote"]}"]'
+def cite(rule: str) -> str:
+    """The Microsoft Learn page and section that hold a rule. The rule itself, in our words, is in
+    references/exclusion-rules.json."""
+    held = CITED[rule]
+    return f" [Learn, {RULES['sources'][held['source']]['short']}: {held['section']}]"
 
 
 class Report:
@@ -218,8 +221,11 @@ def relation(value: list[str], entry: list[str]) -> str | None:
     return None
 
 
-def plain_entry(entry: str) -> str:
-    return re.sub(r"`", "", entry).split(". For example")[0]
+def shown(entry: dict) -> str:
+    """A list entry as the user should read it. Microsoft's Contoso example stands for any app."""
+    if entry.get("any_app"):
+        return f"an installed app's program folder, such as {entry['forms'][1]}"
+    return " or ".join(entry["forms"])
 
 
 # ---------------------------------------------------------------- checks
@@ -241,25 +247,25 @@ def check_folders(ex: Exclusion, path: str, platform: str, report: Report) -> No
                 "FAIL",
                 "never-exclude lists",
                 ex.where,
-                f"a never-exclude folder: {plain_entry(entry['entry'])}" + quote("never-exclude"),
+                f"a never-exclude folder: {shown(entry)}" + cite("never-folders"),
             )
             return
         if found == "covers":
-            covered.append(plain_entry(entry["entry"]))
+            covered.append(shown(entry))
         elif found == "inside":
             report.add(
                 "CHECK",
                 "never-exclude lists",
                 ex.where,
-                f"inside the never-exclude folder "
-                f"{plain_entry(entry['entry'])}: confirm the narrower path is what the evidence needs",
+                f"inside a never-exclude folder ({shown(entry)}): "
+                "confirm the narrower path is what the evidence needs" + cite("never-folders"),
             )
     if covered:
         report.add(
             "FAIL",
             "never-exclude lists",
             ex.where,
-            f"covers {len(covered)} never-exclude folder(s): " + "; ".join(covered) + quote("never-exclude"),
+            f"covers {len(covered)} never-exclude folder(s): " + "; ".join(covered) + cite("never-folders"),
         )
     last = value[-1]
     m = re.fullmatch(r"\*(\.[\w.]+)", last)
@@ -269,7 +275,7 @@ def check_folders(ex: Exclusion, path: str, platform: str, report: Report) -> No
             "never-exclude lists",
             ex.where,
             f"excludes every {m.group(1)} file in that folder, "
-            "an extension Microsoft lists as never to exclude" + quote("never-exclude"),
+            "an extension Microsoft lists as never to exclude" + cite("never-extensions"),
         )
 
 
@@ -281,18 +287,18 @@ def check_extension(ex: Exclusion, report: Report) -> None:
             "CHECK",
             "never-exclude lists",
             ex.where,
-            "on the never-exclude list, allowed only with strict update policies" + quote("image-types"),
+            "on the never-exclude list, allowed only with strict update policies" + cite("image-types"),
         )
     elif ext in never:
         report.add(
-            "FAIL", "never-exclude lists", ex.where, "a never-exclude extension" + quote("never-exclude")
+            "FAIL", "never-exclude lists", ex.where, "a never-exclude extension" + cite("never-extensions")
         )
     report.add(
         "CHECK",
         "form and scope",
         ex.where,
         "applies to every such file on the device: restrict it "
-        "with a path such as <folder>\\*" + ext + quote("extension-anywhere"),
+        "with a path such as <folder>\\*" + ext + cite("extension-anywhere"),
     )
 
 
@@ -311,8 +317,7 @@ def check_process(ex: Exclusion, platform: str | None, report: Report) -> None:
                     "FAIL",
                     "never-exclude lists",
                     ex.where,
-                    f"a never-exclude process on {label}: "
-                    f"{plain_entry(entry['entry'])}" + quote("never-exclude"),
+                    f"a never-exclude process on {label}: {shown(entry)}" + cite("never-processes"),
                 )
     if not has_path:
         if platform in (None, "windows") and re.search(r"[*?]", name):
@@ -320,10 +325,10 @@ def check_process(ex: Exclusion, platform: str | None, report: Report) -> None:
                 "FAIL",
                 "form and scope",
                 ex.where,
-                "a wildcard in an image name" + quote("image-name-wildcards"),
+                "a wildcard in an image name" + cite("image-name-wildcards"),
             )
         report.add(
-            "CHECK", "form and scope", ex.where, "an image name: use the full path" + quote("image-name")
+            "CHECK", "form and scope", ex.where, "an image name: use the full path" + cite("image-name")
         )
     elif platform:
         check_folders(ex, ex.value, platform, report)
@@ -332,13 +337,13 @@ def check_process(ex: Exclusion, platform: str | None, report: Report) -> None:
 def check_path(ex: Exclusion, path: str, platform: str | None, report: Report) -> None:
     if not SEP.search(path) and not re.match(r"%[^%]+%", path):
         if platform in (None, "windows"):
-            report.add("FAIL", "form and scope", ex.where, "a file name without a path" + quote("full-path"))
+            report.add("FAIL", "form and scope", ex.where, "a file name without a path" + cite("full-path"))
         else:
             report.add(
                 "CHECK",
                 "form and scope",
                 ex.where,
-                "a name-only exclusion matches that name anywhere" + quote("name-only-unix"),
+                "a name-only exclusion matches that name anywhere" + cite("name-only-unix"),
             )
         return
     if platform:
@@ -351,13 +356,13 @@ def check_wildcards(ex: Exclusion, path: str, platform: str | None, report: Repo
     variables = re.findall(r"%[^%\\/]+%", path)
     count = len(re.findall(r"[*?]", re.sub(r"%[^%\\/]+%", "", path))) + len(variables)
     if count > RULES["max_wildcards"]:
-        report.add("FAIL", "wildcards and variables", ex.where, f"{count} wildcards" + quote("max-wildcards"))
+        report.add("FAIL", "wildcards and variables", ex.where, f"{count} wildcards" + cite("max-wildcards"))
     if re.match(r"[*?]:", path):
         report.add(
             "FAIL",
             "wildcards and variables",
             ex.where,
-            "a wildcard for the drive letter" + quote("drive-letter"),
+            "a wildcard for the drive letter" + cite("drive-letter"),
         )
     for var in variables:
         known = VARIABLES.get(var.upper())
@@ -367,7 +372,7 @@ def check_wildcards(ex: Exclusion, path: str, platform: str | None, report: Repo
                 "wildcards and variables",
                 ex.where,
                 f"{var} is not in Microsoft's table: confirm "
-                "what it resolves to for LocalSystem" + quote("system-context"),
+                "what it resolves to for LocalSystem" + cite("system-context"),
             )
         elif not known["same_as_user"]:
             report.add(
@@ -375,7 +380,7 @@ def check_wildcards(ex: Exclusion, path: str, platform: str | None, report: Repo
                 "wildcards and variables",
                 ex.where,
                 f"{var} resolves to "
-                f"{known['resolves_to']} for LocalSystem, not the user's folder" + quote("system-context"),
+                f"{known['resolves_to']} for LocalSystem, not the user's folder" + cite("system-context"),
             )
         else:
             report.add("INFO", None, ex.where, f"{var} resolves to {known['resolves_to']}")
@@ -386,17 +391,17 @@ def check_contextual(ex: Exclusion, platform: str | None, report: Report) -> str
     group = "contextual syntax"
     m = re.match(r"(?s)(.*?)(\\?):\{(.*)\}$", ex.value)
     if not m:
-        report.add("FAIL", group, ex.where, "cannot read the restrictions" + quote("contextual-backslash"))
+        report.add("FAIL", group, ex.where, "cannot read the restrictions" + cite("contextual-backslash"))
         return ex.value
     path, backslash, body = m.groups()
     if not backslash:
-        report.add("FAIL", group, ex.where, "no backslash before the colon" + quote("contextual-backslash"))
+        report.add("FAIL", group, ex.where, "no backslash before the colon" + cite("contextual-backslash"))
     if platform in ("linux", "macos"):
         report.add(
             "FAIL",
             group,
             ex.where,
-            f"contextual exclusions do not exist on {platform}" + quote("contextual-windows-only"),
+            f"contextual exclusions do not exist on {platform}" + cite("contextual-windows-only"),
         )
     keywords = RULES["contextual_keywords"]
     seen: dict[str, set[str]] = {}
@@ -408,7 +413,7 @@ def check_contextual(ex: Exclusion, platform: str | None, report: Report) -> str
         if not exact:
             if loose:
                 report.add(
-                    "FAIL", group, ex.where, f"{key} must be written {loose}" + quote("contextual-case")
+                    "FAIL", group, ex.where, f"{key} must be written {loose}" + cite("contextual-case")
                 )
             else:
                 report.add(
@@ -420,7 +425,7 @@ def check_contextual(ex: Exclusion, platform: str | None, report: Report) -> str
             if value not in allowed:
                 right = next((a for a in allowed if a.lower() == value.lower()), None)
                 hint = f"must be written {right}" if right else f"is not one of {', '.join(allowed)}"
-                report.add("FAIL", group, ex.where, f"{key}:{value} {hint}" + quote("contextual-case"))
+                report.add("FAIL", group, ex.where, f"{key}:{value} {hint}" + cite("contextual-case"))
             seen.setdefault(key, set()).add(value.lower())
     for key, values in seen.items():
         if len(values) > 1:
@@ -429,7 +434,7 @@ def check_contextual(ex: Exclusion, platform: str | None, report: Report) -> str
                 group,
                 ex.where,
                 f"{key} given {len(values)} values: the pairs are ANDed, so the "
-                "exclusion never applies" + quote("contextual-and"),
+                "exclusion never applies" + cite("contextual-and"),
             )
     return path
 
@@ -447,7 +452,7 @@ def check_server(ex: Exclusion, path: str, report: Report) -> None:
                     "server roles",
                     ex.where,
                     f"already {what} on Windows Server "
-                    f"({listed['source']}), for real-time protection only" + quote("server-rtp-only"),
+                    f"({listed['source']}), for real-time protection only" + cite("server-rtp-only"),
                 )
                 return
 
@@ -483,7 +488,7 @@ def check_record(found: list[Exclusion], structured: bool, today: dt.date, repor
             "CHECK",
             group,
             "list",
-            f"one list for {len(workloads)} workloads ({', '.join(workloads)})" + quote("one-list"),
+            f"one list for {len(workloads)} workloads ({', '.join(workloads)})" + cite("one-list"),
         )
     seen: dict[tuple, int] = {}
     for ex in found:
@@ -501,7 +506,7 @@ def blast_radius(ex: Exclusion, report: Report) -> None:
             ex.where,
             f"blast radius: network protection and all {len(RULES['asr_rules'])} "
             "ASR rules stop inspecting or enforcing on this process, and files it opens are not scanned"
-            + quote("process-blast"),
+            + cite("process-blast"),
         )
     else:
         last = SEP.split(re.sub(r"\\?:\{.*$", "", ex.value).rstrip("\\/"))[-1]
@@ -516,7 +521,7 @@ def blast_radius(ex: Exclusion, report: Report) -> None:
             None,
             ex.where,
             f"blast radius: {reach}; file and certificate indicators stop "
-            "covering it, and so do the ASR rules listed as honouring antivirus exclusions" + quote("iocs"),
+            "covering it, and so do the ASR rules listed as honouring antivirus exclusions" + cite("iocs"),
         )
 
 
