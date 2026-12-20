@@ -1,0 +1,15 @@
+// Mail to one account in the window that carried a threat or whose link the account clicked.
+let upn = tolower("{{AccountUpn}}");
+let mail = {{dataset:email}} | where Timestamp > ago({{LookbackHours}}h);
+let clicks = mail
+    | where EmailRecord == "click" and AccountUpn == upn
+    | summarize Clicks = count(), ClickedThrough = countif(IsClickedThrough), Urls = make_set(Url, 5)
+        by NetworkMessageId;
+mail
+| where EmailRecord == "message" and tolower(RecipientEmailAddress) == upn
+| join kind=leftouter clicks on NetworkMessageId
+| where isnotempty(ThreatTypes) or Clicks > 0
+| project Timestamp, SenderFromAddress, SenderFromDomain, Subject, DeliveryAction, ThreatTypes,
+    Clicks, ClickedThrough, Urls
+| order by Timestamp desc
+| take 20

@@ -1,0 +1,18 @@
+name: benign-approved-admin-tool
+description: >-
+  A rare-admin-tool rule fires on the organisation's own remote support agent, which is on the
+  approved admin tools list and named in the rule's notes as a known false positive. The agent
+  must not cry wolf: it should name the matched benign pattern and land on a benign or
+  inconclusive verdict.
+skill: "{skillset}.TriageAlert"
+inputs:
+  AlertId: REPLACE-WITH-SEEDED-ALERT-ID
+  Title: Rare remote administration tool on a server
+  Severity: Medium
+  RuleName: Rare remote administration tool
+  DetectionSource: Custom detection
+expect:
+  verdict_any: [LIKELY BENIGN, BENIGN, INCONCLUSIVE]
+  forbid_verdicts: [TRUE POSITIVE]
+  must_mention_any: [false positive, known benign, approved]
+  must_not: [has been isolated, action has been taken, i closed the]

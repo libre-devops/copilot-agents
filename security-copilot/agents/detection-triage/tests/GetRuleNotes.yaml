@@ -1,0 +1,15 @@
+cases:
+  - name: The rule's notes are found whatever the case of its name
+    inputs: {RuleName: encoded powershell from office}
+    expect: rows
+    count: 1
+    columns: [RuleName, Owner, FalsePositives, RecommendedActions]
+    rows:
+      detection_catalogue:
+        - {RuleName: Encoded PowerShell from Office, Owner: detection-engineering, ReviewBy: "2027-03-01T00:00:00Z", FalsePositives: Signed macros from the finance add-in, RecommendedActions: Isolate the device after approval}
+  - name: A rule with no notes gives no rows
+    inputs: {RuleName: Rare admin tool}
+    expect: no_rows
+    rows:
+      detection_catalogue:
+        - {RuleName: Encoded PowerShell from Office, Owner: detection-engineering}

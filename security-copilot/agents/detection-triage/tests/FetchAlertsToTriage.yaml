@@ -1,0 +1,26 @@
+cases:
+  - name: Own detections at Medium and above, High first, capped at max_items
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    expect: rows
+    count: 5
+    columns: [AlertId, Title, Severity, RuleName, DetectionSource, AlertTime]
+    output:
+      - {AlertId: a1, Severity: High}
+      - {AlertId: a2, Severity: High}
+    rows:
+      alerts:
+        - {AlertId: a1, TimeGenerated: -10m, Title: Encoded PowerShell from Office, Severity: High, RuleName: Encoded PowerShell from Office, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: a2, TimeGenerated: -20m, Title: Rare admin tool, Severity: High, RuleName: Rare admin tool, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: a3, TimeGenerated: -30m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: a4, TimeGenerated: -40m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: a5, TimeGenerated: -50m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: a6, TimeGenerated: -60m, Title: New inbox rule, Severity: Medium, RuleName: New inbox rule, DetectionSource: Custom detection, IsOwnDetection: true}
+  - name: Microsoft's own alerts, Low severity and old alerts are left to others
+    description: Microsoft's Triage Agent covers its own alert types; this agent takes only the organisation's rules.
+    inputs: {LookbackHours: "4", MinimumSeverity: Medium}
+    expect: no_rows
+    rows:
+      alerts:
+        - {AlertId: b1, TimeGenerated: -10m, Title: Suspicious PowerShell command line, Severity: High, DetectionSource: EDR, IsOwnDetection: false}
+        - {AlertId: b2, TimeGenerated: -10m, Title: Rare admin tool, Severity: Low, DetectionSource: Custom detection, IsOwnDetection: true}
+        - {AlertId: b3, TimeGenerated: -6h, Title: Rare admin tool, Severity: High, DetectionSource: Custom detection, IsOwnDetection: true}

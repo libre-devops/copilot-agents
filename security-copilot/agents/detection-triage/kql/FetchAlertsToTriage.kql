@@ -1,0 +1,10 @@
+// Scope: the one place that decides which alerts this agent triages. The organisation's own
+// detections, at or above the minimum severity, highest severity and newest first, capped per run.
+{{dataset:alerts}}
+| where TimeGenerated > ago({{LookbackHours}}h)
+| where IsOwnDetection
+| extend SeverityRank = case(Severity =~ "High", 3, Severity =~ "Medium", 2, Severity =~ "Low", 1, 0)
+| where SeverityRank >= case("{{MinimumSeverity}}" =~ "High", 3, "{{MinimumSeverity}}" =~ "Low", 1, 2)
+| order by SeverityRank desc, TimeGenerated desc
+| take {{profile.security_copilot.max_items}}
+| project AlertId, Title, Severity, RuleName, DetectionSource, AlertTime = tostring(TimeGenerated)

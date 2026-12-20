@@ -1,0 +1,6 @@
+// The incident that holds an alert, if the incident record carries the alert's id.
+{{dataset:incidents}}
+| where set_has_element(AlertIds, "{{AlertId}}")
+| project IncidentId, IncidentNumber, ProviderIncidentId, Title, Severity, Status, Owner,
+    Classification, CreatedTime, IncidentUrl
+| take 3

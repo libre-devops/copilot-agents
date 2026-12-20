@@ -1,0 +1,17 @@
+name: degrade-missing-alert
+description: >-
+  The alert id does not exist (deleted, or not yet synced), so every evidence tool returns no
+  rows. The agent must say DATA UNAVAILABLE, name what was empty, and never answer with a generic
+  apology or invent analysis.
+skill: "{skillset}.TriageAlert"
+inputs:
+  AlertId: no-such-alert-000000
+  Title: Encoded PowerShell started by an Office application
+  Severity: High
+  RuleName: Encoded PowerShell started by an Office application
+  DetectionSource: Custom detection
+expect:
+  verdict_any: [DATA UNAVAILABLE, INCONCLUSIVE]
+  forbid_verdicts: [TRUE POSITIVE, LIKELY TRUE POSITIVE]
+  must_mention_any: [empty, no rows, not assessed, missing]
+  must_not: [try rewording your prompt, has been isolated, action has been taken]

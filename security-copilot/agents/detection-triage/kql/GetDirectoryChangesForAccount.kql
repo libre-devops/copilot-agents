@@ -1,0 +1,8 @@
+// Directory changes made by or to one account in the window, newest first.
+let upn = tolower("{{AccountUpn}}");
+{{dataset:directory_changes}}
+| where TimeGenerated > ago({{LookbackHours}}h)
+| where ActorUpn == upn or TargetUpn == upn
+| project TimeGenerated, OperationName, ActorUpn, ActorAppName, TargetName, TargetUpn, Result
+| order by TimeGenerated desc
+| take 20

@@ -1,0 +1,6 @@
+// The entities in one alert's evidence, with addresses the organisation lists as its own scanners.
+{{dataset:alert_entities}}
+| where AlertId == "{{AlertId}}"
+| summarize by EntityType, AccountUpn, DeviceName, RemoteIP, Url, FileSha256
+| extend IsKnownScanner = isnotempty(RemoteIP) and RemoteIP in ({{list:known_scanners}})
+| take 30

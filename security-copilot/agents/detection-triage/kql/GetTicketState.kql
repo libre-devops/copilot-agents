@@ -1,0 +1,7 @@
+// The ticket state of one incident. An incident with no row in the ticket ledger is reported as
+// not assessed: the ticketing system may never have seen it.
+print CorrelationId = "{{IncidentId}}"
+| where isnotempty(CorrelationId)
+| join kind=leftouter ({{dataset:ticket_ledger}}) on CorrelationId
+| project CorrelationId, TicketState = iff(isempty(TicketState), "not assessed", TicketState),
+    TicketSystem, TicketNumber, TicketUrl, TicketReason, Stage, LastStepTime, Failed

@@ -1,0 +1,248 @@
+# Detection triage, the triggered agent. A manifest holds one AgentDefinition, so the chat agent
+# that shares these skills is its own manifest: ../detection-triage-chat/agent.yaml.
+# Shape: https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest
+version: 1.0.0
+
+Descriptor:
+  Name: "{{profile.security_copilot.descriptor_prefix}}DetectionTriage"
+  DisplayName: Detection Triage
+  Description: >-
+    Triages alerts from the organisation's own detection rules (custom detection rules and
+    analytics rules). For each alert it gathers the evidence, checks the rule's known benign
+    patterns and the SOC procedure, and returns a verdict with its evidence and confidence for an
+    analyst to review. It reads only; it never closes, classifies or contains anything.
+
+SkillGroups:
+  - Format: KQL
+    Skills:
+      - Name: FetchAlertsToTriage
+        DisplayName: Fetch alerts to triage
+        Description: >-
+          Decides which alerts this agent triages: the organisation's own detections in the
+          lookback window, at or above the minimum severity, highest severity first, capped per
+          run. Returns one row per alert for the triage skill.
+        Inputs:
+          - Name: LookbackHours
+            Description: How many hours back to look for new alerts. Match it to the schedule.
+            Required: false
+            DefaultValue: "4"
+          - Name: MinimumSeverity
+            Description: The lowest alert severity to triage, one of High, Medium or Low.
+            Required: false
+            DefaultValue: Medium
+        Settings:
+          Template: "{{file:kql/FetchAlertsToTriage.kql}}"
+
+      - Name: GetAlertEvidence
+        DisplayName: Get an alert's evidence
+        Description: >-
+          Lists the entities in one alert's evidence (accounts, devices, addresses, links,
+          files) and flags addresses the organisation lists as its own scanners.
+        Inputs:
+          - Name: AlertId
+            Description: The alert id from the fetch skill.
+            Required: true
+        Settings:
+          Template: "{{file:kql/GetAlertEvidence.kql}}"
+
+      - Name: GetIncidentForAlert
+        DisplayName: Get the incident for an alert
+        Description: >-
+          Finds the incident that holds an alert, with its status, owner and link.
+        Inputs:
+          - Name: AlertId
+            Description: The alert id from the fetch skill.
+            Required: true
+        Settings:
+          Template: "{{file:kql/GetIncidentForAlert.kql}}"
+
+      - Name: GetAccountContext
+        DisplayName: Get an account's context
+        Description: >-
+          Returns what the directory holds about one account (enabled, created, roles,
+          criticality, risk) and whether the organisation lists it as privileged or VIP.
+        Inputs:
+          - Name: AccountUpn
+            Description: The account's user principal name, for example ash@contoso.com.
+            Required: true
+        Settings:
+          Template: "{{file:kql/GetAccountContext.kql}}"
+
+      - Name: GetSigninSummary
+        DisplayName: Summarise an account's sign-ins
+        Description: >-
+          Summarises one account's sign-ins in the window: count, failures, successes without
+          MFA, countries, addresses and applications.
+        Inputs:
+          - Name: AccountUpn
+            Description: The account's user principal name.
+            Required: true
+          - Name: LookbackHours
+            Description: How many hours of sign-ins to read.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:kql/GetSigninSummary.kql}}"
+
+      - Name: GetDirectoryChangesForAccount
+        DisplayName: Get directory changes for an account
+        Description: >-
+          Lists directory changes made by or to one account in the window, such as role
+          assignments and application consents.
+        Inputs:
+          - Name: AccountUpn
+            Description: The account's user principal name.
+            Required: true
+          - Name: LookbackHours
+            Description: How many hours of changes to read.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:kql/GetDirectoryChangesForAccount.kql}}"
+
+      - Name: GetDeviceActivity
+        DisplayName: Get a device's activity
+        Description: >-
+          Summarises the processes started and the processes connecting out on one device in the
+          window, rarest first.
+        Inputs:
+          - Name: DeviceName
+            Description: The device name from the alert's evidence.
+            Required: true
+          - Name: LookbackHours
+            Description: How many hours of device events to read.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:kql/GetDeviceActivity.kql}}"
+
+      - Name: GetMailForAccount
+        DisplayName: Get mail for an account
+        Description: >-
+          Lists mail to one account in the window that carried a threat or whose link the
+          account clicked.
+        Inputs:
+          - Name: AccountUpn
+            Description: The account's user principal name.
+            Required: true
+          - Name: LookbackHours
+            Description: How many hours of mail to read.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:kql/GetMailForAccount.kql}}"
+
+      - Name: GetTicketState
+        DisplayName: Get an incident's ticket state
+        Description: >-
+          Returns the ticket state of one incident from the ticket ledger: open, closed, failed,
+          skipped, pending, or not assessed when the ledger has no row for it.
+        Inputs:
+          - Name: IncidentId
+            Description: The incident id (the incident's resource name) from GetIncidentForAlert.
+            Required: true
+        Settings:
+          Template: "{{file:kql/GetTicketState.kql}}"
+
+      - Name: GetRuleNotes
+        DisplayName: Get a detection rule's notes
+        Description: >-
+          Returns the organisation's own notes for one detection rule: owner, review date, known
+          false positives and recommended actions.
+        Inputs:
+          - Name: RuleName
+            Description: The rule's display name, usually the alert title.
+            Required: true
+        Settings:
+          Template: "{{file:kql/GetRuleNotes.kql}}"
+
+  - Format: GPT
+    Skills:
+      - Name: GetProcedure
+        DisplayName: Get the SOC procedure for an alert
+        Description: >-
+          Returns the SOC procedure (SOP) that matches a described alert, quoted from the SOP
+          library the organisation published, with its id.
+        Inputs:
+          - Name: AlertSummary
+            Description: A short description of the alert (title, rule, entities, behaviour).
+            Required: true
+        Settings:
+          ModelName: gpt-4.1
+          Template: "{{file:prompts/GetProcedure.md}}"
+
+  - Format: Agent
+    Skills:
+      - Name: TriageAlert
+        DisplayName: Triage an alert
+        Description: >-
+          The triage entry point for one alert from the fetch skill. Gathers the evidence, checks
+          the rule's notes and the SOC procedure, and returns a fixed-format verdict for an
+          analyst to review.
+        Interfaces:
+          - Agent
+        Inputs:
+          - Name: AlertId
+            Description: The alert id.
+            Required: true
+          - Name: Title
+            Description: The alert title.
+            Required: true
+          - Name: Severity
+            Description: The alert severity.
+            Required: true
+          - Name: RuleName
+            Description: The detection rule's display name.
+            Required: false
+          - Name: DetectionSource
+            Description: The detection source the alert came from.
+            Required: false
+          - Name: AlertTime
+            Description: When the alert was raised (UTC).
+            Required: false
+        Settings:
+          Model: gpt-4.1
+          Instructions: "{{file:instructions.md}}"
+        ChildSkills:
+          - GetAlertEvidence
+          - GetIncidentForAlert
+          - GetAccountContext
+          - GetSigninSummary
+          - GetDirectoryChangesForAccount
+          - GetDeviceActivity
+          - GetMailForAccount
+          - GetTicketState
+          - GetRuleNotes
+          - GetProcedure
+
+AgentDefinitions:
+  - Name: DetectionTriageAgent
+    DisplayName: Detection Triage
+    Description: >-
+      Triages each new alert from the organisation's own detection rules and returns a verdict
+      with evidence, confidence, the benign patterns it checked and the SOP steps that apply.
+      Proposals only: a person decides and acts.
+    Publisher: "{{profile.security_copilot.publisher}}"
+    Product: "{{profile.security_copilot.product}}"
+    RequiredSkillsets:
+      - "{{profile.security_copilot.descriptor_prefix}}DetectionTriage"
+    AgentSingleInstanceConstraint: Workspace
+    Settings:
+      - Name: LookbackHours
+        Label: Lookback (hours)
+        Description: How many hours back each run looks for new alerts. Match it to the schedule.
+        HintText: "4"
+        SettingType: String
+        Required: false
+      - Name: MinimumSeverity
+        Label: Minimum severity
+        Description: The lowest alert severity to triage, one of High, Medium or Low.
+        HintText: Medium
+        SettingType: String
+        Required: false
+    Triggers:
+      - Name: ScheduledTriage
+        # 0 is off: the schedule ships off, and each run spends SCUs per alert processed.
+        DefaultPollPeriodSeconds: "{{profile.security_copilot.cadence_seconds.detection-triage}}"
+        FetchSkill: "{{profile.security_copilot.descriptor_prefix}}DetectionTriage.FetchAlertsToTriage"
+        ProcessSkill: "{{profile.security_copilot.descriptor_prefix}}DetectionTriage.TriageAlert"

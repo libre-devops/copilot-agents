@@ -1,0 +1,113 @@
+# Detection Triage
+
+A triggered Security Copilot agent that triages alerts from your own detection rules: Defender
+custom detection rules and Sentinel analytics rules. For each alert it reads the evidence, the
+accounts, devices and mail involved, the rule's own notes and your SOC procedure, and writes a
+verdict with its evidence, confidence and the facts that would change it.
+
+It reads only. It never closes, classifies, assigns or contains anything; every action in its
+report is a proposal for an analyst to approve.
+
+The chat version, for an analyst who wants to ask about one alert, is
+[detection-triage-chat](../detection-triage-chat/README.md). It shares these skills.
+
+## When to use it
+
+- Your own rules raise alerts that Microsoft's Triage Agent does not take (it covers a fixed list
+  of Microsoft alert types, not custom detection or analytics rules:
+  [Triage Agent](https://learn.microsoft.com/en-us/security/agentic-security/triage-agent)).
+- You want each verdict grounded in the rule's documented false positives and your SOPs.
+- You want a first pass on Medium and High alerts before an analyst picks them up.
+
+Sample verdicts blind: have the shift lead review a few alerts without reading the verdict first,
+and compare. In a randomised trial, analysts who saw an AI verdict missed more of its errors
+([arXiv 2511.13860](https://arxiv.org/html/2511.13860v1)).
+
+## How it picks alerts
+
+`FetchAlertsToTriage` is the only place that decides scope: alerts where `IsOwnDetection` is true,
+raised in the last `LookbackHours` (default 4), at or above `MinimumSeverity` (default Medium),
+highest severity first, at most `max_items` per run (profile, default 5). Change scope there and
+nowhere else.
+
+## Datasets it reads
+
+| Dataset | Skill | If the profile turns it off |
+|---|---|---|
+| `alerts` | FetchAlertsToTriage | The agent cannot run: this is the trigger. |
+| `alert_entities` | GetAlertEvidence | Evidence is not assessed; most verdicts become INCONCLUSIVE. |
+| `incidents` | GetIncidentForAlert | Incident status and owner are not assessed. |
+| `identities`, lists `privileged_accounts`, `vip_users` | GetAccountContext | Account context is not assessed. |
+| `signins` | GetSigninSummary | Sign-in history is not assessed. |
+| `directory_changes` | GetDirectoryChangesForAccount | Role and consent changes are not assessed. |
+| `endpoint_events` | GetDeviceActivity | Device activity is not assessed. |
+| `email` | GetMailForAccount | Mail context is not assessed. |
+| `ticket_ledger` (optional, off by default) | GetTicketState | The report says the ticket is not assessed. |
+| `detection_catalogue` (optional, off by default) | GetRuleNotes | Known false positives come only from the SOP. |
+| list `known_scanners` | GetAlertEvidence | Empty by default: no address is treated as a scanner. |
+
+A dataset set to `null` in the profile removes its skill at render time, and the instructions list
+it as not assessed, so no run is spent finding out. At run time a tool error or a missing column is
+reported as not assessed, never as "no findings".
+
+A skill reads one target. With the default backend order (`defender`, then `sentinel`), alerts,
+entities, sign-ins, identities, device events and mail come from Defender advanced hunting;
+incidents, directory changes and the ticket ledger come from Sentinel. A watchlist list is
+Sentinel only: if you map `privileged_accounts` or `vip_users` to a watchlist, map `identities` to
+its Sentinel adapter too.
+
+## Setup settings
+
+| Setting | Where | Meaning |
+|---|---|---|
+| `TenantId`, `SubscriptionId`, `ResourceGroupName`, `WorkspaceName` | asked at setup | The Sentinel workspace, for the skills that read Sentinel. |
+| `LookbackHours` | agent setting | Hours each run looks back. Match it to the schedule. |
+| `MinimumSeverity` | agent setting | High, Medium or Low. |
+
+## Identity and permissions
+
+Custom agents run as an existing user account chosen at setup; agent identities are only for
+Microsoft-built agents ([agents overview](https://learn.microsoft.com/en-us/copilot/security/agents-overview)). Use a dedicated account that is not PIM-activated and does not sign in
+with a Temporary Access Pass, protect it with Conditional Access, and give it a long sign-in
+lifetime: the agent stops when the sign-in expires. Plugins read data on behalf of that account,
+so it needs every role below.
+
+| Plane | Role |
+|---|---|
+| Security Copilot | Contributor, to run the agent. An Owner publishes it to the workspace. |
+| Defender XDR | Unified RBAC read access to security data, for the Defender adapters. |
+| Microsoft Sentinel | Microsoft Sentinel Reader on the workspace. |
+
+## Cost
+
+Building and uploading cost nothing; every run spends SCUs. There is no per-agent SCU cap, so the
+limits live here:
+
+- The schedule ships off (`cadence_seconds` 0). Turn it on per profile, for example one run per
+  shift.
+- Each run triages at most `max_items` alerts (default 5), Medium and above.
+- Estimate: runs a month x alerts a run x SCUs an alert. No measured figure exists for this agent
+  yet; plan with 1 to 2 SCUs an alert until you have measured it (Microsoft's Conditional Access
+  agent averages under one SCU a run,
+  [source](https://learn.microsoft.com/en-us/entra/security-copilot/conditional-access-agent-optimization);
+  this agent calls more tools). Two runs a day at five alerts
+  is up to 600 SCUs a month at 2 SCUs an alert, more than the 400 a month that 1,000 Microsoft 365
+  E5 seats include ([inclusion](https://learn.microsoft.com/en-us/copilot/security/security-copilot-inclusion)).
+- Measure: run it three to five times, read the usage dashboard (Owner role) and take the average.
+
+## Paired Microsoft 365 agent
+
+`incident-explainer` turns this agent's triage note into a manager brief and stakeholder messages.
+Paste the report into it; the JSON block at the end carries the verdict and ids.
+
+## Limits
+
+- Defender alert ids and Sentinel alert ids differ. With alerts from Defender and incidents from
+  Sentinel, GetIncidentForAlert finds the incident only when the incident record lists the
+  Defender alert id; otherwise it reports the incident as not found.
+- Sentinel analytics rule alerts read through Defender are not marked as your own detections by
+  the default adapter (their DetectionSource value is not confirmed). Map `alerts` with your own
+  query to include them.
+- Advanced hunting keeps 30 days; lookbacks longer than that read nothing more.
+- Nothing here was run in a tenant before release. The evals in `evals/` are for you to run in a
+  test workspace.

@@ -1,0 +1,20 @@
+cases:
+  - name: Process and outbound activity on the device, summarised per process
+    inputs: {DeviceName: WS-01, LookbackHours: "24"}
+    expect: rows
+    count: 2
+    columns: [EventCategory, Process, Events, SampleCommandLine, RemoteAddresses]
+    output:
+      - {EventCategory: process, Process: powershell.exe, Events: 1}
+      - {EventCategory: network, Process: rundll32.exe}
+    rows:
+      endpoint_events:
+        - {Timestamp: -1h, EventCategory: process, DeviceName: ws-01, ActionType: ProcessCreated, FileName: powershell.exe, ProcessCommandLine: powershell -enc AAAA}
+        - {Timestamp: -1h, EventCategory: network, DeviceName: ws-01, ActionType: ConnectionSuccess, InitiatingProcessFileName: rundll32.exe, RemoteIP: 203.0.113.7}
+        - {Timestamp: -1h, EventCategory: logon, DeviceName: ws-01, ActionType: LogonSuccess}
+  - name: Another device's events give no rows
+    inputs: {DeviceName: ws-01, LookbackHours: "24"}
+    expect: no_rows
+    rows:
+      endpoint_events:
+        - {Timestamp: -1h, EventCategory: process, DeviceName: ws-02, ActionType: ProcessCreated, FileName: powershell.exe}
