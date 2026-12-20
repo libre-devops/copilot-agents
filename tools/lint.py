@@ -395,8 +395,8 @@ def lint_security_copilot(profile: dict) -> None:
     rendered = common.output_dir(profile["id"], SC_PLATFORM)
     try:
         sc_errors, sc_warnings = sca.lint(profile, ROOT, rendered)
-    except Exception as exc:  # noqa: BLE001 (report the Security Copilot linter's failure plainly)
-        error("security-copilot", f"{type(exc).__name__}: {exc}")
+    except getattr(sca, "ScaError", ValueError) as exc:
+        error("security-copilot", str(exc))
         return
     errors.extend(f"security-copilot: {m}" for m in sc_errors)
     warnings.extend(f"security-copilot: {m}" for m in sc_warnings)

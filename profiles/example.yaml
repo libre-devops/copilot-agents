@@ -49,6 +49,14 @@ security_copilot:
 # This organisation runs Microsoft Sentinel as its primary store, so prefer its tables.
 backend: [sentinel, defender]
 
+# The Perception Triage Agent runs here under one named identity.
+perception:
+  agent_tag: Agent
+  agent_owner_names: [Example Triage Agent]
+
+triage:
+  min_alert_age_minutes: 20
+
 datasets:
   # Pick one backend's adapter for a dataset rather than the order above.
   alerts: {adapter: defender}
@@ -62,8 +70,13 @@ datasets:
       | extend TicketSystem = "ServiceDesk"
   # Not used here: no rule catalogue is compiled for this organisation.
   detection_catalogue: null
+  # Defender cases from SecurityCaseEvent: off until the organisation confirms the table is filled.
+  cases: null
 
 lists:
+  # Alert titles the Perception Triage Agent covers, as listed on its Learn page.
+  perception_triage_titles:
+    values: [Suspicious PowerShell command line]
   # A Sentinel watchlist, by alias.
   privileged_accounts: {watchlist: PrivilegedAccounts}
   # Literal values, rendered as a datatable.

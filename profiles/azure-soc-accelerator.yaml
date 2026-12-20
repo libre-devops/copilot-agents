@@ -1,10 +1,11 @@
 # The integration profile for azure-soc-accelerator (https://github.com/libre-devops/azure-soc-accelerator).
 #
 # Everything is the default profile's, with one difference: the ticket_ledger dataset is on, and
-# answered from the accelerator's SocIncidents_CL table. The query is the SocIncidentState body
-# agreed with the accelerator: one row per incident (CorrelationId, the Sentinel incident's resource
-# name), with its latest stage, the dispatcher's decision and responder, the ticket the responder
-# opened, and TicketState (opened, pending, failed or skipped).
+# answered from the accelerator's SocIncidents_CL table through the dataset's azure_soc_accelerator
+# adapter. That adapter holds the SocIncidentState body (also in datasets/queries/soc-incident-state.kql):
+# one row per incident (CorrelationId, the Sentinel incident's resource name) with its latest stage,
+# the dispatcher's decision and responder, the ticket the responder opened, and TicketState (open,
+# closed, failed, skipped or pending).
 #
 # The agents only read. They never call the accelerator's dispatcher or read its ledger, and a
 # re-drive is only ever proposed to a human (Sentinel runPlaybook on the incident). An incident with
@@ -70,23 +71,17 @@ security_copilot:
 
 backend: [defender, sentinel]
 
-datasets:
-  ticket_ledger:
-    target: Sentinel
-    query: |
-      SocIncidents_CL
-      | summarize
-          arg_max(TimeGenerated, IncidentNumber, ProviderIncidentId, IncidentTitle, Severity, Status, Stage, Workflow, RunId),
-          Steps = count(),
-          (DecisionTime, Decision) = arg_max(iff(isnotempty(Decision), TimeGenerated, datetime(null)), Decision),
-          (ResponderTime, Responder) = arg_max(iff(isnotempty(Responder), TimeGenerated, datetime(null)), Responder),
-          (TicketTime, TicketSystem, TicketId, TicketNumber, TicketUrl) = arg_max(iff(isnotempty(TicketNumber), TimeGenerated, datetime(null)), TicketSystem, TicketId, TicketNumber, TicketUrl),
-          Opened = countif(Stage == "opened"),
-          Skipped = countif(Stage == "skipped")
-          by CorrelationId
-      | extend Failed = Stage == "failed"
-      | extend TicketState = case(Opened > 0, "opened", Failed, "failed", Skipped > 0, "skipped", "pending")
-      | project CorrelationId, IncidentNumber, ProviderIncidentId, IncidentTitle, Severity, Status, Stage, Decision, Responder, LastStepTime = TimeGenerated, Steps, TicketSystem, TicketId, TicketNumber, TicketUrl, LastWorkflow = Workflow, LastRunId = RunId, Failed, TicketState
-  detection_catalogue: null
+perception:
+  agent_tag: Agent
+  agent_owner_names: []
 
-lists: {}
+triage:
+  min_alert_age_minutes: 15
+
+datasets:
+  ticket_ledger: {adapter: azure_soc_accelerator}
+  detection_catalogue: null
+  cases: null
+
+lists:
+  perception_triage_titles: {values: []}

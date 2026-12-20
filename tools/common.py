@@ -59,6 +59,8 @@ M365_AGENT_SCHEMA = SCHEMA / "m365-agent.schema.json"
 
 SECURITY_COPILOT_DEFAULTS = {"product": "Copilot Agents", "cadence_seconds": {}, "max_items": 5}
 DEFAULT_BACKEND = ["defender", "sentinel"]
+PERCEPTION_DEFAULTS = {"agent_tag": "Agent", "agent_owner_names": []}
+TRIAGE_DEFAULTS = {"min_alert_age_minutes": 15}
 
 
 class ProfileError(Exception):
@@ -135,7 +137,8 @@ def apply_profile_defaults(profile: dict) -> dict:
 
     A profile written before the Security Copilot half existed has none of these keys and must
     still render, so each default is the conservative one: schedules off, five items per fetch,
-    Defender then Sentinel, every dataset on its default adapter, no reference lists.
+    Defender then Sentinel, the Perception "Agent" tag, a 15 minute triage delay, every dataset on
+    its default adapter, no reference lists.
     """
     profile.setdefault("app_ids", {})
     profile.setdefault("agent_overrides", {})
@@ -147,6 +150,10 @@ def apply_profile_defaults(profile: dict) -> dict:
     for key, value in SECURITY_COPILOT_DEFAULTS.items():
         sc.setdefault(key, json.loads(json.dumps(value)))
     profile.setdefault("backend", list(DEFAULT_BACKEND))
+    for section, defaults in (("perception", PERCEPTION_DEFAULTS), ("triage", TRIAGE_DEFAULTS)):
+        block = profile.setdefault(section, {})
+        for key, value in defaults.items():
+            block.setdefault(key, json.loads(json.dumps(value)))
     profile.setdefault("datasets", {})
     profile.setdefault("lists", {})
     return profile

@@ -147,8 +147,8 @@ def package_security_copilot(profile: dict, dist: Path) -> list[Path]:
     rendered = common.output_dir(profile["id"], SC_PLATFORM)
     try:
         written = list(sca.package(profile, ROOT, rendered, dist / SC_PLATFORM))
-    except Exception as exc:  # noqa: BLE001 (sca raises its own error types; report them plainly)
-        raise PackageError(f"security-copilot: {type(exc).__name__}: {exc}") from exc
+    except getattr(sca, "ScaError", PackageError) as exc:
+        raise PackageError(f"security-copilot: {exc}") from exc
     for path in written:
         print(f"  packaged {Path(path).resolve().relative_to(ROOT)}")
     return written

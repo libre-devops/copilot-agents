@@ -1,0 +1,6 @@
+# zizmor configuration, found automatically by zizmor and zizmor-action.
+rules:
+  # zizmor suggests the newer `$/` self-repository syntax for the release workflow's call to ci.yml.
+  # Kept as `./.github/workflows/ci.yml` until actionlint understands the new form.
+  self-repository:
+    disable: true

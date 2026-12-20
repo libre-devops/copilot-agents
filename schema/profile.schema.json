@@ -13,7 +13,11 @@
     },
     "https": {"type": "string", "pattern": "^https://[^\\s]+$", "maxLength": 2048},
     "agentId": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
-    "kql": {"type": "string", "minLength": 1}
+    "kql": {"type": "string", "minLength": 1},
+    "target": {
+      "description": "The KQL skill Target the query runs on, for example Sentinel for a custom Log Analytics table.",
+      "enum": ["Defender", "Sentinel", "SentinelDataLake", "LogAnalytics", "Kusto"]
+    }
   },
   "properties": {
     "id": {
@@ -118,6 +122,27 @@
       "uniqueItems": true,
       "items": {"enum": ["defender", "sentinel"]}
     },
+    "perception": {
+      "description": "Microsoft Perception. Agents skip alerts and incidents that carry agent_tag or are owned by one of agent_owner_names, so nothing Perception handled is triaged twice.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent_tag": {"type": "string", "minLength": 1, "maxLength": 256},
+        "agent_owner_names": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "triage": {
+      "description": "Triage timing.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_alert_age_minutes": {
+          "description": "Alerts younger than this are skipped, so the Perception Triage Agent and the Sentinel sync act first.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "datasets": {
       "description": "Per logical dataset (datasets/<name>.yaml). Omitted: the default adapter by backend order. null: off, and every skill that reads it is removed. {adapter}: pick one. {query}: your own KQL producing the canonical columns.",
       "type": "object",
@@ -129,7 +154,13 @@
             "type": "object",
             "additionalProperties": false,
             "required": ["adapter"],
-            "properties": {"adapter": {"enum": ["defender", "sentinel"]}}
+            "properties": {
+              "adapter": {
+                "description": "An adapter defined in datasets/<name>.yaml: a backend (defender, sentinel) or a named integration such as azure_soc_accelerator.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              }
+            }
           },
           {
             "type": "object",
@@ -137,21 +168,19 @@
             "required": ["query"],
             "properties": {
               "query": {"$ref": "#/definitions/kql"},
-              "target": {
-                "description": "The KQL Target the query runs on, for example Sentinel for a custom Log Analytics table.",
-                "enum": ["Defender", "Sentinel", "SentinelDataLake", "LogAnalytics", "Kusto"]
-              }
+              "target": {"$ref": "#/definitions/target"}
             }
           }
         ]
       }
     },
     "lists": {
-      "description": "Reference lists, each rendered as a table with one column, Value: a Sentinel watchlist alias, literal values, or a query.",
+      "description": "Reference lists, each rendered as a table with one column, Value. Omitted: the list's dataset adapter, if it has one. null: off. Or a Sentinel watchlist alias, literal values, or a query.",
       "type": "object",
       "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
       "additionalProperties": {
         "oneOf": [
+          {"type": "null"},
           {
             "type": "object",
             "additionalProperties": false,
@@ -168,7 +197,10 @@
             "type": "object",
             "additionalProperties": false,
             "required": ["query"],
-            "properties": {"query": {"$ref": "#/definitions/kql"}}
+            "properties": {
+              "query": {"$ref": "#/definitions/kql"},
+              "target": {"$ref": "#/definitions/target"}
+            }
           }
         ]
       }

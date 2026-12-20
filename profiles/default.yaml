@@ -76,12 +76,28 @@ security_copilot:
 # Which adapter answers a dataset that has both, in order of preference.
 backend: [defender, sentinel]
 
+# Microsoft Perception. The agents never re-triage what Perception's Triage Agent already handled:
+# a fetch skips anything carrying this tag or owned by one of these names. Add the display names of
+# your Perception agent identities, as they appear in the incident Owner and ModifiedBy fields.
+perception:
+  agent_tag: Agent
+  agent_owner_names: []
+
+# Alerts younger than this are left alone, so the Triage Agent and the Sentinel sync act first.
+triage:
+  min_alert_age_minutes: 15
+
 # Standard Microsoft data only. Every dataset not listed uses its default adapter (datasets/*.yaml).
 # The optional datasets are off: the skills that read them are removed at render time, and the
 # agents say "not assessed" for them instead of spending a run to find out.
 datasets:
   ticket_ledger: null
   detection_catalogue: null
+  # Defender cases, replayed from SecurityCaseEvent. Needs a Sentinel workspace.
+  cases: null
 
-# Reference lists (watchlists, literal values or queries). None set: each uses its default.
-lists: {}
+# Reference lists (watchlists, literal values or queries). Not listed: each uses its default.
+lists:
+  # Alert titles the Perception Triage Agent covers, copied from its Learn page with the date.
+  # Empty: no alert is marked as covered.
+  perception_triage_titles: {values: []}

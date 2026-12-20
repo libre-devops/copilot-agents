@@ -5,36 +5,60 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The ldo CLI from PyPI (libre-devops-helpers) runs `ldo copilot validate` and the Kusto emulator
+  # cases. 0.17.0 is the first release with `ldo copilot`; it is not published yet, so the
+  # platform-checks job fails until it is. Confirm this pin when 0.17.0 ships.
+  LDO_VERSION: "0.17.0"
+
 jobs:
-  validate:
-    name: Render, drift gate and lint
+  workflows:
+    name: Lint workflows
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          enable-cache: true
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Sync the dev environment
+        run: uv sync --locked
+      - name: actionlint (pinned release, checked by sha256)
+        run: uv run just actionlint
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: "1.33.1"
+          advanced-security: false
 
+  validate:
+    name: Render, drift gate, lint, test, package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Sync the dev environment
         run: uv sync --locked
 
-      - name: Lint the tools
-        run: uv run ruff check tools/
+      - name: Lint the Python
+        run: uv run ruff check tools tests
 
-      # The drift gate. rendered/ is committed as the drop-in delivery path, so a change to a
-      # fragment or an agent definition that was not re-rendered fails here rather than shipping
-      # a manifest that does not match its source.
-      - name: Render and check for drift
-        run: uv run tools/render.py --check
+      # The drift gate then lint, for both platforms. rendered/ is committed as the drop-in delivery
+      # path, so a change that was not re-rendered fails here rather than shipping a stale manifest.
+      - name: just validate
+        run: uv run just validate
 
-      - name: Lint rendered manifests
-        run: uv run tools/lint.py
+      - name: just test
+        run: uv run just test
 
       - name: Check the knowledge packs render into every agent
         run: test -s rendered/m365/terraform-author/knowledge/terraform-standards.txt
@@ -44,48 +68,142 @@ jobs:
           uv run tools/make_icons.py
           git diff --exit-code -- assets/
 
-      - name: Build app packages
-        run: uv run tools/render.py --package
+      - name: Package the default and azure-soc-accelerator profiles
+        run: |
+          uv run just package default
+          uv run just package azure-soc-accelerator
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: app-packages
-          path: dist/*.zip
+          name: dist
+          path: dist/
           if-no-files-found: error
 
-  knowledge-freshness:
-    name: Upstream knowledge drift
+  platform-checks:
+    name: ldo copilot validate and KQL cases
     runs-on: ubuntu-latest
-    # Advisory: the standards are edited in another repository, and we do not want every edit there
-    # to turn this repository red on unrelated pull requests.
+    needs: validate
+    services:
+      kusto:
+        # Kusto emulator (Kustainer), pinned by index digest. Checked 20 December 2026.
+        image: mcr.microsoft.com/azuredataexplorer/kustainer-linux@sha256:d3ac2120f5c1bec7144dc585d4f586f28e4f1c46211303ac5d4f356868c714f0
+        env:
+          ACCEPT_EULA: "Y"
+        ports:
+          - 8080:8080
+    env:
+      SCA_KUSTO_PORT: "8080"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Sync the dev environment
+        run: uv sync --locked
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Microsoft 365 packages, with the store rules
+        run: uvx --from "libre-devops-helpers==${LDO_VERSION}" ldo copilot validate --store dist/default/m365/*.zip
+
+      - name: Is the Security Copilot tooling in this checkout?
+        id: sca
+        run: |
+          if [ -f security-copilot.just ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::security-copilot.just not found, so the Security Copilot checks were skipped."
+          fi
+
+      - name: Security Copilot manifests and Security Store packages
+        if: steps.sca.outputs.present == 'true'
+        run: |
+          shopt -s nullglob
+          files=(dist/default/security-copilot/*.yaml dist/default/security-copilot/*-store.zip)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::No Security Copilot packages in dist/default/security-copilot/"
+            exit 1
+          fi
+          uvx --from "libre-devops-helpers==${LDO_VERSION}" ldo copilot validate --store "${files[@]}"
+
+      - name: Wait for the Kusto emulator
+        if: steps.sca.outputs.present == 'true'
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS -X POST -H 'Content-Type: application/json' \
+                 -d '{"db":"NetDefaultDB","csl":".show version"}' \
+                 http://127.0.0.1:8080/v1/rest/mgmt > /dev/null; then
+              echo "Kusto emulator is up."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The Kusto emulator did not answer within five minutes."
+          exit 1
+
+      - name: just sca-test (every KQL skill and dataset adapter case)
+        if: steps.sca.outputs.present == 'true'
+        env:
+          LDO: uvx --from libre-devops-helpers==${{ env.LDO_VERSION }} ldo
+        run: uv run just sca-test
+
+  rebrand:
+    name: Rebrand a scratch copy, then the gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Sync the dev environment
+        run: uv sync --locked
+      - name: just rebrand-check
+        run: uv run just rebrand-check
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Sync the dev environment
+        run: uv sync --locked
+      - name: gitleaks over the full history (pinned release, checked by sha256)
+        run: uv run just secret-scan
+
+  schema-drift:
+    name: Upstream schema drift (advisory)
+    runs-on: ubuntu-latest
+    # Advisory: Microsoft can revise a schema version in place. We want to know, without turning
+    # every upstream edit into a red build on unrelated pull requests.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - name: Compare the committed knowledge packs against their sources
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Compare the vendored schemas with the published ones
+        run: uv run tools/update_schema.py --check
+
+  knowledge-freshness:
+    name: Upstream knowledge drift (advisory)
+    runs-on: ubuntu-latest
+    # Advisory: the standards are edited in another repository, and an edit there should not turn
+    # this repository red on unrelated pull requests.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Compare the committed knowledge packs with their sources
         run: |
           uv run tools/fetch_knowledge.py --check \
             || echo "::warning::Knowledge packs are stale. Run 'just update-knowledge'."
-
-  schema-freshness:
-    name: Upstream schema drift
-    runs-on: ubuntu-latest
-    # Advisory only: Microsoft can revise a schema version in place, and we want to know without
-    # turning every upstream edit into a red build on unrelated pull requests.
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - name: Compare the vendored schema against the published one
-        run: |
-          curl -sS -fL -o /tmp/upstream.json \
-            https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.8/schema.json
-          # Compare parsed and key-sorted JSON, not bytes. Upstream serves CRLF and .gitattributes
-          # normalises the committed copy to LF, so a byte diff would fire on every run.
-          jq -S . /tmp/upstream.json > /tmp/upstream.norm.json
-          jq -S . schema/declarative-agent-v1.8.schema.json > /tmp/vendored.norm.json
-          if ! diff -q /tmp/vendored.norm.json /tmp/upstream.norm.json >/dev/null; then
-            echo "::warning::The published v1.8 schema differs from the vendored copy. Run 'just update-schema'."
-            diff -u /tmp/vendored.norm.json /tmp/upstream.norm.json | head -60 || true
-          else
-            echo "Vendored schema matches upstream."
-          fi

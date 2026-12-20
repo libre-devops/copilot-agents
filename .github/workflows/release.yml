@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: CI gate
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Package, attest and publish
+    needs: gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # draft release and its assets
+      id-token: write # Sigstore signing for the attestations
+      attestations: write # store the attestations on the repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Sync the dev environment
+        run: uv sync --locked
+
+      - name: Release notes from CHANGELOG.md (fails if the tag, CHANGELOG and pyproject disagree)
+        env:
+          TAG: ${{ github.ref_name }}
+        run: uv run tools/release_notes.py "$TAG" > notes.md
+
+      # Built here, in the job that attests, so the provenance names this workflow as the builder.
+      # The zips are deterministic, so they match what the gate built.
+      - name: Package the default and azure-soc-accelerator profiles
+        run: |
+          uv run just package default
+          uv run just package azure-soc-accelerator
+
+      - name: One bundle per profile, and SHA256SUMS over the release assets
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          mkdir -p release
+          for profile in default azure-soc-accelerator; do
+            (cd dist && zip -X -q -r "../release/copilot-agents-${profile}-${version}.zip" "${profile}")
+          done
+          (cd release && sha256sum -- *.zip > SHA256SUMS)
+
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: spdx-json
+          output-file: release/copilot-agents.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - id: provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release/*.zip
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/*.zip
+          sbom-path: release/copilot-agents.spdx.json
+
+      # Immutable releases lock assets on publish, so attach everything to a draft first.
+      - name: Draft, attach, publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" release/copilot-agents.provenance.sigstore.json
+          gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file notes.md
+          gh release upload "$TAG" release/*
+          gh release edit "$TAG" --draft=false

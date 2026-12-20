@@ -89,6 +89,23 @@ new-profile-quick name:
 rebrand *args:
     uv run tools/rebrand.py {{args}}
 
+# Rebrand a scratch copy of this checkout with fixed values, then run the gate there. Proves a fork
+# can rebrand and still pass. Your checkout is not touched.
+rebrand-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    scratch="$(mktemp -d)"
+    trap 'rm -rf "$scratch"' EXIT
+    git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t "$scratch"
+    cd "$scratch"
+    git init -q
+    uv run --project "{{justfile_directory()}}" tools/rebrand.py --force --no-render \
+      --org "Acme Corp" --slug acme-corp --domain acme.example --short ACME --infix acm \
+      --prefix AcmeCorp --product "Security Agents" --author "Acme Corp" --email security@acme.example
+    uv run --project "{{justfile_directory()}}" tools/render.py
+    uv run --project "{{justfile_directory()}}" tools/render.py --check
+    uv run --project "{{justfile_directory()}}" tools/lint.py
+
 # Rebrand the shipped standards into m365/knowledge/local/ using a profile's branding.
 localise-knowledge *args:
     uv run tools/localise_knowledge.py {{args}}

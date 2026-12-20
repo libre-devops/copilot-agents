@@ -819,11 +819,13 @@ def render_security_copilot(profile: dict, selected: list[str] | None, args: arg
     live_root = common.output_dir(profile["id"], SC_PLATFORM, test_mode=args.test_mode)
     whole = selected is None
 
+    sca_error = getattr(sca, "ScaError", RenderError)
+
     def run(out_dir: Path) -> list[dict] | None:
         try:
             return sca.render(profile, ROOT, out_dir, agents=selected, test_mode=args.test_mode)
-        except Exception as exc:  # noqa: BLE001 (sca raises its own error types; report them plainly)
-            print(f"\nERROR security-copilot: {type(exc).__name__}: {exc}", file=sys.stderr)
+        except sca_error as exc:
+            print(f"\nERROR security-copilot: {exc}", file=sys.stderr)
             return None
 
     mode = " in test mode" if args.test_mode else ""
