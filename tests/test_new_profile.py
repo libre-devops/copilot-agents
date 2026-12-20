@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import new_profile
+import pytest
 import yaml
 
 import common
@@ -38,3 +40,23 @@ def test_prefix_drops_what_security_copilot_refuses(repo: Path) -> None:
     profile = yaml.safe_load((repo / "profiles" / "acme-corp.yaml").read_text(encoding="utf-8"))
     assert profile["security_copilot"]["descriptor_prefix"] == "AcmeCorp"
     assert profile["security_copilot"]["publisher"] == profile["publisher"]["name"]
+
+
+@pytest.mark.parametrize(
+    ("name", "short"),
+    [("acme", "ACME"), ("acme2", "ACME2"), ("acme-corp", "ACME"), ("contoso", "CONTOSO"),
+     ("northwind2", "NORT2"), ("acmecorp2024", "ACME"), ("---", "ORG")],
+)
+def test_default_short_keeps_digits(name: str, short: str) -> None:
+    assert new_profile.default_short(name) == short
+    assert len(short) <= new_profile.MAX_BRAND_SHORT
+
+
+def test_two_profiles_differing_by_a_digit_get_different_prefixes(repo: Path) -> None:
+    for name in ("acme", "acme2"):
+        assert run(repo, "new_profile.py", name, "--defaults").returncode == 0
+    shorts = {
+        yaml.safe_load((repo / "profiles" / f"{n}.yaml").read_text(encoding="utf-8"))["tokens"]["brand_short"]
+        for n in ("acme", "acme2")
+    }
+    assert shorts == {"ACME", "ACME2"}

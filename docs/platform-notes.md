@@ -155,19 +155,25 @@ its tier.
 
 Checked **2026-12-20** against
 [skills in declarative agents](https://learn.microsoft.com/en-us/plugins/declarative-agent-skills)
-(updated 2026-11-19).
+(updated 2026-11-19) and
+[build skills for Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/plugins/build-copilot-chat-skills)
+(updated 2026-12-15).
 
-8 skills per agent, 350 files across all skills, folder depth 3, `SKILL.md` instructions under
-20,000 characters, 25 MB per file in Agent Builder, 50 MB per uploaded zip. Skill name 1 to 64 lower
-case letters, digits and single hyphens, equal to the folder name; description 1 to 1,024
-characters. No network at run time and no reuse of a skill across agents. Users under Information
-Barriers cannot add skills.
+The declarative agent page: 8 skills per agent, 350 files across all skills, folder depth 3,
+`SKILL.md` instructions under 20,000 characters, 25 MB per file in Agent Builder, 50 MB per uploaded
+zip, no reuse of a skill across agents, and no network at run time "except during browser use".
+Users under Information Barriers cannot add skills.
+
+The Copilot Chat page: a skill name is 1 to 64 lower case letters, digits and hyphens, with no
+leading, trailing or consecutive hyphens, and matches its folder exactly (stated for WIQD plugin
+skills); the description is 1 to 1,024 characters. The declarative agent page gives neither limit.
 
 The page does not say where depth is counted from, or whether the 20,000 characters include the
 front matter.
 
 **Decision:** depth counts folders inside the skill folder (`references/a/b/file.md` is the
 deepest allowed), and the 20,000 limit is applied to the whole `SKILL.md`, the stricter readings.
+The Copilot Chat name and description rules, folder match included, are applied to every skill.
 Skills are listed per agent in `agent_skills`. The app manifest's `agentSkills` registers Copilot
 Chat skills, a different surface, so it is not used and the linter fails if it appears.
 
@@ -179,12 +185,13 @@ Checked **2026-12-20** against
 [build skills for Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/plugins/build-copilot-chat-skills)
 (updated 2026-12-15).
 
-Skill scripts run in a sandbox with no network. Neither page says whether an agent needs the
-`CodeInterpreter` capability for them to run. `CodeInterpreter` works for unlicensed Copilot Chat
-users, so declaring it costs no reach.
+Skill scripts run in a sandbox with no network, except during browser use. Neither page says
+whether an agent needs the `CodeInterpreter` capability for them to run. `CodeInterpreter` works
+for unlicensed Copilot Chat users, so declaring it never raises the tier an agent's capabilities
+need.
 
-**Decision:** every agent whose skills carry scripts declares `CodeInterpreter`, and its tier stays
-`none`. Every `SKILL.md` with a script says what to do when it cannot run: answer from
+**Decision:** every agent whose skills carry scripts declares `CodeInterpreter`. It adds nothing to
+the tier: Premium agents declare `licence` anyway (see the licence tier note above). Every `SKILL.md` with a script says what to do when it cannot run: answer from
 `references/` and mark the result "not checked by script". Open question: retest in a tenant with
 and without the capability, and drop it if scripts run without it.
 
@@ -301,8 +308,9 @@ Checked **2026-12-20** against [agents overview](https://learn.microsoft.com/en-
 and [manage agents](https://learn.microsoft.com/en-us/copilot/security/agents-manage).
 
 Creating an Entra agent identity is offered only for Microsoft-built agents. A custom agent runs
-as an existing user account, which cannot use PIM or a Temporary Access Pass, and stops when its
-sign-in expires.
+as an existing user account: it uses that account's credentials and inherits its access and
+permissions while it is active. Neither page says anything about PIM, a Temporary Access Pass or
+sign-in expiry, so the docs here make no claim about them.
 
 **Decision:** every Security Copilot agent here is read only, and its build guide lists the roles
 the account needs. See [security-copilot.md](security-copilot.md).
@@ -352,11 +360,13 @@ Checked **2026-12-20** against
 [Security Store certification policy](https://learn.microsoft.com/en-us/security/store/partners/security-store-certification).
 
 The Store package is a zip with `PackageManifest.yaml` at the root and the agent manifest in a
-folder. Review rejects: `Publisher` or `Product` set to `Custom`; an input with no `Description`;
-`AgentDefinitions` setting names that do not match a skill input exactly (case sensitive, no
-spaces); version-label skill names such as `Skill_01` or `Agent v3`; hardcoded time windows such as
-`ago(7d)`; Microsoft product names in the agent name. Names should be under 30 characters, and every
-listing states an SCU estimate.
+folder. The publish page lists the "most common failure points" in review, not a complete list:
+`Publisher` or `Product` set to `Custom`; an input with no `Description`; `AgentDefinitions`
+setting names that do not match a skill input exactly (case sensitive, no spaces); version-label
+skill names such as `Skill_01` or `Agent v3`; hardcoded time windows such as `ago(7d)`. Agent names
+must not contain Microsoft product names. The certification policy says agent names should be under
+30 characters so the Security Copilot UX does not truncate them, and that every plan description
+states an SCU estimate.
 
 **Decision:** `just package` writes the Store zip beside the plain manifest, and the linter checks
 these rules for every agent, so the plain upload and the Store take the same file.
@@ -601,7 +611,7 @@ with front matter) for `Accept: text/markdown`. The
 the Services are for your personal and non-commercial use", and permit documents only unmodified
 and "will not be copied or posted on any network computer".
 
-**Decision:** none of this repository's sources fetches or ships a Learn page. A frozen copy links
+**Decision:** no `sources.yaml` entry fetches or ships a Learn page. A frozen copy links
 its current Learn page for reference only (`current:` in `sources.yaml`, and the file header).
 `format: learn` remains for a source an organisation adds itself as `licence: unconfirmed`, which
 lands in the gitignored `m365/knowledge/local/` only. It drops the front matter and nothing else:

@@ -56,8 +56,9 @@ Plain Markdown, concatenated with a blank line between them:
 A skill is a folder under `m365/skills/<skill>/` in the Agent Skills format:
 
 ```text
-SKILL.md       front matter: name (equal to the folder), description ending "Skill version X.Y."
-references/    rule sets, examples, checklists
+SKILL.md       front matter: name (equal to the folder), description ending "Skill version X.Y.",
+               license naming MIT and each data licence
+references/    rule sets, examples, checklists, and sources.md: where each data file came from
 scripts/       the only place for .py, .js and .sh; standard library first; no network
 assets/        templates the scripts fill
 tests/         pytest for the scripts, never packaged
@@ -66,7 +67,16 @@ extract/       scripts that build the skill's data from public sources, never pa
 
 The linter enforces the platform limits (8 skills and 350 files per agent, folder depth 3,
 `SKILL.md` under 20,000 characters, 25 MB per file, the documented file types). `just test` runs
-every skill's `tests/`. The version in the description names the skill's zip:
+every skill's `tests/`.
+
+Licences: `references/sources.md` lists each data file with its source, licence, date, sha256 and
+changes, and the `license` field says the code is MIT and names each data licence, for example
+`MIT; data CC BY 4.0, see references/sources.md`. Data from a Learn page whose source repository
+grants no licence is kept as facts in our own words, with a link, never quoted. The linter reports a
+missing `sources.md`, a missing `license`, or a licence `sources.md` lists that the field does not
+name (warnings for now; `SKILL_LICENCE_ERRORS` in `tools/lint.py` makes them errors).
+
+The version in the description names the skill's zip:
 `dist/<profile>/m365/skills/<skill>-<X.Y>.zip`. A skill cannot be shared between agents once
 uploaded, so each agent's build guide lists its own skill zips.
 

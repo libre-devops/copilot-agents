@@ -56,6 +56,18 @@ PRIVATE_HINTS = (
 )
 
 
+def default_short(name: str) -> str:
+    """The agent name prefix offered by default: the whole name in capitals when it fits, so acme2
+    stays ACME2 and never collides with acme. A longer name keeps its first four characters and,
+    when they fit, its trailing digits: northwind2 gives NORT2."""
+    alnum = re.sub(r"[^A-Za-z0-9]", "", name).upper() or "ORG"
+    if len(alnum) <= MAX_BRAND_SHORT:
+        return alnum
+    digits = re.search(r"[0-9]*$", alnum).group(0)
+    head = alnum[:4]
+    return head + digits if digits and len(head + digits) <= MAX_BRAND_SHORT else head
+
+
 def normalise_url(raw: str) -> tuple[str, list[str]]:
     """Coerce a publisher URL into the HTTPS form the app manifest requires.
 
@@ -209,7 +221,7 @@ def main() -> int:
         print(f"\nCreating profiles/{name}.yaml. Press Enter to accept each default.\n")
 
     org = ask("Organisation name, as it appears to users", args.name.title(), interactive)
-    short = ask("Short prefix for agent names, up to 7 characters", name[:4].upper(), interactive)
+    short = ask("Short prefix for agent names, up to 7 characters", default_short(name), interactive)
     if len(short) > MAX_BRAND_SHORT:
         print(f"    note: agent names are 30 characters at most, so the prefix is cut to {MAX_BRAND_SHORT}")
         short = short[:MAX_BRAND_SHORT].strip()
