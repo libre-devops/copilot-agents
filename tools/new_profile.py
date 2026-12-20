@@ -33,8 +33,8 @@ KNOWLEDGE_LOCAL = ROOT / "m365" / "knowledge" / "local"
 UPLOADABLE = {".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".txt", ".pdf"}
 CONVERTIBLE = {".md", ".mdx", ".yaml", ".yml", ".json", ".hcl", ".tf", ".rst", ".adoc", ""}
 
-# Which agents it is worth offering to reground. agent-author is grounded in the declarative agent
-# schema, which is Microsoft's and not yours, so it is not offered.
+# Which agents it is worth offering to reground in your own standards. The others are grounded in
+# Microsoft's documentation or their skills, which are not yours to replace.
 REGROUNDABLE = {
     "terraform-author": "Terraform standards",
     "logic-app-author": "Logic App standards",
@@ -376,10 +376,10 @@ security_copilot:
 
 backend: [{", ".join(backend)}]
 
-# Microsoft Perception: anything with this tag or owned by one of these names is never re-triaged.
+# Microsoft Perception: an incident with this tag, or owned by a name in the list
+# perception_agent_owners, is never re-triaged.
 perception:
   agent_tag: {yaml_string(agent_tag)}
-  agent_owner_names: [{", ".join(yaml_string(o) for o in owners)}]
 
 # Alerts younger than this are left alone, so the Triage Agent and the Sentinel sync act first.
 triage:
@@ -392,6 +392,7 @@ datasets:
 
 # Reference lists: {{watchlist: Alias}}, {{values: [...]}} or {{query: ...}}. See docs/profiles.md.
 lists:
+  perception_agent_owners: {{values: [{", ".join(yaml_string(o) for o in owners)}]}}
   perception_triage_titles: {{values: [{", ".join(yaml_string(x) for x in titles)}]}}
 {block}""",
         encoding="utf-8",

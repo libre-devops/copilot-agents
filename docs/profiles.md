@@ -90,7 +90,6 @@ backend: [defender, sentinel]   # which adapter answers a dataset that has both
 
 perception:
   agent_tag: Agent           # the tag Microsoft's Triage Agent adds to an incident
-  agent_owner_names: []      # Perception identities as they appear in Owner and ModifiedBy
 triage:
   min_alert_age_minutes: 15  # leave younger alerts to the Triage Agent and the sync
 
@@ -100,6 +99,7 @@ datasets:                    # see datasets.md
   cases: null
 lists:
   perception_triage_titles: {values: []}
+  perception_agent_owners: {values: []}   # Perception identities as in Owner and ModifiedBy
 ```
 
 Every `_url` under `publisher` must be HTTPS and must resolve: they are required fields that store
@@ -127,7 +127,10 @@ per eight hour shift. Leave every schedule off until you have measured what a ru
 
 `perception` and `triage` tell the agents how to recognise work Microsoft's Triage Agent already
 did, so they never triage it twice. `lists.perception_triage_titles` holds the alert titles the
-Triage Agent covers, copied from the [Triage Agent page](https://learn.microsoft.com/en-us/security/agentic-security/triage-agent) with the date you checked. See
+Triage Agent covers, copied from Microsoft's Triage Agent page with the date you checked.
+`lists.perception_agent_owners` holds the names of your Perception agent identities, as they appear
+in an incident's Owner and ModifiedBy. They are lists, not profile values, because KQL needs a
+table to test a name against. See
 [security-copilot.md](security-copilot.md#isoc-cases-and-microsoft-perception).
 
 ## Datasets and lists

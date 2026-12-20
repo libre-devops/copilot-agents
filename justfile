@@ -96,7 +96,10 @@ rebrand-check:
     set -euo pipefail
     scratch="$(mktemp -d)"
     trap 'rm -rf "$scratch"' EXIT
-    git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t "$scratch"
+    # Files deleted but not yet staged are still listed, so copy only what exists.
+    git ls-files -co --exclude-standard -z \
+      | while IFS= read -r -d '' f; do [ -f "$f" ] && printf '%s\0' "$f"; done \
+      | xargs -0 cp --parents -t "$scratch"
     cd "$scratch"
     git init -q
     uv run --project "{{justfile_directory()}}" tools/rebrand.py --force --no-render \

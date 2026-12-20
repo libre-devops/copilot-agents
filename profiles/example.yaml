@@ -49,10 +49,8 @@ security_copilot:
 # This organisation runs Microsoft Sentinel as its primary store, so prefer its tables.
 backend: [sentinel, defender]
 
-# The Perception Triage Agent runs here under one named identity.
 perception:
   agent_tag: Agent
-  agent_owner_names: [Example Triage Agent]
 
 triage:
   min_alert_age_minutes: 20
@@ -77,6 +75,8 @@ lists:
   # Alert titles the Perception Triage Agent covers, as listed on its documentation page.
   perception_triage_titles:
     values: [Suspicious PowerShell command line]
+  # The Perception Triage Agent runs here under one named identity.
+  perception_agent_owners: {values: [Example Triage Agent]}
   # A Sentinel watchlist, by alias.
   privileged_accounts: {watchlist: PrivilegedAccounts}
   # Literal values, rendered as a datatable.

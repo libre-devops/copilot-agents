@@ -59,7 +59,7 @@ M365_AGENT_SCHEMA = SCHEMA / "m365-agent.schema.json"
 
 SECURITY_COPILOT_DEFAULTS = {"product": "Copilot Agents", "cadence_seconds": {}, "max_items": 5}
 DEFAULT_BACKEND = ["defender", "sentinel"]
-PERCEPTION_DEFAULTS = {"agent_tag": "Agent", "agent_owner_names": []}
+PERCEPTION_DEFAULTS = {"agent_tag": "Agent"}
 TRIAGE_DEFAULTS = {"min_alert_age_minutes": 15}
 
 

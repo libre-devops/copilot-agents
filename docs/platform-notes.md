@@ -180,6 +180,19 @@ icon only.
 `just package` writes one zip per skill with `SKILL.md` at the root. The linter warns on a name
 over 30.
 
+### Skill files: `.eml` and `.kql` are not on the list
+
+Checked **2026-12-20** against
+[skills in declarative agents](https://learn.microsoft.com/en-us/plugins/declarative-agent-skills)
+(updated 2026-11-19).
+
+Resource files may be `.json`, `.xml`, `.yaml`, `.yml`, `.ini`, `.config`, `.utf8`, Office
+formats, `.pdf`, `.txt`, `.rtf`, `.md`, `.csv`, `.tsv`, `.html`, `.htm`, common images and `.log`.
+`.eml` and `.kql` are not on the list, although a phishing check and a KQL check are natural skills.
+
+**Decision:** the linter fails a packaged file with any other extension. Sample queries ship as
+`.txt`, and the scripts accept `.eml` and `.kql` files from the user as input.
+
 ## Microsoft Security Copilot
 
 ### Custom agents run as a user account
@@ -217,6 +230,36 @@ The reference and the portal's own YAML export differ on the trigger period key
 
 **Decision:** where the reference and the portal export disagree, emit what the export writes, and
 validate both spellings.
+
+### KQL skills: Sentinel needs four settings, templates up to 80,000 characters
+
+Checked **2026-12-20** against the [KQL plugin page](https://learn.microsoft.com/en-us/copilot/security/plugin-kql)
+(updated 2026-04-28).
+
+A KQL skill with `Target: Sentinel` needs `TenantId`, `SubscriptionId`, `ResourceGroupName` and
+`WorkspaceName` as Descriptor settings. `Template`, `TemplateUrl` and `TemplateFile` (inside a
+`PackageUrl` zip) are the three sources, each up to 80,000 characters, and only one may be given.
+`LogAnalytics` is a listed target with no documented settings.
+
+**Decision:** the renderer adds the four settings to any agent with a Sentinel skill and writes
+inline `Template`. The linter warns on a `LogAnalytics` skill until its settings are documented.
+
+### Security Store review rules
+
+Checked **2026-12-20** against
+[publish an agent to the Security Store](https://learn.microsoft.com/en-us/azure/sentinel/isv/publish-agent-to-security-store)
+(updated 2026-12-05) and the
+[Security Store certification policy](https://learn.microsoft.com/en-us/security/store/partners/security-store-certification).
+
+The Store package is a zip with `PackageManifest.yaml` at the root and the agent manifest in a
+folder. Review rejects: `Publisher` or `Product` set to `Custom`; an input with no `Description`;
+`AgentDefinitions` setting names that do not match a skill input exactly (case sensitive, no
+spaces); version-label skill names such as `Skill_01` or `Agent v3`; hardcoded time windows such as
+`ago(7d)`; Microsoft product names in the agent name. Names should be under 30 characters, and every
+listing states an SCU estimate.
+
+**Decision:** `just package` writes the Store zip beside the plain manifest, and the linter checks
+these rules for every agent, so the plain upload and the Store take the same file.
 
 ## ISOC, cases and Microsoft Perception
 
@@ -271,8 +314,91 @@ The Triage Agent classifies alerts, resolves false positives, assigns alerts to 
 detections or Sentinel analytics rules. Perception is billed per outcome, separately from Security
 Copilot SCUs; no Microsoft page ties it to the E5 SCU allowance.
 
-**Decision:** agents skip anything Perception handled (see the `perception` and `triage` profile
-keys), and docs never count the E5 allowance as paying for Perception.
+**Decision:** agents skip anything Perception handled (the `perception` and `triage` profile keys
+and the `perception_triage_titles` and `perception_agent_owners` lists), and docs never count the
+E5 allowance as paying for Perception.
+
+## Defender XDR and Sentinel data
+
+### Advanced hunting reads 30 days, or 90 with ISOC
+
+Checked **2026-12-20** against
+[advanced hunting overview](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview)
+(updated 2026-12-17).
+
+Up to 30 days of raw Defender data, or up to 90 days of supported data with an eligible ISOC
+licence. Sentinel tables follow the workspace's analytics tier retention.
+
+**Decision:** `hunt-file` flags a time range past retention, and the hunting agents say a longer
+window reads nothing more.
+
+### `AADSignInEventsBeta` and `AADSpnSignInEventsBeta` are gone
+
+Checked **2026-12-20** against
+[advanced hunting schema changes](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes)
+(updated 2026-12-14).
+
+Both tables were removed on 9 December 2025, replaced by `EntraIdSignInEvents` and
+`EntraIdSpnSignInEvents`; `AadDeviceId` became `EntraIdDeviceId`. The page lists other retired
+tables too, such as `AIAgentsInfo` (now `AgentsInfo`).
+
+**Decision:** `kql-column-check` carries the rename list, built from that page, and flags a query
+that reads a removed table or column.
+
+### Custom detections: lookback follows frequency, NRT is narrow
+
+Checked **2026-12-20** against
+[custom detection rules](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules)
+(updated 2026-12-17).
+
+For Defender XDR data the lookback is fixed by frequency: every 24 hours reads 30 days, every 12
+hours 48 hours, every three hours 12 hours, hourly four hours. A near real time rule reads one table
+only, from a listed set, with no joins, unions, `externaldata` or comments.
+
+**Decision:** `rule-check` holds these as data extracted from the page, each with its sentence, and
+checks a rule against them.
+
+### `SecurityAlert` status, `SecurityIncident` tasks and labels
+
+Checked **2026-12-20** against the
+[SecurityAlert schema](https://learn.microsoft.com/en-us/azure/sentinel/security-alert-schema),
+[incident tasks API](https://learn.microsoft.com/en-us/rest/api/securityinsights/incident-tasks/get)
+and [incidents API](https://learn.microsoft.com/en-us/rest/api/securityinsights/incidents/get).
+
+`SecurityAlert.Status` is `New`, `InProgress`, `Resolved`, `Dismissed` or `Unknown`. Defender's
+`AlertInfo` has no status. `SecurityIncident.Tasks` and `Labels` are dynamic arrays: a task's
+`status` is `New` or `Completed` in the API enum, and a label is an object with `labelName` and
+`labelType`, so a tag test reads `labelName`. Whether an alert the Perception Triage Agent resolves
+shows as `Resolved` in `SecurityAlert` is not documented.
+
+**Decision:** the `alerts` dataset carries `Status` as optional (Sentinel only). The `incidents`
+adapter flattens `Labels` to `Tags` by `labelName`, counts `New` tasks as open, and also leaves out
+a `Deleted` task, a value the enum does not list.
+
+### `SecurityCaseEvent` property names
+
+Checked **2026-12-20** against Microsoft's
+[SecurityCaseEvent sample queries](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/queries/securitycaseevent)
+(updated 2026-05-29).
+
+`PropertyNames` and `NewValues` are parallel arrays. The samples read `caseType`,
+`caseStatus.statusName`, `caseStatus.topLevelStatusName`, `displayName`, `assignedTo`, `severity`,
+`priority`, `classification`, `determination`, `createdTime` and the `sla.` properties
+(`policyName`, `assignmentStatus`, `resolutionStatus`). The table reference lists none of these.
+
+**Decision:** the `cases` adapter replays the latest value of each of those, the way the samples
+do, and leaves out deleted cases.
+
+### A dataset adapter cannot use `let`
+
+Checked **2026-12-20** against
+[query statements](https://learn.microsoft.com/en-us/kusto/query/statements).
+
+A query is a list of statements separated by semicolons, and `let` is a statement. A skill splices
+each `{{dataset:X}}` in brackets, where only a tabular expression is allowed.
+
+**Decision:** an adapter query is one tabular expression; a lookup it needs goes in a `join` or a
+sub-query. A skill binds a list with `let` at the top of its own query instead.
 
 ## Build tooling
 

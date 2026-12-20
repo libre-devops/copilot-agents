@@ -33,7 +33,13 @@ Column names follow ASIM where an ASIM schema exists. The schema is
 
 A **reference list** is a dataset with one string column, `Value`: privileged accounts, break-glass
 accounts, VIP users, approved admin tools, known scanners, the Perception Triage Agent's alert
-titles.
+titles (`perception_triage_titles`) and the Perception agent identities
+(`perception_agent_owners`). A name list is a list rather than a profile value because KQL tests a
+name with `in` against a table; a profile value is substituted as one string. A skill uses a list
+as `Title in ({{list:perception_triage_titles}})` or binds it with `let` first.
+
+An adapter query is substituted in brackets, so it cannot start with `let`. Write it as one tabular
+expression.
 
 ## How a profile picks an adapter
 
@@ -44,7 +50,8 @@ titles.
 | `{adapter: sentinel}` | That adapter, by name. A dataset may define named integrations too, such as `azure_soc_accelerator` |
 | `{query: ..., target: Sentinel}` | Your own KQL, producing the canonical columns |
 
-Lists add `{watchlist: Alias}` (a Sentinel watchlist) and `{values: [...]}` (a literal table).
+Lists add `{watchlist: Alias}` (a Sentinel watchlist) and `{values: [...]}` (a literal table),
+alongside `null` and `{query: ..., target: ...}`.
 
 ```yaml
 backend: [sentinel, defender]

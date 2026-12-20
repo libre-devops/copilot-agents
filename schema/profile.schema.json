@@ -123,12 +123,11 @@
       "items": {"enum": ["defender", "sentinel"]}
     },
     "perception": {
-      "description": "Microsoft Perception. Agents skip alerts and incidents that carry agent_tag or are owned by one of agent_owner_names, so nothing Perception handled is triaged twice.",
+      "description": "Microsoft Perception. Agents skip incidents that carry agent_tag, so nothing Perception handled is triaged twice. The agent identities are the list perception_agent_owners.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "agent_tag": {"type": "string", "minLength": 1, "maxLength": 256},
-        "agent_owner_names": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+        "agent_tag": {"type": "string", "minLength": 1, "maxLength": 256}
       }
     },
     "triage": {
