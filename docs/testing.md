@@ -29,7 +29,9 @@ gitleaks runs its default rules with two exceptions, and both stay narrow:
   published, such as sha256 values in `rendered/m365/inventory.json` flagged as `generic-api-key`.
 
 Never widen either: no new regex, path or rule allowlist. A real finding is a leaked secret: rotate
-it first. A new false positive in a commit that is already pushed gets its own fingerprint.
+it first. A false positive gets its own fingerprint once its commit is final, since the fingerprint
+names the commit. Any change to `azapi-provider.txt` or `azapi-resource.txt` changes their hashes in
+the inventory and needs new fingerprints.
 
 ### When `just` cannot run a recipe
 
