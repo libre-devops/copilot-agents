@@ -17,6 +17,9 @@ Graph** permissions for an app, script or agent, and reviews what an app already
   high-risk permissions with the reason for each.
 - Writes the `requiredResourceAccess` block, `azuread` Terraform, or a call to the
   organisation's service principal module, with the published ids.
+- Reads the organisation's own consent policy from its engineering standards library in
+  SharePoint (the profile's `engineering_standards` scope in org mode). That policy outranks the
+  skills' general guidance, and the answer cites it.
 
 ## Licence tier
 

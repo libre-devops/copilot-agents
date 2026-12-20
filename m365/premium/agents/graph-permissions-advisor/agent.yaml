@@ -18,6 +18,7 @@ instructions:
   - graph/rules.md
   - graph/workflow.md
   - shared/grounding.md
+  - shared/work-data.md
   - skills/precedence.md
   - shared/output-contract.md
 
@@ -43,6 +44,10 @@ capabilities:
   # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
   # declared; it needs no licence (docs/platform-notes.md).
   - name: CodeInterpreter
+  # The organisation's own consent and RBAC policies. Empty in store mode (the agent reads what its
+  # user can open); filled from the profile's m365.scopes in org mode.
+  - name: OneDriveAndSharePoint
+    scope: sharepoint.engineering_standards
 
 user_overrides:
   - path: "$.capabilities[?(@.name == 'WebSearch')]"

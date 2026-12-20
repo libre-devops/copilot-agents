@@ -16,6 +16,9 @@ custom role** definitions, and uses a built-in role whenever one fits.
 - Compares the role with every built-in role and recommends one that fits.
 - Writes the role for `az role definition create`, as `azurerm_role_definition`, or as a call to
   the organisation's custom roles module.
+- Reads the organisation's own RBAC policy from its engineering standards library in
+  SharePoint (the profile's `engineering_standards` scope in org mode). That policy outranks the
+  skills' general guidance, and the answer cites it.
 
 ## Licence tier
 

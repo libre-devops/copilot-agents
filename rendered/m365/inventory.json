@@ -82,16 +82,16 @@
     "azure-custom-role-author": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
+      "capability_tier": "payg",
       "skills": [
         "rbac-role-check",
         "rbac-builtin-compare",
         "rbac-role-render"
       ],
       "files": {
-        "BUILD-GUIDE.md": "051ff021d5514896e4c684deebbf9631e2b28c14aa014bb06ac65fc811d30206",
+        "BUILD-GUIDE.md": "b2d2a4882207076e011f62676be2f3532df45179b80c4d3214fea3e13d72fe8a",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "fa8fc6c3250c6dc02b44185353c1e4eb9b6792dc4e5dfd73480d86da0f7bb73c",
+        "declarativeAgent.json": "f95e7361b00ae7c034785d50150e3a94f2f32720f77da15c200c8219388b2cbe",
         "manifest.json": "0c04f95b6216f15737614f9759e5a127f92c04ff51010f2e2d796e2dd24494e3",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/rbac-builtin-compare/SKILL.md": "7ccd4c9e9fe29a80ce61fe2eaade910da4d8e80bba9a6da1a9010c0fc5efc915",
@@ -204,16 +204,16 @@
     "graph-permissions-advisor": {
       "edition": "premium",
       "licence_tier": "licence",
-      "capability_tier": "none",
+      "capability_tier": "payg",
       "skills": [
         "graph-permission-lookup",
         "graph-permission-review",
         "graph-permission-render"
       ],
       "files": {
-        "BUILD-GUIDE.md": "c48fc1975fa2956d6d4cc09f0dc3e919e4e48e21724dc7377660242e5b2da46d",
+        "BUILD-GUIDE.md": "757b3243d4fe061b52d564599102214c51dd4d5bafa9193f434f2d6bb769d0a0",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "cb1a24195d5379e3a4ad9c6eb645d97075c6f3a649f1bf6d5a27e86d238de490",
+        "declarativeAgent.json": "ab79bad51a390d72c083ad879118fcefa929403a10f2a0f014a2842f493d5f0c",
         "manifest.json": "b80684bba52b9a991fdac682363bf0a6768ceba4e27398209331f7214075fc37",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/graph-permission-lookup/SKILL.md": "344f444a9ec16d3ca76b01d3fcb750d31062bd17f9a0c8ba7fe8ebaf59c6e723",
