@@ -377,9 +377,37 @@ def lint_app_manifest(path: Path) -> None:
         )
 
 
+def licence_cells(sources_md: str) -> list[str]:
+    """The licences a skill's sources.md says it ships: the Licence cell of each table row, links
+    reduced to their text.
+
+    A cell names its licence first ("CC BY 4.0, (c) Microsoft"), so only its start is read: one
+    starting otherwise ("Not confirmed: the page names ... (CC BY 4.0)") ships no licensed text.
+    A row whose Changes cell starts with "Facts" or says "no text kept" kept only facts, which carry
+    no licence, so it is left out."""
+    cells: list[str] = []
+    header: list[str] | None = None
+    for line in sources_md.splitlines():
+        if not line.startswith("|"):
+            header = None
+            continue
+        row = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if header is None:
+            header = [cell.lower() for cell in row]
+            continue
+        if set(line) <= set("|-: ") or "licence" not in header:
+            continue
+        cell = dict(zip(header, row, strict=False))
+        changes = cell.get("changes", "")
+        if changes.lower().startswith("facts") or "no text kept" in changes.lower():
+            continue
+        cells.append(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cell.get("licence", "")))
+    return cells
+
+
 def skill_licence_findings(skill_dir: Path) -> list[str]:
     """What is missing from a skill's licence record: references/sources.md, and a `license` that
-    names MIT for the code and every data licence sources.md lists."""
+    names MIT for the code and every data licence in the Licence column of sources.md."""
     findings: list[str] = []
     sources = skill_dir / "references" / "sources.md"
     listed = sources.read_text(encoding="utf-8") if sources.is_file() else ""
@@ -399,7 +427,7 @@ def skill_licence_findings(skill_dir: Path) -> list[str]:
     missing = [
         name
         for name, pattern in DATA_LICENCES.items()
-        if pattern.search(listed) and not pattern.search(licence)
+        if any(pattern.match(cell) for cell in licence_cells(listed)) and not pattern.search(licence)
     ]
     if missing:
         findings.append(

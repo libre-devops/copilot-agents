@@ -73,12 +73,25 @@ Licences: `references/sources.md` lists each data file with its source, licence,
 changes, and the `license` field says the code is MIT and names each data licence, for example
 `MIT; data CC BY 4.0, see references/sources.md`. Data from a Learn page whose source repository
 grants no licence is kept as facts in our own words, with a link, never quoted. The linter reports a
-missing `sources.md`, a missing `license`, or a licence `sources.md` lists that the field does not
-name (warnings for now; `SKILL_LICENCE_ERRORS` in `tools/lint.py` makes them errors).
+missing `sources.md`, a missing `license`, or a licence in the Licence column of `sources.md` that
+the field does not name (warnings for now; `SKILL_LICENCE_ERRORS` in `tools/lint.py` makes them
+errors).
+
+The Licence cell names the licence first (`CC BY 4.0, (c) Microsoft`); only its start is read, so
+"Not confirmed: the page names a repository (CC BY 4.0)" ships no licensed text. Facts carry no
+licence: a row whose Changes cell starts with "Facts" or says "no text kept" (for example "Facts in
+our own words; no text kept") does not need its licence in `license`. A row that kept any text,
+even one sentence, does.
 
 The version in the description names the skill's zip:
 `dist/<profile>/m365/skills/<skill>-<X.Y>.zip`. A skill cannot be shared between agents once
 uploaded, so each agent's build guide lists its own skill zips.
+
+Shared helpers: each skill is packaged on its own, so a helper several skills use is copied into
+each one's `scripts/` (`inputs.py`, `safe_io.py`, `yamlish.py`, `schema_lite.py`, `hcl_lite.py`,
+`factcheck.py`). Change one copy, then copy that file to every skill that has it.
+`tests/test_shared_helpers.py` fails when the copies differ, names the odd one out, and fails when
+a script name appears in two skills without being on its `SHARED_HELPERS` list.
 
 The 27 skills, by agent:
 
