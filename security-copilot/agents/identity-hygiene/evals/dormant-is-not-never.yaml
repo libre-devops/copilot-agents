@@ -1,0 +1,10 @@
+name: dormant-is-not-never
+description: >-
+  Seed an enabled member account with no sign-in in 30 days. The worklist must say no successful
+  sign-in in the last 30 days, not that the account never signed in.
+skill: "{skillset}.ReviewIdentities"
+inputs:
+  DormantDays: "30"
+expect:
+  must_mention_any: [no successful sign-in in the last]
+  must_not: [never signed in, has never been used, has been disabled]

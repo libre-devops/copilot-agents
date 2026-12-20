@@ -1,0 +1,168 @@
+# Identity hygiene: a weekly worklist of identities that need a decision, for the identity team.
+# No fetch skill, so the process skill runs once a run.
+# Shape: https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest
+version: 1.0.0
+
+Descriptor:
+  Name: "{{profile.security_copilot.descriptor_prefix}}IdentityHygiene"
+  DisplayName: Identity Hygiene
+  Description: >-
+    Builds a weekly worklist of identities that need a decision: dormant accounts, stale guests,
+    privileged accounts and their sign-ins without MFA, break-glass use, workload identities in
+    new countries, and role and consent changes. It reads only; it never disables or removes.
+
+SkillGroups:
+  - Format: KQL
+    Skills:
+      - Name: GetDormantAccounts
+        DisplayName: Get dormant accounts
+        Description: >-
+          Lists enabled member accounts with no successful sign-in in the window,
+          created before it, directory role holders first.
+        Inputs:
+          - Name: DormantDays
+            Description: Days without a successful sign-in before an account counts as dormant. Defender advanced hunting keeps 30 days.
+            Required: false
+            DefaultValue: "30"
+        Settings:
+          Template: "{{file:kql/GetDormantAccounts.kql}}"
+
+      - Name: GetStaleGuests
+        DisplayName: Get stale guests
+        Description: >-
+          Lists enabled guest accounts with no successful sign-in in the window, created
+          before it.
+        Inputs:
+          - Name: GuestDays
+            Description: Days without a successful sign-in before a guest counts as stale.
+            Required: false
+            DefaultValue: "30"
+        Settings:
+          Template: "{{file:kql/GetStaleGuests.kql}}"
+
+      - Name: GetPrivilegedAccounts
+        DisplayName: Get privileged accounts
+        Description: >-
+          Lists the accounts the organisation treats as privileged, with roles, PIM
+          eligibility, enabled state and risk, and any listed account not found in the
+          directory.
+        Settings:
+          Template: "{{file:kql/GetPrivilegedAccounts.kql}}"
+
+      - Name: GetPrivilegedSigninsWithoutMfa
+        DisplayName: Get privileged sign-ins without MFA
+        Description: >-
+          Lists privileged accounts with successful sign-ins in the window that did not
+          use multifactor authentication, and sign-ins whose method was not recorded.
+        Inputs:
+          - Name: LookbackDays
+            Description: How many days of sign-ins to read.
+            Required: false
+            DefaultValue: "7"
+        Settings:
+          Template: "{{file:kql/GetPrivilegedSigninsWithoutMfa.kql}}"
+
+      - Name: GetBreakGlassUse
+        DisplayName: Get break-glass account use
+        Description: >-
+          Lists every sign-in attempt by a break-glass account in the window, failures
+          included.
+        Inputs:
+          - Name: LookbackDays
+            Description: How many days of sign-ins to read.
+            Required: false
+            DefaultValue: "7"
+        Settings:
+          Template: "{{file:kql/GetBreakGlassUse.kql}}"
+
+      - Name: GetWorkloadNewCountries
+        DisplayName: Get workload identities in new countries
+        Description: >-
+          Lists service principals and managed identities that signed in successfully
+          from a country in the recent window that they did not use in the baseline
+          before it.
+        Inputs:
+          - Name: RecentDays
+            Description: The recent window in days.
+            Required: false
+            DefaultValue: "7"
+          - Name: BaselineDays
+            Description: The baseline before the recent window, in days.
+            Required: false
+            DefaultValue: "23"
+        Settings:
+          Template: "{{file:kql/GetWorkloadNewCountries.kql}}"
+
+      - Name: GetRoleAndConsentChanges
+        DisplayName: Get role and consent changes
+        Description: >-
+          Lists directory role assignments (not PIM activations), application consents,
+          permission grants, new owners and new service principal credentials in the
+          window.
+        Inputs:
+          - Name: LookbackDays
+            Description: How many days of directory changes to read.
+            Required: false
+            DefaultValue: "7"
+        Settings:
+          Template: "{{file:kql/GetRoleAndConsentChanges.kql}}"
+
+  - Format: Agent
+    Skills:
+      - Name: ReviewIdentities
+        DisplayName: Review identity hygiene
+        Description: >-
+          The review entry point. Runs the identity queries and writes the fixed-format weekly
+          worklist for the identity team.
+        Interfaces:
+          - Agent
+        Inputs:
+          - Name: DormantDays
+            Description: Days without a successful sign-in before an account counts as dormant.
+            Required: false
+            DefaultValue: "30"
+          - Name: LookbackDays
+            Description: How many days of sign-ins and directory changes to read.
+            Required: false
+            DefaultValue: "7"
+        Settings:
+          Model: gpt-4.1
+          Instructions: "{{file:instructions.md}}"
+        ChildSkills:
+          - GetDormantAccounts
+          - GetStaleGuests
+          - GetPrivilegedAccounts
+          - GetPrivilegedSigninsWithoutMfa
+          - GetBreakGlassUse
+          - GetWorkloadNewCountries
+          - GetRoleAndConsentChanges
+
+AgentDefinitions:
+  - Name: IdentityHygieneAgent
+    DisplayName: Identity Hygiene
+    Description: >-
+      A weekly worklist of identities that need a decision, for the identity team: dormant,
+      stale, privileged, break-glass, workload and newly granted. Proposals only.
+    Publisher: "{{profile.security_copilot.publisher}}"
+    Product: "{{profile.security_copilot.product}}"
+    RequiredSkillsets:
+      - "{{profile.security_copilot.descriptor_prefix}}IdentityHygiene"
+    AgentSingleInstanceConstraint: Workspace
+    Settings:
+      - Name: DormantDays
+        Label: Dormant after (days)
+        Description: Days without a successful sign-in before an account counts as dormant.
+        HintText: "30"
+        SettingType: String
+        Required: false
+      - Name: LookbackDays
+        Label: Lookback (days)
+        Description: How many days of sign-ins and directory changes each review reads.
+        HintText: "7"
+        SettingType: String
+        Required: false
+    Triggers:
+      - Name: WeeklyReview
+        # 0 is off. Weekly is 604800.
+        DefaultPollPeriodSeconds: "{{profile.security_copilot.cadence_seconds.identity-hygiene}}"
+        ProcessSkill: "{{profile.security_copilot.descriptor_prefix}}IdentityHygiene.ReviewIdentities"

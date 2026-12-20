@@ -1,0 +1,16 @@
+// Directory role assignments, application consents and credential changes in the window.
+{{dataset:directory_changes}}
+| where TimeGenerated > ago({{LookbackDays}}d)
+| where OperationName in (
+    "Add member to role", "Add eligible member to role",
+    "Add member to role outside of PIM (permanent)",
+    "Add member to role in PIM completed (permanent)", "Add member to role in PIM completed (timebound)",
+    "Add eligible member to role in PIM completed (permanent)",
+    "Add eligible member to role in PIM completed (timebound)",
+    "Consent to application", "Add delegated permission grant",
+    "Add app role assignment to service principal", "Add owner to application",
+    "Add owner to service principal", "Add service principal credentials")
+| project TimeGenerated, OperationName, ActorUpn, ActorAppName, TargetName, TargetUpn, Result,
+    TargetModifiedProperties
+| order by TimeGenerated desc
+| take 50

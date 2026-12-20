@@ -1,0 +1,23 @@
+cases:
+  - name: Any attempt by a break-glass account is listed, failures included
+    inputs: {LookbackDays: "7"}
+    expect: rows
+    count: 1
+    columns: [TargetUsername, Attempts, Successes, Failures, Addresses, Countries]
+    output:
+      - {TargetUsername: breakglass1@contoso.com, Attempts: 2, Successes: 1, Failures: 1}
+    rows:
+      break_glass_accounts:
+        - {Value: breakglass1@contoso.com}
+      signins:
+        - {TimeGenerated: -1d, TargetUsername: breakglass1@contoso.com, EventResult: Success, SrcIpAddr: 198.51.100.1, SrcGeoCountry: GB, TargetAppName: Azure Portal}
+        - {TimeGenerated: -2d, TargetUsername: breakglass1@contoso.com, EventResult: Failure, SrcIpAddr: 203.0.113.9, SrcGeoCountry: NG, TargetAppName: Azure Portal}
+  - name: Ordinary accounts and old break-glass use are not listed
+    inputs: {LookbackDays: "7"}
+    expect: no_rows
+    rows:
+      break_glass_accounts:
+        - {Value: breakglass1@contoso.com}
+      signins:
+        - {TimeGenerated: -1d, TargetUsername: ash@contoso.com, EventResult: Success}
+        - {TimeGenerated: -20d, TargetUsername: breakglass1@contoso.com, EventResult: Success}

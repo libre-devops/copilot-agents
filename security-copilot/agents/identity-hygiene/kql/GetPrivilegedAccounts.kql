@@ -1,0 +1,9 @@
+// The accounts the organisation treats as privileged, with their roles, PIM eligibility and state.
+let privileged = {{list:privileged_accounts}} | project AccountUpn = tolower(Value);
+privileged
+| join kind=leftouter ({{dataset:identities}}) on AccountUpn
+| project AccountUpn, AccountDisplayName, InDirectory = isnotempty(AccountObjectId),
+    IsAccountEnabled, TenantMembershipType, AssignedRoles, PrivilegedEntraPimRoles,
+    CriticalityLevel, RiskLevel
+| order by InDirectory asc, AccountUpn asc
+| take 50

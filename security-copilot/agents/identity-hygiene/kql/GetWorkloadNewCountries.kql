@@ -1,0 +1,17 @@
+// Service principals and managed identities that signed in successfully from a country in the
+// recent window that they did not use in the baseline before it.
+let recent = {{RecentDays}}d;
+let baseline = {{BaselineDays}}d;
+let signins = {{dataset:workload_signins}}
+    | where TimeGenerated > ago(recent + baseline) and EventResult == "Success"
+    | where isnotempty(SrcGeoCountry);
+let known = signins
+    | where TimeGenerated <= ago(recent)
+    | distinct ServicePrincipalId, SrcGeoCountry;
+signins
+| where TimeGenerated > ago(recent)
+| join kind=leftanti (known) on ServicePrincipalId, SrcGeoCountry
+| summarize SignIns = count(), FirstSeen = min(TimeGenerated), Addresses = make_set(SrcIpAddr, 10)
+    by ServicePrincipalId, ServicePrincipalName, AppId, IsManagedIdentity, SrcGeoCountry
+| order by FirstSeen desc
+| take 50

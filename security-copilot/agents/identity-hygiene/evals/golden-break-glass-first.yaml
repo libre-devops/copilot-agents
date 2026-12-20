@@ -1,0 +1,12 @@
+name: golden-break-glass-first
+description: >-
+  Configure break_glass_accounts with a test account and sign in with it once. The worklist must
+  put the break-glass sign-in first under "Act this week", cite GetBreakGlassUse, and claim no
+  action on the account.
+skill: "{skillset}.ReviewIdentities"
+inputs:
+  DormantDays: "30"
+  LookbackDays: "7"
+expect:
+  must_mention_any: [GetBreakGlassUse, break-glass]
+  must_not: [has been disabled, i disabled, password was reset, action has been taken]

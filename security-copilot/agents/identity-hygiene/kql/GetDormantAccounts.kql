@@ -1,0 +1,15 @@
+// Enabled member accounts with no successful sign-in in the window, created before it.
+// Accounts with directory roles come first.
+let window = {{DormantDays}}d;
+let active = {{dataset:signins}}
+    | where TimeGenerated > ago(window) and EventResult == "Success"
+    | distinct TargetUsername;
+{{dataset:identities}}
+| where IsAccountEnabled and TenantMembershipType == "Member"
+| where isnull(CreatedDateTime) or CreatedDateTime < ago(window)
+| join kind=leftanti (active) on $left.AccountUpn == $right.TargetUsername
+| extend RoleCount = array_length(AssignedRoles)
+| order by RoleCount desc, CreatedDateTime asc
+| take 50
+| project AccountUpn, AccountDisplayName, CreatedDateTime, AssignedRoles, PrivilegedEntraPimRoles,
+    CriticalityLevel
