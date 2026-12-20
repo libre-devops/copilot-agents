@@ -13,6 +13,14 @@ commitment or a date.
 - **Instruction budget in pull requests.** The render prints the spend; a pull request comment would
   show a change that eats the last of the headroom before merge.
 - **Real branding assets.** The icons are a generated chevron on the profile's accent colour.
+- **Microsoft Learn MCP server.** One action would ground every agent in current Azure, Graph,
+  Entra and Defender documentation. Not in 1.0.0: policy 1140.3.2 wants MCP calls served from the
+  publisher's own verified domain, the Learn terms default to personal and non-commercial use, and
+  the server's new stateless protocol (15 December 2026) is untested with Copilot. An org-mode
+  profile is the likely first home. See [platform-notes.md](platform-notes.md).
+- **Work IQ.** No declarative agent capability today, and usage billed for custom agents. The
+  Premium agents use `Email`, `TeamsMessages`, `Meetings`, `People`, SharePoint and connectors
+  instead. Revisit if a capability or a documented action route appears.
 
 ## Deploying agents unattended
 
@@ -35,12 +43,14 @@ recipe and update [platform-notes.md](platform-notes.md).
 
 ## Waiting on Microsoft
 
-- **`EmbeddedKnowledge`.** Supported behind `--with-embedded-knowledge`, off by default because the
-  1.9 reference still says embedded files are not enabled.
+- **`EmbeddedKnowledge`.** `m365.embed_knowledge` in an org-mode profile, off in every shipped
+  profile because the 1.9 reference still says embedded files are not enabled. Line of business
+  only, so never in a store package.
 - **Actions in Agent Builder.** Not supported; an agent that needs actions is built in Copilot
   Studio or as an app package.
 - **`worker_agents`.** Still marked preview in the 1.9 reference. A coordinator with workers is the
-  documented answer to the 8,000 character cap.
+  documented answer to the 8,000 character cap, but each worker is its own published agent that
+  users acquire separately, and store review wants the parent to name each one. Later than 1.0.0.
 - **Cases through an API.** The Defender case API is Graph beta only. The `cases` dataset reads
   `SecurityCaseEvent` until it reaches v1.0.
 

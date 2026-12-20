@@ -16,6 +16,9 @@ tokens:
   brand_name: Libre DevOps
   brand_infix: ldo
   registry_url: registry.terraform.io/namespaces/libre-devops
+  # The Terraform module namespace alone, no scheme or host, so instructions can name a module
+  # source as {{registry_namespace}}/<module>/azurerm without a URL.
+  registry_namespace: libre-devops
   docs_url: libredevops.org/docs/documents
   # PowerShell house conventions. Every helper noun carries the prefix so the module can never
   # clash with a built-in cmdlet or another module: Write-LdoLog, Invoke-LdoTerraformPlan.
@@ -57,6 +60,29 @@ app_ids:
 # module_sources:
 #   libre-devops/logic-app-workflow/azurerm: app.terraform.io/acme/logic-app-workflow/azapi
 module_sources: {}
+
+# How the Microsoft 365 packages are built. store: one package for many organisations, so every
+# scope node is left empty (each agent reads all the work data its user can reach) and no line of
+# business capability is used. org: your own catalogue, with each scope filled from the lists below.
+# An agent capability names a purpose as `scope: sharepoint.security_policies`. See docs/editions.md.
+m365:
+  mode: store
+  scopes:                    # read in org mode only; an empty list leaves the node out
+    sharepoint:              # SharePoint or OneDrive URLs
+      security_policies: []
+      incident_records: []
+      evidence_library: []
+      detection_standards: []
+      engineering_standards: []
+      agent_submissions: []
+    connectors:              # Copilot connector connection ids
+      code_repositories: []
+      knowledge_base: []
+    teams:                   # Teams channel or chat URLs, at most 5
+      incident_channels: []
+    mailboxes:               # group or shared mailbox addresses, at most 25
+      security_reports: []
+  embed_knowledge: false     # org mode only: knowledge files in the package as EmbeddedKnowledge
 
 # Security Copilot naming and cost controls.
 security_copilot:

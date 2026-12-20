@@ -16,15 +16,19 @@ from one repository and one profile.
   read only, every schedule off by default. `detection-triage` skips what Microsoft Perception or
   an analyst already handled, through the `CheckHandledElsewhere` gate.
 - Microsoft 365 agents: `security-helper` (policy answers, message checks, labels),
-  `incident-explainer` (briefs per audience, notification deadlines) and `audit-evidence`
-  (evidence plans per control).
-- 15 Agent Skills (`m365/skills/`): `policy-answer`, `message-check`, `label-guide`,
+  `incident-explainer` (briefs per audience, notification deadlines), `audit-evidence`
+  (evidence plans per control), `graph-permissions-advisor` (least privileged Microsoft Graph
+  permissions, reviews of what an app asks for) and `azure-custom-role-author` (least privilege
+  Azure custom roles, built-in roles first).
+- 21 Agent Skills (`m365/skills/`): `policy-answer`, `message-check`, `label-guide`,
   `incident-brief`, `stakeholder-messages`, `notification-clock`, `evidence-plan`,
   `evidence-index-check`, `rule-check`, `test-cases`, `kql-column-check`, `hunt-file`,
-  `manifest-check`, `skill-check`, `scc-check`. Packaged in each app package and as one Agent
+  `manifest-check`, `skill-check`, `scc-check`, `graph-permission-lookup`,
+  `graph-permission-review`, `graph-permission-render`, `rbac-role-check`,
+  `rbac-builtin-compare`, `rbac-role-render`. Packaged in each app package and as one Agent
   Builder zip per skill. Reference data is extracted from public sources by each skill's
   `extract/` scripts, and every script has tests.
-- `CodeInterpreter` on the six agents with skills, and a fallback in every skill for when its
+- `CodeInterpreter` on the eight agents with skills, and a fallback in every skill for when its
   script cannot run.
 - Logical datasets and reference lists, so the Security Copilot agents run on Defender, Sentinel or
   an organisation's own tables. Optional datasets for a SOAR ticket ledger, a detection catalogue
@@ -32,14 +36,35 @@ from one repository and one profile.
 - Profile keys for the Security Copilot names and cost controls, the backend order, Microsoft
   Perception and triage timing, datasets and lists. A tracked `azure-soc-accelerator` profile.
 - `tools/package.py`: `dist/<profile>/` with deterministic zips and `SHA256SUMS`.
+- Microsoft 365 build modes in the profile, `m365.mode`. `store` (the `default` and
+  `azure-soc-accelerator` profiles) leaves every scope node empty and fails the line of business
+  capabilities; `org` (the `example` profile) fills each capability's `scope: <kind>.<purpose>` from
+  `m365.scopes` (SharePoint URLs, connection ids, Teams URLs, mailboxes) and may embed the knowledge
+  files with `m365.embed_knowledge`. The linter checks both, citing the Copilot agent validation
+  guidelines; `just store-profiles` lists the store-mode profiles.
+- `m365/fragments/shared/work-data.md` for Premium agents that read mail, chats, meetings, people or
+  files: the guardrail only, with each agent's own work-data fragment for the detail.
+- Conversation starters may carry `depends_on` (declarative agent 1.9), so a starter such as one
+  that reads the inbox shows only when the agent has `Email`. The linter fails a dependency the
+  agent does not declare.
+- Skill 1.1 releases for the Premium security agents: `incident-brief` builds one UTC timeline from
+  channel, meeting, mail and record sources (`timeline.py`); `message-check` checks a message in the
+  user's mailbox from its fields (`--fields`); `evidence-index-check` checks an evidence library and
+  open requests (`--library`, `--requests`); `policy-answer` takes policy files with a `Source:`
+  header naming the document and its library; `rule-check` finds similar existing rules
+  (`find_similar.py`).
+- The `registry_namespace` profile token, so instructions can name a module source as
+  `{{registry_namespace}}/<module>/azurerm` without a URL. `just new-profile` asks for it and
+  `just rebrand` sets it.
 - pytest for the tools and every skill script; every KQL case in the Kusto emulator.
-- CI: actionlint, zizmor, the gate, `ldo copilot validate`, a rebrand of a scratch copy, a secret
+- CI: actionlint, zizmor, the gate, packaging of all three tracked profiles,
+  `ldo copilot validate --store` on the store-mode profiles, a rebrand of a scratch copy, a secret
   scan. Release workflow with an SBOM and GitHub artifact attestations.
 
 ### Changed
 
 - Microsoft 365 agents come in two editions. Premium (`m365/premium/agents/`) is the main line, for
-  users with a Microsoft 365 Copilot licence, and holds all 11 agents. Basic (`m365/basic/agents/`)
+  users with a Microsoft 365 Copilot licence, and holds all 13 agents. Basic (`m365/basic/agents/`)
   is for Copilot Chat without a licence and has no agents yet. Output, packages and build guides
   are split by edition (`rendered/m365/<edition>/`, `dist/<profile>/m365/<edition>/`). Every agent
   keeps its app id. See `docs/editions.md`.
@@ -78,6 +103,10 @@ from one repository and one profile.
   join reference, the advanced hunting schema, practices and limits, nine Sentinel pages, the
   declarative agent 1.8 schema text and the raw workflow definition schema.
 - The vendored declarative agent 1.8 schema.
+- `render.py --with-embedded-knowledge` and the agent's `embedded_knowledge` list: embedded
+  knowledge comes from `m365.embed_knowledge` in an org-mode profile. Agent capabilities no longer
+  accept tenant values (`items_by_url`, `connections`, `urls`, `group_mailboxes` and the like);
+  they name a profile scope.
 - From the [security-copilot-agents](https://github.com/libre-devops/security-copilot-agents)
   repository: `sentinel-incident-triage` and `soc-analyst-sop` are replaced by `detection-triage`;
   `phishing-url-triage` is retired, because Microsoft's Triage Agent covers it;

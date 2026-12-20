@@ -68,10 +68,13 @@ jobs:
           uv run tools/make_icons.py
           git diff --exit-code -- assets/
 
-      - name: Package the default and azure-soc-accelerator profiles
+      # The org-mode example is rendered, linted and packaged too: the store rules below do not
+      # apply to one organisation's own catalogue, but every other rule does.
+      - name: Package the default, azure-soc-accelerator and example profiles
         run: |
           uv run just package default
           uv run just package azure-soc-accelerator
+          uv run just package example
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -106,15 +109,25 @@ jobs:
           name: dist
           path: dist/
 
-      - name: Microsoft 365 packages, both editions, with the store rules
+      # Store-mode profiles only (m365.mode: store). One run per profile, since two profiles may
+      # share app ids.
+      - name: Microsoft 365 packages of the store-mode profiles, both editions, with the store rules
         run: |
           shopt -s nullglob
-          files=(dist/default/m365/premium/*.zip dist/default/m365/basic/*.zip)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "::error::No Microsoft 365 packages in dist/default/m365/premium/ or basic/"
+          mapfile -t profiles < <(uv run just store-profiles)
+          if [ ${#profiles[@]} -eq 0 ]; then
+            echo "::error::No profile is in store mode"
             exit 1
           fi
-          uvx --from "libre-devops-helpers==${LDO_VERSION}" ldo copilot validate --store "${files[@]}"
+          for profile in "${profiles[@]}"; do
+            files=(dist/"${profile}"/m365/premium/*.zip dist/"${profile}"/m365/basic/*.zip)
+            if [ ${#files[@]} -eq 0 ]; then
+              echo "::error::No Microsoft 365 packages in dist/${profile}/m365/premium/ or basic/"
+              exit 1
+            fi
+            echo "Profile ${profile}: ${#files[@]} package(s)"
+            uvx --from "libre-devops-helpers==${LDO_VERSION}" ldo copilot validate --store "${files[@]}"
+          done
 
       - name: Is the Security Copilot tooling in this checkout?
         id: sca

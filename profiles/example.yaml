@@ -16,6 +16,7 @@ tokens:
   brand_name: Example Org
   brand_infix: ex
   registry_url: registry.terraform.io/namespaces/example-org
+  registry_namespace: example-org
   docs_url: example.com/engineering/standards
   cmdlet_prefix: Ex
   ps_module_name: ExampleOrgHelpers
@@ -36,6 +37,30 @@ package:
 #   python3 -c "import uuid; print(uuid.uuid5(uuid.NAMESPACE_DNS, 'example.com/copilot-agents'))"
 app_id_namespace: b443ef9b-7f40-5e49-b909-7dbe42045c31
 app_ids: {}
+
+# This organisation publishes into its own catalogue (line of business), so each agent's work data is
+# scoped to the sites, connectors, channels and mailboxes below. Every value here is made up.
+m365:
+  mode: org
+  scopes:
+    sharepoint:
+      security_policies: [https://example.sharepoint.com/sites/SecurityPolicies]
+      incident_records: [https://example.sharepoint.com/sites/SecOps/IncidentRecords]
+      evidence_library: [https://example.sharepoint.com/sites/Audit/Evidence]
+      detection_standards: [https://example.sharepoint.com/sites/SecOps/DetectionStandards]
+      engineering_standards: [https://example.sharepoint.com/sites/Engineering/Standards]
+      # Empty: the agent reads all SharePoint and OneDrive content its user can open.
+      agent_submissions: []
+    connectors:
+      code_repositories: [exampleorgrepos]
+      knowledge_base: []
+    teams:
+      incident_channels:
+        - https://teams.microsoft.com/l/channel/19%3Aexample-incidents%40thread.tacv2/Incidents
+    mailboxes:
+      security_reports: [phishing-reports@example.com]
+  # Off: Microsoft's 1.9 reference still says embedded files are not enabled.
+  embed_knowledge: false
 
 security_copilot:
   descriptor_prefix: ExampleOrg

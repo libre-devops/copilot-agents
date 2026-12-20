@@ -11,6 +11,11 @@ skills copied from `m365/skills/`. This renderer substitutes the profile's token
 fragments, enforces every platform limit the manifest cannot enforce for itself, and writes
 declarative agent v1.9 and app manifest 1.31 into `<output>/<edition>/<id>/`.
 
+The profile's `m365.mode` decides what a package may carry. `store` (one package for many
+organisations) leaves every scope node empty. `org` (one organisation's own catalogue) fills each
+capability's `scope: <kind>.<purpose>` from `m365.scopes`, and with `m365.embed_knowledge` ships the
+knowledge files as `EmbeddedKnowledge`. See docs/editions.md.
+
 Security Copilot: rendered by `tools/sca/` through the interface in its `__init__.py`. A checkout
 without it renders the Microsoft 365 half and says what it skipped.
 
@@ -29,7 +34,6 @@ Usage:
     uv run tools/render.py --check                  # fail if rendered/ is stale (CI drift gate)
     uv run tools/render.py --platform m365          # one platform only
     uv run tools/render.py --test-mode              # Security Copilot KQL with canonical tables
-    uv run tools/render.py --with-embedded-knowledge
 
 Exit codes: 0 clean, 1 a limit was breached or rendered/ is stale, 2 usage.
 """
@@ -86,7 +90,6 @@ MAX_STARTERS = 12
 MAX_ACTIONS = 10
 MAX_DISCLAIMER = 500
 MAX_WEBSEARCH_SITES = 4
-MAX_TEAMS_URLS = 5
 MAX_EMBEDDED_FILES = 10
 MAX_UPLOADED_FILES = 20  # Agent Builder's limit on uploaded knowledge files
 MAX_EMBEDDED_BYTES = 1_048_576
@@ -100,6 +103,20 @@ MAX_APP_DESC_FULL = 4000
 
 # Agent Builder caps its Name field at 30 characters, where the manifest allows 100.
 MAX_BUILDER_NAME = 30
+
+# Capability options an agent may carry, and the one capability each belongs to. Every other node is
+# either a scope (filled from the profile) or tenant data, which never goes in an agent definition.
+OPTION_OWNERS = {"sites": "WebSearch", "include_related_content": "People", "folders": "Email"}
+# Options that narrow what a capability reads, so they are scope nodes: applied in org mode only.
+SCOPE_OPTIONS = {"folders"}
+
+# The work data capabilities, for the build guide.
+WORK_DATA = {
+    "Email": "Outlook email",
+    "TeamsMessages": "Teams chats, channels and meeting chats",
+    "Meetings": "Teams meetings",
+    "People": "People in the organisation",
+}
 
 
 class RenderError(Exception):
@@ -164,74 +181,128 @@ def check_dashes(agent_id: str, instructions: str) -> None:
         fail(agent_id, f"{found[0]} in composed instructions")
 
 
-def build_capabilities(agent_id: str, spec: dict, embedded: bool, profile: dict) -> list[dict]:
+def scope_node(kind: str, values: list[str]) -> list:
+    """A profile scope list in the shape of the node it fills (declarative agent 1.9)."""
+    if kind == "connectors":
+        return [{"connection_id": v} for v in values]
+    if kind == "mailboxes":
+        return list(values)
+    return [{"url": v} for v in values]
+
+
+def apply_scope(agent_id: str, cap: dict, profile: dict, from_agent: bool) -> None:
+    """Fill or leave out a capability's scope, by the profile's build mode.
+
+    Store mode leaves every scope node empty: a package for many organisations reaches all the data
+    each user can reach (Copilot agent validation guidelines, Must fix). Org mode fills the node from
+    the purpose's list, and an empty list leaves it out. Literal nodes in a profile's agent_overrides
+    are the publisher's own and pass through; the linter fails them in store mode.
+    """
+    name = cap.get("name", "")
+    m365 = profile["m365"]
+    store = m365["mode"] == common.STORE
+    if from_agent:
+        for key, owner in OPTION_OWNERS.items():
+            if key in cap and name != owner:
+                fail(agent_id, f"{name} has {key}, which belongs to {owner} only")
+        if store:
+            for key in SCOPE_OPTIONS:
+                cap.pop(key, None)
+    scope = cap.pop("scope", None)
+    if scope is None:
+        return
+    problem = common.scope_error(name, scope)
+    if problem:
+        fail(agent_id, problem)
+    kind, _, purpose = scope.partition(".")
+    node = common.SCOPE_KINDS[kind][1]
+    if node in cap:
+        fail(agent_id, f"{name} has both scope {scope!r} and {node}: declare one")
+    values = [] if store else m365["scopes"][kind][purpose]
+    if values:
+        cap[node] = scope_node(kind, values)
+
+
+def check_websearch(agent_id: str, cap: dict) -> None:
+    sites = cap.get("sites", [])
+    if len(sites) > MAX_WEBSEARCH_SITES:
+        fail(agent_id, f"WebSearch has {len(sites)} sites, the limit is {MAX_WEBSEARCH_SITES}")
+    for site in sites:
+        url = site.get("url", "")
+        if url.count("://") > 1:
+            fail(
+                agent_id,
+                f"WebSearch site URL has two schemes: {url}. A profile token written into "
+                "the definition as https://{{token}} must not itself start with https://. "
+                "Drop the scheme from the token value in your profile.",
+            )
+        if "?" in url:
+            fail(agent_id, f"WebSearch site URL must not carry a query string: {url}")
+        head, _, tail = url.partition("://")
+        host_and_path = tail or head
+        host = host_and_path.split("/")[0]
+        segments = [s for s in host_and_path.split("/")[1:] if s]
+        if len(segments) > 2:
+            suggestion = "/".join([host, *segments[:2]])
+            fail(
+                agent_id,
+                f"WebSearch site URL has {len(segments)} path segments and the limit is two: "
+                f"{url}\n         Use https://{suggestion} instead, or drop the site and "
+                "ground this agent in uploaded knowledge files (see docs/knowledge.md).",
+            )
+
+
+def embedded_files(agent_id: str, knowledge_files: list[str]) -> list[str]:
+    """The package file names for embedding the knowledge files, after checking the limits."""
+    if len(knowledge_files) > MAX_EMBEDDED_FILES:
+        fail(
+            agent_id,
+            f"{len(knowledge_files)} knowledge files and EmbeddedKnowledge takes {MAX_EMBEDDED_FILES}. "
+            "Cut the list in an agent_overrides entry, or set m365.embed_knowledge: false.",
+        )
+    names = []
+    for name in knowledge_files:
+        target = Path(name).name
+        source = KNOWLEDGE / name
+        if source.is_file() and source.stat().st_size > MAX_EMBEDDED_BYTES:
+            size = source.stat().st_size
+            fail(agent_id, f"knowledge file {name} is {size} bytes, over the 1 MB embed limit")
+        if target in names or target in ("manifest.json", "declarativeAgent.json"):
+            fail(agent_id, f"two embedded files would both be named {target}")
+        names.append(target)
+    return names
+
+
+def build_capabilities(agent_id: str, spec: dict, profile: dict, embedded: list[str]) -> list[dict]:
     # A profile may replace an agent's capabilities wholesale. Scoped WebSearch reaches only what
     # Bing indexes, so an organisation grounding an agent in private documentation has to swap it
     # for OneDriveAndSharePoint or GraphConnectors. That is a publisher decision, not an agent one.
     override = (profile.get("agent_overrides") or {}).get(agent_id, {})
-    source = override if "capabilities" in override else spec
-    caps = [dict(c) for c in source.get("capabilities", [])]
+    from_agent = "capabilities" not in override
+    source = spec if from_agent else override
+    caps = [json.loads(json.dumps(c)) for c in source.get("capabilities", [])]
     seen: set[str] = set()
     for cap in caps:
         name = cap.get("name")
         if name in seen:
             fail(agent_id, f"capability {name} declared more than once (one of each type is allowed)")
         seen.add(name)
+        apply_scope(agent_id, cap, profile, from_agent)
         if name == "WebSearch":
-            sites = cap.get("sites", [])
-            if len(sites) > MAX_WEBSEARCH_SITES:
-                fail(agent_id, f"WebSearch has {len(sites)} sites, the limit is {MAX_WEBSEARCH_SITES}")
-            for site in sites:
-                url = site.get("url", "")
-                if url.count("://") > 1:
-                    fail(
-                        agent_id,
-                        f"WebSearch site URL has two schemes: {url}. A profile token written into "
-                        "the definition as https://{{token}} must not itself start with https://. "
-                        "Drop the scheme from the token value in your profile.",
-                    )
-                if "?" in url:
-                    fail(agent_id, f"WebSearch site URL must not carry a query string: {url}")
-                head, _, tail = url.partition("://")
-                host_and_path = tail or head
-                host = host_and_path.split("/")[0]
-                segments = [s for s in host_and_path.split("/")[1:] if s]
-                if len(segments) > 2:
-                    suggestion = "/".join([host, *segments[:2]])
-                    fail(
-                        agent_id,
-                        f"WebSearch site URL has {len(segments)} path segments and the limit is two: "
-                        f"{url}\n         Use https://{suggestion} instead, or drop the site and "
-                        "ground this agent in uploaded knowledge files (see docs/knowledge.md).",
-                    )
-        if name == "TeamsMessages" and len(cap.get("urls", [])) > MAX_TEAMS_URLS:
-            fail(agent_id, f"TeamsMessages exceeds {MAX_TEAMS_URLS} urls")
+            check_websearch(agent_id, cap)
+        for (owner, node), limit in common.SCOPE_LIMITS.items():
+            if name == owner and len(cap.get(node) or []) > limit:
+                fail(agent_id, f"{name}.{node} has {len(cap[node])} entries, the limit is {limit}")
 
     if embedded:
-        files = (spec.get("embedded_knowledge") or {}).get("files", [])
-        if files:
-            if "EmbeddedKnowledge" in seen:
-                fail(agent_id, "EmbeddedKnowledge comes from embedded_knowledge, do not also declare it")
-            if len(files) > MAX_EMBEDDED_FILES:
-                fail(agent_id, f"{len(files)} embedded files, the limit is {MAX_EMBEDDED_FILES}")
-            entries = []
-            for item in files:
-                target = item.get("as") or Path(item["source"]).name
-                if Path(target).suffix.lower() not in EMBEDDED_SUFFIXES:
-                    fail(agent_id, f"embedded file type not supported: {target}")
-                source = ROOT / item["source"]
-                if not source.is_file():
-                    fail(agent_id, f"embedded source not found: {item['source']}")
-                size = source.stat().st_size
-                if size > MAX_EMBEDDED_BYTES:
-                    fail(agent_id, f"embedded file {target} is {size} bytes, over {MAX_EMBEDDED_BYTES}")
-                entries.append({"file": target})
-            caps.append({"name": "EmbeddedKnowledge", "files": entries})
+        if "EmbeddedKnowledge" in seen:
+            fail(agent_id, "EmbeddedKnowledge comes from m365.embed_knowledge, do not also declare it")
+        caps.append({"name": "EmbeddedKnowledge", "files": [{"file": f} for f in embedded]})
     return caps
 
 
 def build_declarative_agent(
-    agent_id: str, spec: dict, instructions: str, embedded: bool, profile: dict
+    agent_id: str, spec: dict, instructions: str, profile: dict, embedded: list[str]
 ) -> dict:
     name = spec["name"]
     description = " ".join(spec["description"].split())
@@ -261,7 +332,7 @@ def build_declarative_agent(
         "instructions": instructions,
     }
 
-    caps = build_capabilities(agent_id, spec, embedded, profile)
+    caps = build_capabilities(agent_id, spec, profile, embedded)
     if caps:
         manifest["capabilities"] = caps
 
@@ -270,7 +341,8 @@ def build_declarative_agent(
         fail(agent_id, f"{len(starters)} conversation starters, the limit is {MAX_STARTERS}")
     if starters:
         manifest["conversation_starters"] = [
-            {k: " ".join(str(v).split()) for k, v in s.items()} for s in starters
+            {k: v if k == "depends_on" else " ".join(str(v).split()) for k, v in s.items()}
+            for s in starters
         ]
 
     actions = spec.get("actions", [])
@@ -462,8 +534,16 @@ def build_guide(
         name_ = cap.get("name")
         if name_ == "OneDriveAndSharePoint":
             urls = [i.get("url") for i in cap.get("items_by_url", []) if i.get("url")]
-            lines += ["Add these SharePoint or OneDrive sources with **Enter URL** or **Browse**:", ""]
-            lines += [f"- `{u}`" for u in urls] or ["- (scoped by SharePoint id, use **Browse**)"]
+            if urls:
+                lines += ["Add these SharePoint or OneDrive sources with **Enter URL** or **Browse**:", ""]
+                lines += [f"- `{u}`" for u in urls]
+            elif cap.get("items_by_sharepoint_ids"):
+                lines += ["Add the SharePoint sources this agent names by id, with **Browse**."]
+            else:
+                lines += [
+                    "The package reads all SharePoint and OneDrive content each user can open. To scope",
+                    "it, list URLs under `m365.scopes.sharepoint` in an org-mode profile.",
+                ]
             lines += [
                 "",
                 "> SharePoint knowledge needs a Microsoft 365 Copilot licence or metering, and the",
@@ -479,9 +559,9 @@ def build_guide(
             lines += ["", "> Copilot connectors need metering or a licence, and an admin enables them.", ""]
         elif name_ == "EmbeddedKnowledge":
             files_ = [f.get("file") for f in cap.get("files", [])]
-            lines += ["Upload these files from this directory in the **Knowledge** section:", ""]
+            lines += ["The app package embeds these files (`EmbeddedKnowledge`, line of business only):", ""]
             lines += [f"- `{f}`" for f in files_]
-            lines += ["", "> Uploaded knowledge needs a licence or metered usage.", ""]
+            lines += ["", "In Agent Builder, upload them instead, as above.", ""]
 
     if not sites and not knowledge and not any(
         c.get("name") in ("OneDriveAndSharePoint", "GraphConnectors", "EmbeddedKnowledge")
@@ -489,14 +569,33 @@ def build_guide(
     ):
         lines += ["This agent declares no knowledge sources. Leave the Knowledge section empty.", ""]
 
-    lines += [
-        "Leave every other **Work content** toggle (Outlook, Teams, People) **off** unless you",
-        "deliberately want tenant grounding. Those need a Microsoft 365 Copilot licence, and an",
-        "unscoped source grants far more than most people expect.",
-        "",
-        "## 5. Skills",
-        "",
-    ]
+    work = [c for c in da.get("capabilities", []) if c.get("name") in WORK_DATA]
+    if work:
+        lines += ["### Work data", "", "Turn on these **Work content** sources and leave the rest off:", ""]
+        for cap in work:
+            values = [
+                v.get("url", "") if isinstance(v, dict) else str(v)
+                for node in ("urls", "group_mailboxes")
+                for v in cap.get(node, [])
+            ]
+            values += [f.get("folder_id", "") for f in cap.get("folders", [])]
+            detail = f", scoped to {', '.join(f'`{v}`' for v in values)}" if values else ""
+            lines.append(f"- `{cap['name']}`: {WORK_DATA[cap['name']]}{detail}")
+        lines += ["", "> Work data needs a Microsoft 365 Copilot licence for every user."]
+        if any(c["name"] == "Email" for c in work):
+            lines += [
+                "> Agent Builder cannot scope email to mailboxes or folders; the app package can, from",
+                "> an org-mode profile.",
+            ]
+        lines.append("")
+    else:
+        lines += [
+            "Leave every other **Work content** toggle (Outlook, Teams, People) **off** unless you",
+            "deliberately want tenant grounding. Those need a Microsoft 365 Copilot licence, and an",
+            "unscoped source grants far more than most people expect.",
+            "",
+        ]
+    lines += ["## 5. Skills", ""]
     if skill_zips:
         lines += [
             "Agent Builder takes one zip per skill, with `SKILL.md` at the root of the zip and no",
@@ -539,14 +638,11 @@ def build_guide(
         "",
     ]
     for i, starter in enumerate(starters, 1):
-        lines += [
-            f"**{i}. {starter.get('title', '(no title)')}**",
-            "",
-            "```text",
-            starter["text"],
-            "```",
-            "",
-        ]
+        needs = [d.get("id", "") for d in starter.get("depends_on", [])]
+        lines += [f"**{i}. {starter.get('title', '(no title)')}**", ""]
+        if needs:
+            lines += [f"Needs {', '.join(f'`{n}`' for n in needs)}: leave it out if that is off.", ""]
+        lines += ["```text", starter["text"], "```", ""]
 
     lines += [
         "## 10. About this agent",
@@ -638,17 +734,22 @@ def guide_tier(edition: str, computed: str, declared: str | None) -> str:
     return declared if declared in common.EDITION_TIERS[edition] else computed
 
 
-def render_one(agent_id: str, profile: dict, embedded: bool, dest_root: Path) -> dict:
+def render_one(agent_id: str, profile: dict, dest_root: Path) -> dict:
     edition = common.m365_agents()[agent_id]
     spec = load_spec(agent_id, profile)
     instructions = compose_instructions(agent_id, spec["instructions"], profile["tokens"])
     check_dashes(agent_id, instructions)
 
-    da = build_declarative_agent(agent_id, spec, instructions, embedded, profile)
-    app = build_app_manifest(agent_id, spec, profile)
-    tier, _ = common.licence_tier(da)
     override = (profile.get("agent_overrides") or {}).get(agent_id, {})
     knowledge_files = override.get("knowledge_files", spec.get("knowledge_files", []))
+    # Org mode only (the profile loader refuses it in store mode): EmbeddedKnowledge is line of
+    # business only.
+    embed = profile["m365"]["embed_knowledge"] and profile["m365"]["mode"] == common.ORG
+    embedded = embedded_files(agent_id, knowledge_files) if embed and knowledge_files else []
+
+    da = build_declarative_agent(agent_id, spec, instructions, profile, embedded)
+    app = build_app_manifest(agent_id, spec, profile)
+    tier, _ = common.licence_tier(da)
     agent_skills = spec.get("skills", [])
     if agent_skills and edition == BASIC:
         fail(
@@ -710,10 +811,9 @@ def render_one(agent_id: str, profile: dict, embedded: bool, dest_root: Path) ->
                 fail(agent_id, f"knowledge file type not supported by Agent Builder: {name}")
             shutil.copyfile(source, pack / Path(name).name)
 
-    if embedded:
-        for item in (spec.get("embedded_knowledge") or {}).get("files", []):
-            target = item.get("as") or Path(item["source"]).name
-            shutil.copyfile(ROOT / item["source"], out / target)
+    # Embedded files sit next to the manifest, as in the 1.9 reference's example.
+    for name, target in zip(knowledge_files if embedded else [], embedded, strict=True):
+        shutil.copyfile(KNOWLEDGE / name, out / target)
 
     files = {
         p.relative_to(out).as_posix(): sha256_file(p) for p in sorted(out.rglob("*")) if p.is_file()
@@ -789,7 +889,12 @@ def render_m365(profile: dict, selected: list[str], args: argparse.Namespace) ->
         return 1
 
     live_root = common.output_dir(profile["id"], M365_PLATFORM)
-    inventory_extra = {"declarative_agent_version": DA_VERSION, "app_manifest_version": APP_MANIFEST_VERSION}
+    mode = profile["m365"]["mode"]
+    inventory_extra = {
+        "declarative_agent_version": DA_VERSION,
+        "app_manifest_version": APP_MANIFEST_VERSION,
+        "mode": mode,
+    }
     whole = set(selected) == set(available)
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -799,12 +904,15 @@ def render_m365(profile: dict, selected: list[str], args: argparse.Namespace) ->
         verb = "Checking" if args.check else "Rendering"
         print(
             f"{verb} {len(selected)} Microsoft 365 agent(s) at declarative agent {DA_VERSION}, "
-            f"app manifest {APP_MANIFEST_VERSION}, profile {profile['id']}:"
+            f"app manifest {APP_MANIFEST_VERSION}, profile {profile['id']}, {mode} mode:"
         )
+        scoped = any(v for kind in profile["m365"]["scopes"].values() for v in kind.values())
+        if mode == common.STORE and scoped:
+            print("  the profile's m365.scopes are read in org mode only, so every scope node is left empty")
         inventory: dict[str, dict] = {}
         try:
             for agent_id in selected:
-                inventory[agent_id] = render_one(agent_id, profile, args.with_embedded_knowledge, dest_root)
+                inventory[agent_id] = render_one(agent_id, profile, dest_root)
         except RenderError as exc:
             print(f"\nERROR {exc}", file=sys.stderr)
             return 1
@@ -940,11 +1048,6 @@ def main() -> int:
         "--test-mode",
         action="store_true",
         help="Security Copilot only: datasets and lists become canonical tables, into build/test/<profile>/",
-    )
-    parser.add_argument(
-        "--with-embedded-knowledge",
-        action="store_true",
-        help="emit the EmbeddedKnowledge capability (see docs/knowledge.md for why this is off by default)",
     )
     args = parser.parse_args()
 
