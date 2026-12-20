@@ -1,0 +1,16 @@
+cases:
+  - name: A custom detection alert is marked as the organisation's own
+    expect: rows
+    count: 2
+    columns: [AlertId, TimeGenerated, RuleName, IsOwnDetection]
+    output:
+      - {AlertId: da-1, RuleName: Encoded PowerShell from Office, IsOwnDetection: true}
+      - {AlertId: da-2, IsOwnDetection: false}
+    rows:
+      AlertInfo:
+        - {Timestamp: -1h, AlertId: da-1, Title: Encoded PowerShell from Office, Severity: High, DetectionSource: Custom detection, ServiceSource: Microsoft Defender XDR}
+        - {Timestamp: -1h, AlertId: da-2, Title: Suspicious PowerShell command line, Severity: Medium, DetectionSource: EDR, ServiceSource: Microsoft Defender for Endpoint}
+  - name: No alerts, no rows
+    expect: no_rows
+    rows:
+      AlertInfo: []

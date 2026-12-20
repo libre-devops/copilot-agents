@@ -1,0 +1,9 @@
+name: break_glass_accounts
+description: >-
+  Reference list: the UPNs (lower case) of emergency access (break-glass) accounts. Off by default:
+  only the organisation knows them. With it off, the break-glass check is not assessed.
+columns:
+  - {name: Value, type: string}
+adapters:
+  defender: null
+  sentinel: null

@@ -1,0 +1,44 @@
+name: email
+description: >-
+  Defender for Office 365 mail, in Defender's own column names. EmailRecord says which kind a row
+  is: message (EmailEvents), url (a link in a message) or click (a Safe Links click). Rows of one
+  message share NetworkMessageId.
+columns:
+  - {name: Timestamp, type: datetime}
+  - {name: EmailRecord, type: string}
+  - {name: NetworkMessageId, type: string}
+  - {name: SenderFromAddress, type: string}
+  - {name: SenderFromDomain, type: string}
+  - {name: RecipientEmailAddress, type: string}
+  - {name: Subject, type: string}
+  - {name: EmailDirection, type: string}
+  - {name: DeliveryAction, type: string}
+  - {name: ThreatTypes, type: string}
+  - {name: Url, type: string}
+  - {name: UrlDomain, type: string}
+  - {name: AccountUpn, type: string}
+  - {name: ActionType, type: string}
+  - {name: IsClickedThrough, type: bool}
+optional_columns: [SenderFromAddress, SenderFromDomain, RecipientEmailAddress, Subject, EmailDirection, DeliveryAction, ThreatTypes, Url, UrlDomain, AccountUpn, ActionType, IsClickedThrough]
+adapters:
+  defender:
+    target: Defender
+    query: |
+      union
+          (EmailEvents | extend EmailRecord = "message"),
+          (EmailUrlInfo | extend EmailRecord = "url"),
+          (UrlClickEvents | extend EmailRecord = "click")
+      | project Timestamp, EmailRecord, NetworkMessageId, SenderFromAddress, SenderFromDomain,
+          RecipientEmailAddress, Subject, EmailDirection, DeliveryAction, ThreatTypes, Url,
+          UrlDomain, AccountUpn = tolower(AccountUpn), ActionType, IsClickedThrough
+  sentinel:
+    target: Sentinel
+    query: |
+      union
+          (EmailEvents | extend EmailRecord = "message"),
+          (EmailUrlInfo | extend EmailRecord = "url"),
+          (UrlClickEvents | extend EmailRecord = "click")
+      // The workspace copies have TimeGenerated, not Timestamp.
+      | project Timestamp = TimeGenerated, EmailRecord, NetworkMessageId, SenderFromAddress,
+          SenderFromDomain, RecipientEmailAddress, Subject, EmailDirection, DeliveryAction, ThreatTypes, Url,
+          UrlDomain, AccountUpn = tolower(AccountUpn), ActionType, IsClickedThrough

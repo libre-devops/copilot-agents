@@ -1,0 +1,23 @@
+cases:
+  - name: A scheduled analytics rule alert is own, with the rule name and id from its properties
+    expect: rows
+    count: 2
+    columns: [AlertId, RuleName, RuleId, IsOwnDetection]
+    output:
+      - {AlertId: s-1, RuleName: Rare admin tool, RuleId: 5a9e-rule, IsOwnDetection: true}
+      - {AlertId: s-2, IsOwnDetection: false}
+    rows:
+      SecurityAlert:
+        - {TimeGenerated: -1h, SystemAlertId: s-1, AlertName: Rare admin tool on server, AlertSeverity: Medium, ProductName: Azure Sentinel, ProviderName: ASI Scheduled Alerts, ExtendedProperties: '{"Analytic Rule Name": "Rare admin tool", "Analytic Rule Ids": "[\"5A9E-RULE\"]"}'}
+        - {TimeGenerated: -1h, SystemAlertId: s-2, AlertName: Impossible travel, AlertSeverity: Medium, ProductName: Microsoft Defender for Cloud Apps, ProviderName: MCAS}
+  - name: Only the latest copy of an alert is kept
+    expect: rows
+    count: 1
+    rows:
+      SecurityAlert:
+        - {TimeGenerated: -2h, SystemAlertId: s-3, AlertName: Rare admin tool on server, AlertSeverity: Low, ProductName: Azure Sentinel, ProviderName: ASI Scheduled Alerts}
+        - {TimeGenerated: -1h, SystemAlertId: s-3, AlertName: Rare admin tool on server, AlertSeverity: High, ProductName: Azure Sentinel, ProviderName: ASI Scheduled Alerts}
+  - name: No alerts, no rows
+    expect: no_rows
+    rows:
+      SecurityAlert: []

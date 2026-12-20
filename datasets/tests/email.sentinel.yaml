@@ -1,0 +1,20 @@
+cases:
+  - name: A message, its link and a click share the message id
+    expect: rows
+    count: 3
+    columns: [Timestamp, EmailRecord, NetworkMessageId, SenderFromDomain, Url, AccountUpn, IsClickedThrough]
+    output:
+      - {EmailRecord: message, SenderFromDomain: new-sender.example}
+      - {EmailRecord: url, UrlDomain: login.new-sender.example}
+      - {EmailRecord: click, AccountUpn: ash@contoso.com, IsClickedThrough: true}
+    rows:
+      EmailEvents:
+        - {TimeGenerated: -2h, NetworkMessageId: m1, SenderFromAddress: a@new-sender.example, SenderFromDomain: new-sender.example, RecipientEmailAddress: ash@contoso.com, Subject: Invoice, EmailDirection: Inbound, DeliveryAction: Delivered}
+      EmailUrlInfo:
+        - {TimeGenerated: -2h, NetworkMessageId: m1, Url: "https://login.new-sender.example/a", UrlDomain: login.new-sender.example}
+      UrlClickEvents:
+        - {TimeGenerated: -1h, NetworkMessageId: m1, Url: "https://login.new-sender.example/a", AccountUpn: Ash@contoso.com, ActionType: ClickAllowed, IsClickedThrough: true}
+  - name: No mail, no rows
+    expect: no_rows
+    rows:
+      EmailEvents: []

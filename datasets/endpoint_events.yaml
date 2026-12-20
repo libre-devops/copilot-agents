@@ -1,0 +1,52 @@
+name: endpoint_events
+description: >-
+  Defender for Endpoint process, network, logon and other device events, in Defender's own column
+  names. EventCategory says which kind a row is: process, network, logon or device.
+columns:
+  - {name: Timestamp, type: datetime}
+  - {name: EventCategory, type: string}
+  - {name: DeviceId, type: string}
+  - {name: DeviceName, type: string}
+  - {name: ActionType, type: string}
+  - {name: FileName, type: string}
+  - {name: FolderPath, type: string}
+  - {name: SHA256, type: string}
+  - {name: ProcessCommandLine, type: string}
+  - {name: AccountName, type: string}
+  - {name: AccountDomain, type: string}
+  - {name: AccountUpn, type: string}
+  - {name: InitiatingProcessFileName, type: string}
+  - {name: InitiatingProcessCommandLine, type: string}
+  - {name: InitiatingProcessAccountName, type: string}
+  - {name: RemoteIP, type: string}
+  - {name: RemotePort, type: int}
+  - {name: RemoteUrl, type: string}
+  - {name: RemoteIPType, type: string}
+  - {name: LogonType, type: string}
+optional_columns: [FolderPath, SHA256, ProcessCommandLine, AccountName, AccountDomain, AccountUpn, InitiatingProcessCommandLine, InitiatingProcessAccountName, RemoteIP, RemotePort, RemoteUrl, RemoteIPType, LogonType]
+adapters:
+  defender:
+    target: Defender
+    query: |
+      union
+          (DeviceProcessEvents | extend EventCategory = "process"),
+          (DeviceNetworkEvents | extend EventCategory = "network"),
+          (DeviceLogonEvents | extend EventCategory = "logon"),
+          (DeviceEvents | extend EventCategory = "device")
+      | project Timestamp, EventCategory, DeviceId, DeviceName, ActionType, FileName, FolderPath,
+          SHA256, ProcessCommandLine, AccountName, AccountDomain, AccountUpn = tolower(AccountUpn),
+          InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName,
+          RemoteIP, RemotePort, RemoteUrl, RemoteIPType, LogonType
+  sentinel:
+    target: Sentinel
+    query: |
+      union
+          (DeviceProcessEvents | extend EventCategory = "process"),
+          (DeviceNetworkEvents | extend EventCategory = "network"),
+          (DeviceLogonEvents | extend EventCategory = "logon"),
+          (DeviceEvents | extend EventCategory = "device")
+      // The workspace copies have TimeGenerated, not Timestamp.
+      | project Timestamp = TimeGenerated, EventCategory, DeviceId, DeviceName, ActionType,
+          FileName, FolderPath, SHA256, ProcessCommandLine, AccountName, AccountDomain, AccountUpn = tolower(AccountUpn),
+          InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName,
+          RemoteIP, RemotePort, RemoteUrl, RemoteIPType, LogonType

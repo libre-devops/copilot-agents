@@ -1,0 +1,21 @@
+name: rule_health
+description: >-
+  Microsoft Sentinel analytics rule runs from the health table. Health monitoring must be turned
+  on. RuleId is the rule's GUID in lower case, so it matches incidents.RuleIds.
+columns:
+  - {name: TimeGenerated, type: datetime}
+  - {name: RuleId, type: string}
+  - {name: RuleName, type: string}
+  - {name: Status, type: string}
+  - {name: Reason, type: string}
+  - {name: Description, type: string}
+optional_columns: [Reason, Description]
+adapters:
+  sentinel:
+    target: Sentinel
+    query: |
+      SentinelHealth
+      | where SentinelResourceType == "Analytics rule"
+      | project TimeGenerated, RuleId = tolower(tostring(split(SentinelResourceId, "/")[-1])),
+          RuleName = SentinelResourceName, Status, Reason, Description
+  defender: null

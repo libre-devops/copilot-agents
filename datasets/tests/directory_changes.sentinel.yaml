@@ -1,0 +1,14 @@
+cases:
+  - name: A role assignment names its actor and target
+    expect: rows
+    count: 1
+    columns: [OperationName, ActorUpn, TargetId, TargetName, TargetUpn, Result]
+    output:
+      - {OperationName: Add member to role, ActorUpn: admin@contoso.com, TargetUpn: ash@contoso.com, Result: success}
+    rows:
+      AuditLogs:
+        - {TimeGenerated: -1h, OperationName: Add member to role, Category: RoleManagement, Result: success, InitiatedBy: {user: {userPrincipalName: Admin@contoso.com}}, TargetResources: [{id: u1, displayName: Ash, userPrincipalName: Ash@contoso.com, modifiedProperties: [{displayName: Role.DisplayName, newValue: '"Global Administrator"'}]}]}
+  - name: No audit rows, no rows
+    expect: no_rows
+    rows:
+      AuditLogs: []

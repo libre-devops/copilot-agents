@@ -1,0 +1,18 @@
+name: detection_catalogue
+description: >-
+  Optional. The organisation's notes for each of its own detection rules, keyed by the rule's
+  display name (the alert title): owner, review date, known false positives, recommended actions,
+  licences, and exclusions ending soon. Off by default: a profile maps it with its own query, for
+  example a watchlist or a datatable compiled from rule metadata.
+columns:
+  - {name: RuleName, type: string}
+  - {name: Owner, type: string}
+  - {name: ReviewBy, type: datetime}
+  - {name: FalsePositives, type: string}
+  - {name: RecommendedActions, type: string}
+  - {name: Licences, type: string}
+  - {name: ExclusionsEndingSoon, type: string}
+optional_columns: [Owner, ReviewBy, FalsePositives, RecommendedActions, Licences, ExclusionsEndingSoon]
+adapters:
+  defender: null
+  sentinel: null

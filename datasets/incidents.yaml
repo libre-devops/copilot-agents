@@ -1,0 +1,42 @@
+name: incidents
+description: >-
+  One row per incident, latest state. The Sentinel adapter reads SecurityIncident and drops the
+  stale rows a deleted incident leaves behind. Rule ids are the rule's GUID in lower case, so they
+  match rule_health.RuleId.
+columns:
+  - {name: IncidentId, type: string}
+  - {name: IncidentNumber, type: int}
+  - {name: ProviderIncidentId, type: string}
+  - {name: ProviderName, type: string}
+  - {name: Title, type: string}
+  - {name: Description, type: string}
+  - {name: Severity, type: string}
+  - {name: Status, type: string}
+  - {name: Classification, type: string}
+  - {name: ClassificationReason, type: string}
+  - {name: Owner, type: string}
+  - {name: CreatedTime, type: datetime}
+  - {name: FirstModifiedTime, type: datetime}
+  - {name: LastModifiedTime, type: datetime}
+  - {name: ClosedTime, type: datetime}
+  - {name: AlertIds, type: dynamic}
+  - {name: RuleIds, type: dynamic}
+  - {name: IncidentUrl, type: string}
+optional_columns: [ProviderIncidentId, Description, Classification, ClassificationReason, Owner, FirstModifiedTime, ClosedTime, RuleIds]
+adapters:
+  sentinel:
+    target: Sentinel
+    query: |
+      SecurityIncident
+      | summarize arg_max(TimeGenerated, *) by IncidentName
+      // A deleted incident keeps stale rows with no status, title or link.
+      | where isnotempty(Status) and isnotempty(Title) and isnotempty(IncidentUrl)
+      | mv-apply Rule = RelatedAnalyticRuleIds to typeof(string) on (
+          summarize RuleIds = make_list(tolower(tostring(split(Rule, "/")[-1])))
+        )
+      | project IncidentId = IncidentName, IncidentNumber, ProviderIncidentId, ProviderName, Title,
+          Description, Severity, Status, Classification, ClassificationReason,
+          Owner = coalesce(tostring(Owner.userPrincipalName), tostring(Owner.assignedTo)),
+          CreatedTime, FirstModifiedTime, LastModifiedTime, ClosedTime, AlertIds, RuleIds,
+          IncidentUrl
+  defender: null

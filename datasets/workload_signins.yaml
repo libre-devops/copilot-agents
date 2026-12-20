@@ -1,0 +1,28 @@
+name: workload_signins
+description: >-
+  Sign-ins by service principals (workload identities) to Microsoft Entra ID.
+columns:
+  - {name: TimeGenerated, type: datetime}
+  - {name: ServicePrincipalId, type: string}
+  - {name: ServicePrincipalName, type: string}
+  - {name: AppId, type: string}
+  - {name: SrcIpAddr, type: string}
+  - {name: SrcGeoCountry, type: string}
+  - {name: EventResult, type: string}
+  - {name: IsManagedIdentity, type: bool}
+optional_columns: [IsManagedIdentity]
+adapters:
+  defender:
+    target: Defender
+    query: |
+      EntraIdSpnSignInEvents
+      | project TimeGenerated = Timestamp, ServicePrincipalId, ServicePrincipalName,
+          AppId = ApplicationId, SrcIpAddr = IPAddress, SrcGeoCountry = Country,
+          EventResult = iff(ErrorCode == 0, "Success", "Failure"), IsManagedIdentity
+  sentinel:
+    target: Sentinel
+    query: |
+      AADServicePrincipalSignInLogs
+      | project TimeGenerated, ServicePrincipalId, ServicePrincipalName, AppId,
+          SrcIpAddr = IPAddress, SrcGeoCountry = Location,
+          EventResult = iff(ResultType == "0", "Success", "Failure"), IsManagedIdentity = bool(null)

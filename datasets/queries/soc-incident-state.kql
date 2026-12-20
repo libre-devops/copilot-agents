@@ -1,0 +1,49 @@
+// SocIncidentState: one row per incident (CorrelationId) from the SOAR journal table.
+// Contract: copilot-research/contract-soc-incident-state.md. Rows of Stage "duplicate" mean
+// another run held the incident and say nothing about it, so every part skips them.
+SocIncidents_CL
+| where Stage != "duplicate"
+| summarize arg_max(TimeGenerated, IncidentNumber, ProviderIncidentId, IncidentTitle, Severity,
+    Status, Stage, Workflow, RunId), Steps = count() by CorrelationId
+// Decision and Responder: the latest row where each is set.
+| join kind=leftouter (
+    SocIncidents_CL
+    | where Stage != "duplicate" and isnotempty(Decision)
+    | summarize arg_max(TimeGenerated, Decision) by CorrelationId
+  ) on CorrelationId
+| join kind=leftouter (
+    SocIncidents_CL
+    | where Stage != "duplicate" and isnotempty(Responder)
+    | summarize arg_max(TimeGenerated, Responder) by CorrelationId
+  ) on CorrelationId
+// Ticket columns: the latest row with a ticket number.
+| join kind=leftouter (
+    SocIncidents_CL
+    | where Stage != "duplicate" and isnotempty(TicketNumber)
+    | summarize arg_max(TimeGenerated, TicketSystem, TicketId, TicketNumber, TicketUrl) by CorrelationId
+  ) on CorrelationId
+// Ticket state, first from the latest ticket row (opened, noted or closed).
+| join kind=leftouter (
+    SocIncidents_CL
+    | where Stage in ("opened", "noted", "closed")
+    | extend TicketStage = Stage
+    | summarize arg_max(TimeGenerated, TicketStage) by CorrelationId
+  ) on CorrelationId
+// With no ticket row, from the latest of received, failed and skipped.
+| join kind=leftouter (
+    SocIncidents_CL
+    | where Stage in ("received", "failed", "skipped")
+    | extend AttemptStage = Stage, AttemptDetail = Detail
+    | summarize arg_max(TimeGenerated, AttemptStage, AttemptDetail) by CorrelationId
+  ) on CorrelationId
+| extend TicketState = case(
+    TicketStage == "closed", "closed",
+    isnotempty(TicketStage), "open",
+    AttemptStage in ("failed", "skipped"), AttemptStage,
+    AttemptStage == "received", "pending",
+    "")
+| project CorrelationId, IncidentNumber, ProviderIncidentId, IncidentTitle, Severity, Status,
+    Stage, Decision, Responder, LastStepTime = TimeGenerated, Steps, TicketSystem, TicketId,
+    TicketNumber, TicketUrl, LastWorkflow = Workflow, LastRunId = RunId,
+    Failed = Stage == "failed", TicketState,
+    TicketReason = iff(TicketState in ("failed", "skipped"), AttemptDetail, "")

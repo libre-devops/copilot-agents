@@ -1,0 +1,18 @@
+cases:
+  - name: Entities expand to one row each, with the UPN rebuilt from name and suffix
+    expect: rows
+    count: 4
+    columns: [AlertId, EntityType, AccountUpn, DeviceName, RemoteIP, FileSha256]
+    output:
+      - {AlertId: s-1, AccountUpn: ash@contoso.com}
+      - {AlertId: s-1, DeviceName: ws-01}
+      - {AlertId: s-1, RemoteIP: 203.0.113.7}
+      - {AlertId: s-1, FileSha256: abc123}
+    rows:
+      SecurityAlert:
+        - {TimeGenerated: -1h, SystemAlertId: s-1, AlertName: Rare admin tool, Entities: '[{"Type": "account", "Name": "ash", "UPNSuffix": "Contoso.com"}, {"Type": "host", "HostName": "ws-01"}, {"Type": "ip", "Address": "203.0.113.7"}, {"Type": "filehash", "Algorithm": "SHA256", "Value": "abc123"}]'}
+  - name: An alert with no entities gives no rows
+    expect: no_rows
+    rows:
+      SecurityAlert:
+        - {TimeGenerated: -1h, SystemAlertId: s-2, AlertName: Rare admin tool, Entities: '[]'}

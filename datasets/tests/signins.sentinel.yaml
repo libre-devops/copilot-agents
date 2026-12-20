@@ -1,0 +1,17 @@
+cases:
+  - name: Interactive and non-interactive sign-ins both arrive
+    expect: rows
+    count: 2
+    columns: [TimeGenerated, TargetUsername, SrcGeoCountry, EventResult, LogonMethod]
+    output:
+      - {TargetUsername: ash@contoso.com, EventResult: Success, SrcGeoCountry: GB}
+      - {TargetUsername: ash@contoso.com, EventResult: Failure, EventOriginalResultDetails: "50126"}
+    rows:
+      SigninLogs:
+        - {TimeGenerated: -1h, UserId: u1, UserPrincipalName: Ash@contoso.com, AppDisplayName: Office 365, ResultType: "0", IPAddress: 198.51.100.1, Location: GB, AuthenticationRequirement: multiFactorAuthentication, UserType: Member}
+      AADNonInteractiveUserSignInLogs:
+        - {TimeGenerated: -1h, UserId: u1, UserPrincipalName: ash@contoso.com, AppDisplayName: Office 365, ResultType: "50126", IPAddress: 198.51.100.1, Location: GB, AuthenticationRequirement: singleFactorAuthentication, UserType: Member}
+  - name: No sign-ins, no rows
+    expect: no_rows
+    rows:
+      SigninLogs: []

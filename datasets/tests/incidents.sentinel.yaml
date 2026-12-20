@@ -1,0 +1,16 @@
+cases:
+  - name: The latest row of an incident wins and rule ids become lower-case GUIDs
+    expect: rows
+    count: 1
+    columns: [IncidentId, IncidentNumber, Owner, RuleIds, IncidentUrl]
+    output:
+      - {IncidentId: 7c1d0a52-0001, Status: Active, Owner: ash@contoso.com}
+    rows:
+      SecurityIncident:
+        - {TimeGenerated: -2h, IncidentName: 7c1d0a52-0001, IncidentNumber: 101, Title: Encoded PowerShell from Word, Severity: High, Status: New, IncidentUrl: "https://portal.azure.com/#incident/101", CreatedTime: -2h, RelatedAnalyticRuleIds: ["/subscriptions/x/providers/Microsoft.SecurityInsights/alertRules/5A9E-RULE"], AlertIds: ["a1"]}
+        - {TimeGenerated: -1h, IncidentName: 7c1d0a52-0001, IncidentNumber: 101, Title: Encoded PowerShell from Word, Severity: High, Status: Active, IncidentUrl: "https://portal.azure.com/#incident/101", CreatedTime: -2h, Owner: {userPrincipalName: ash@contoso.com, assignedTo: Ash}, RelatedAnalyticRuleIds: ["/subscriptions/x/providers/Microsoft.SecurityInsights/alertRules/5A9E-RULE"], AlertIds: ["a1"]}
+  - name: A deleted incident's stale row with no status or link is dropped
+    expect: no_rows
+    rows:
+      SecurityIncident:
+        - {TimeGenerated: -1h, IncidentName: 7c1d0a52-0002, IncidentNumber: 102, Title: Deleted incident, Severity: High}

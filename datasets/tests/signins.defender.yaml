@@ -1,0 +1,16 @@
+cases:
+  - name: Error code 0 is a success and MFA required maps to the ASIM method
+    expect: rows
+    count: 2
+    columns: [TimeGenerated, TargetUsername, SrcGeoCountry, EventResult, LogonMethod, TargetOriginalUserType]
+    output:
+      - {TargetUsername: ash@contoso.com, EventResult: Success, LogonMethod: Multi factor authentication, TargetOriginalUserType: Member}
+      - {TargetUsername: guest_x@contoso.com, EventResult: Failure, EventOriginalResultDetails: "50126", LogonMethod: Other, TargetOriginalUserType: Guest}
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -1h, AccountObjectId: u1, AccountUpn: Ash@contoso.com, Application: Office 365, ErrorCode: 0, IPAddress: 198.51.100.1, Country: GB, AuthenticationRequirement: multiFactorAuthentication, IsGuestUser: false}
+        - {Timestamp: -1h, AccountObjectId: u2, AccountUpn: guest_x@contoso.com, Application: Office 365, ErrorCode: 50126, IPAddress: 198.51.100.2, Country: FR, AuthenticationRequirement: singleFactorAuthentication, IsGuestUser: true}
+  - name: No sign-ins, no rows
+    expect: no_rows
+    rows:
+      EntraIdSignInEvents: []

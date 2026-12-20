@@ -1,0 +1,12 @@
+name: vip_users
+description: >-
+  Reference list: the UPNs (lower case) of people whose accounts get extra care (executives, finance approvers). Empty by default.
+columns:
+  - {name: Value, type: string}
+adapters:
+  defender:
+    target: Defender
+    query: "datatable(Value: string) []"
+  sentinel:
+    target: Sentinel
+    query: "datatable(Value: string) []"

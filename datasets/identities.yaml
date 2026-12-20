@@ -1,0 +1,38 @@
+name: identities
+description: >-
+  One row per Microsoft Entra account, latest state. Role columns need a licence: AssignedRoles
+  needs Defender for Identity, Defender for Cloud Apps or Defender for Endpoint P2, and
+  PrivilegedEntraPimRoles (preview) needs Defender for Identity. The Sentinel (UEBA) adapter has no
+  PIM or criticality columns. UPNs are in lower case.
+columns:
+  - {name: AccountObjectId, type: string}
+  - {name: AccountUpn, type: string}
+  - {name: AccountDisplayName, type: string}
+  - {name: IsAccountEnabled, type: bool}
+  - {name: CreatedDateTime, type: datetime}
+  - {name: TenantMembershipType, type: string}
+  - {name: AssignedRoles, type: dynamic}
+  - {name: PrivilegedEntraPimRoles, type: dynamic}
+  - {name: CriticalityLevel, type: int}
+  - {name: RiskLevel, type: string}
+optional_columns: [CreatedDateTime, AssignedRoles, PrivilegedEntraPimRoles, CriticalityLevel, RiskLevel]
+adapters:
+  defender:
+    target: Defender
+    query: |
+      IdentityInfo
+      | where isnotempty(AccountObjectId)
+      | summarize arg_max(Timestamp, *) by AccountObjectId
+      | project AccountObjectId, AccountUpn = tolower(AccountUpn), AccountDisplayName,
+          IsAccountEnabled, CreatedDateTime, TenantMembershipType, AssignedRoles,
+          PrivilegedEntraPimRoles, CriticalityLevel, RiskLevel
+  sentinel:
+    target: Sentinel
+    query: |
+      IdentityInfo
+      | where isnotempty(AccountObjectId)
+      | summarize arg_max(TimeGenerated, *) by AccountObjectId
+      | project AccountObjectId, AccountUpn = tolower(AccountUPN), AccountDisplayName,
+          IsAccountEnabled, CreatedDateTime = AccountCreationTime, TenantMembershipType = UserType,
+          AssignedRoles, PrivilegedEntraPimRoles = dynamic(null), CriticalityLevel = int(null),
+          RiskLevel

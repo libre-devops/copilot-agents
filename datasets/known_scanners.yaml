@@ -1,0 +1,12 @@
+name: known_scanners
+description: >-
+  Reference list: source IP addresses of the organisation's own scanners and test tools. Hunts and triage treat activity from them as expected. Empty by default.
+columns:
+  - {name: Value, type: string}
+adapters:
+  defender:
+    target: Defender
+    query: "datatable(Value: string) []"
+  sentinel:
+    target: Sentinel
+    query: "datatable(Value: string) []"
