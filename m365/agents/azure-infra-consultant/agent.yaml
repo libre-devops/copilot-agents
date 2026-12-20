@@ -11,6 +11,10 @@ description: >-
   what that breaks), naming, tagging and resilience, and states the cost MODEL rather than a price,
   because a confident wrong number gets budgeted against.
 
+# Who can use it. WebSearch is in the no-licence row of Microsoft's licensing table, so any
+# Copilot Chat user can. The linter recomputes this from the capabilities and fails on a mismatch.
+licence_tier: none
+
 # Concatenated in order into the manifest `instructions` field, which caps at 8,000 characters.
 instructions:
   - shared/literal-execution.md

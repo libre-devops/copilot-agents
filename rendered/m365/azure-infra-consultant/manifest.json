@@ -1,6 +1,6 @@
 {
-  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.18/MicrosoftTeams.schema.json",
-  "manifestVersion": "1.18",
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
   "version": "1.0.0",
   "id": "76b0b661-328b-53a8-8eb6-75480cb66b16",
   "developer": {

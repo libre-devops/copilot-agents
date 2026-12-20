@@ -1,11 +1,13 @@
-# A worked example profile. Copy it, rename it, and change every value.
+# A worked example profile for a fictional organisation. Copy it, rename it, and change every value.
 #
-#   cp profiles/example.yaml profiles/acme.yaml
+#   cp profiles/example.yaml profiles/acme.yaml     # then set id: acme
 #   just package acme
 #
-# Only default.yaml and example.yaml are tracked by git. Every other profile is ignored by
-# .gitignore on purpose, so an internal profile cannot be committed to a public repository by
-# accident. See docs/profiles.md.
+# Or run `just new-profile acme`, which asks for each value with a default.
+#
+# Only default.yaml, example.yaml and azure-soc-accelerator.yaml are tracked by git. Every other
+# profile is ignored by .gitignore on purpose, so an internal profile cannot be committed to a
+# public repository by accident. See docs/profiles.md.
 ---
 id: example
 
@@ -15,6 +17,8 @@ tokens:
   brand_infix: ex
   registry_url: registry.terraform.io/namespaces/example-org
   docs_url: example.com/engineering/standards
+  cmdlet_prefix: Ex
+  ps_module_name: ExampleOrgHelpers
 
 publisher:
   name: Example Org
@@ -32,3 +36,46 @@ package:
 #   python3 -c "import uuid; print(uuid.uuid5(uuid.NAMESPACE_DNS, 'example.com/copilot-agents'))"
 app_id_namespace: b443ef9b-7f40-5e49-b909-7dbe42045c31
 app_ids: {}
+
+security_copilot:
+  descriptor_prefix: ExampleOrg
+  publisher: Example Org
+  product: Security Agents
+  # One handover run per eight hour shift; everything else stays off.
+  cadence_seconds:
+    shift-handover: 28800
+  max_items: 5
+
+# This organisation runs Microsoft Sentinel as its primary store, so prefer its tables.
+backend: [sentinel, defender]
+
+datasets:
+  # Pick one backend's adapter for a dataset rather than the order above.
+  alerts: {adapter: defender}
+  # The organisation keeps its ticket mapping in its own custom table, with its own column names.
+  # A query adapter renames them to the dataset's canonical columns (see datasets/ticket_ledger.yaml).
+  ticket_ledger:
+    target: Sentinel
+    query: |
+      ExampleTickets_CL
+      | project-rename CorrelationId = SentinelIncidentName, TicketNumber = TicketRef
+      | extend TicketSystem = "ServiceDesk"
+  # Not used here: no rule catalogue is compiled for this organisation.
+  detection_catalogue: null
+
+lists:
+  # A Sentinel watchlist, by alias.
+  privileged_accounts: {watchlist: PrivilegedAccounts}
+  # Literal values, rendered as a datatable.
+  break_glass_accounts:
+    values:
+      - breakglass1@example.com
+      - breakglass2@example.com
+  # Domains this organisation owns.
+  org_domains:
+    values: [example.com, example.org]
+  # A query that returns one column, Value.
+  approved_admin_tools:
+    query: |
+      _GetWatchlist('ApprovedAdminTools')
+      | project Value = tostring(SearchKey)

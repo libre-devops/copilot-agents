@@ -9,6 +9,10 @@ description: >-
   label, argument ordering, typed variables with validation, and pinned providers. Cites the
   provider documentation for every argument it emits and never claims to have run the gates.
 
+# Who can use it. WebSearch is in the no-licence row of Microsoft's licensing table, so any
+# Copilot Chat user can. The linter recomputes this from the capabilities and fails on a mismatch.
+licence_tier: none
+
 # Concatenated in order into the manifest `instructions` field, which caps at 8,000 characters.
 # The renderer fails the build if the composition overflows. Do not offload instruction prose into
 # a knowledge source to dodge the cap: knowledge content is subject to cross-prompt injection

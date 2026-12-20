@@ -10,6 +10,10 @@ description: >-
   reports Succeeded, do-until semantics, unsafe variables under a parallel Foreach, and de-duping
   union.
 
+# Who can use it. WebSearch is in the no-licence row of Microsoft's licensing table, so any
+# Copilot Chat user can. The linter recomputes this from the capabilities and fails on a mismatch.
+licence_tier: none
+
 # Concatenated in order into the manifest `instructions` field, which caps at 8,000 characters.
 # See docs/instruction-budget.md before adding to this list.
 instructions:

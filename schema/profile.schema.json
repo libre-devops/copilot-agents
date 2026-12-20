@@ -1,0 +1,177 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/libre-devops/copilot-agents/blob/main/schema/profile.schema.json",
+  "title": "Copilot agents profile",
+  "description": "profiles/<name>.yaml: everything about the agents that is not behaviour. Branding and app ids for both platforms, and the data mapping (datasets and reference lists) for the Security Copilot agents. See docs/profiles.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "tokens", "publisher", "package", "app_id_namespace"],
+  "definitions": {
+    "guid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "https": {"type": "string", "pattern": "^https://[^\\s]+$", "maxLength": 2048},
+    "agentId": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "kql": {"type": "string", "minLength": 1}
+  },
+  "properties": {
+    "id": {
+      "description": "Equal to the file name without .yaml.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "tokens": {
+      "description": "Values for {{token}} placeholders in fragments and agent definitions.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z0-9_]+$"},
+      "additionalProperties": {"type": ["string", "number"]}
+    },
+    "publisher": {
+      "description": "developer{} in the Microsoft 365 app manifest. The org app catalog rejects a developer name over 32 characters and URLs that are not HTTPS.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "website_url", "privacy_url", "terms_url"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 32},
+        "website_url": {"$ref": "#/definitions/https"},
+        "privacy_url": {"$ref": "#/definitions/https"},
+        "terms_url": {"$ref": "#/definitions/https"}
+      }
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "accent_color"],
+      "properties": {
+        "version": {
+          "description": "App package version (SemVer). The org app catalog rejects a version starting with 0.",
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "accent_color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}
+      }
+    },
+    "app_id_namespace": {
+      "description": "UUID namespace: app ids not pinned in app_ids derive as uuid5(namespace, agent id).",
+      "$ref": "#/definitions/guid"
+    },
+    "app_ids": {
+      "description": "Pinned app ids by agent id. Pin an id when an agent is renamed, so installs keep updating.",
+      "type": "object",
+      "propertyNames": {"$ref": "#/definitions/agentId"},
+      "additionalProperties": {"$ref": "#/definitions/guid"}
+    },
+    "module_sources": {
+      "description": "Registry module addresses to repoint with `just localise-knowledge`.",
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    },
+    "agent_overrides": {
+      "description": "Per Microsoft 365 agent: replace its capabilities or knowledge files, and declare the licence tier that follows.",
+      "type": "object",
+      "propertyNames": {"$ref": "#/definitions/agentId"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "capabilities": {"type": "array", "items": {"type": "object", "required": ["name"]}},
+          "knowledge_files": {"type": "array", "maxItems": 20, "items": {"type": "string"}},
+          "licence_tier": {"enum": ["none", "payg", "licence"]}
+        }
+      }
+    },
+    "security_copilot": {
+      "description": "Security Copilot naming, publisher and cost controls.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "descriptor_prefix": {
+          "description": "Skillset names are <prefix><AgentName>. Letters and digits only: Descriptor.Name allows no whitespace.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]+$"
+        },
+        "publisher": {
+          "description": "AgentDefinitions.Publisher. Security Store review rejects Custom.",
+          "type": "string",
+          "minLength": 1,
+          "not": {"enum": ["Custom", "custom"]}
+        },
+        "product": {"description": "AgentDefinitions.Product.", "type": "string", "minLength": 1},
+        "cadence_seconds": {
+          "description": "Trigger period per agent id, in seconds. 0 (the default for every agent) means no schedule.",
+          "type": "object",
+          "propertyNames": {"$ref": "#/definitions/agentId"},
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        },
+        "max_items": {
+          "description": "Items fetched per run by every fetch skill. Keeps the SCU cost of a run bounded.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "backend": {
+      "description": "Adapter preference when a dataset has adapters for both.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"enum": ["defender", "sentinel"]}
+    },
+    "datasets": {
+      "description": "Per logical dataset (datasets/<name>.yaml). Omitted: the default adapter by backend order. null: off, and every skill that reads it is removed. {adapter}: pick one. {query}: your own KQL producing the canonical columns.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+      "additionalProperties": {
+        "oneOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["adapter"],
+            "properties": {"adapter": {"enum": ["defender", "sentinel"]}}
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["query"],
+            "properties": {
+              "query": {"$ref": "#/definitions/kql"},
+              "target": {
+                "description": "The KQL Target the query runs on, for example Sentinel for a custom Log Analytics table.",
+                "enum": ["Defender", "Sentinel", "SentinelDataLake", "LogAnalytics", "Kusto"]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "lists": {
+      "description": "Reference lists, each rendered as a table with one column, Value: a Sentinel watchlist alias, literal values, or a query.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["watchlist"],
+            "properties": {"watchlist": {"type": "string", "minLength": 1}}
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["values"],
+            "properties": {"values": {"type": "array", "items": {"type": ["string", "number"]}}}
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["query"],
+            "properties": {"query": {"$ref": "#/definitions/kql"}}
+          }
+        ]
+      }
+    }
+  }
+}

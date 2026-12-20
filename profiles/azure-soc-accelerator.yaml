@@ -1,0 +1,92 @@
+# The integration profile for azure-soc-accelerator (https://github.com/libre-devops/azure-soc-accelerator).
+#
+# Everything is the default profile's, with one difference: the ticket_ledger dataset is on, and
+# answered from the accelerator's SocIncidents_CL table. The query is the SocIncidentState body
+# agreed with the accelerator: one row per incident (CorrelationId, the Sentinel incident's resource
+# name), with its latest stage, the dispatcher's decision and responder, the ticket the responder
+# opened, and TicketState (opened, pending, failed or skipped).
+#
+# The agents only read. They never call the accelerator's dispatcher or read its ledger, and a
+# re-drive is only ever proposed to a human (Sentinel runPlaybook on the incident). An incident with
+# no rows in SocIncidents_CL has no row here: the agents report it as not assessed, never as "no
+# ticket". If the table does not exist the dataset reports "not assessed" too.
+---
+id: azure-soc-accelerator
+
+tokens:
+  brand_short: LDO
+  brand_name: Libre DevOps
+  brand_infix: ldo
+  registry_url: registry.terraform.io/namespaces/libre-devops
+  docs_url: libredevops.org/docs/documents
+  # PowerShell house conventions. Every helper noun carries the prefix so the module can never
+  # clash with a built-in cmdlet or another module: Write-LdoLog, Invoke-LdoTerraformPlan.
+  # `just new-profile` derives both from your organisation name, so neither is a question you
+  # have to answer; override them here if your module is named differently.
+  cmdlet_prefix: Ldo
+  ps_module_name: LibreDevOpsHelpers
+
+# developer{} in the Microsoft 365 app manifest. All four are required and must resolve over HTTPS.
+publisher:
+  name: Libre DevOps
+  website_url: https://libredevops.org
+  privacy_url: https://github.com/libre-devops/copilot-agents#privacy
+  terms_url: https://github.com/libre-devops/copilot-agents/blob/main/LICENSE
+
+package:
+  # The app manifest version, which is not the repository's git tag. Must be 1.0.0 or
+  # higher: publishing to an org app catalog rejects anything starting with 0.
+  version: 1.0.0
+  accent_color: "#15803D"
+
+# App ids are per publisher: two organisations must never share one. Anything not listed here is
+# derived deterministically as uuid5(app_id_namespace, agent_id), so adding an agent needs no
+# manual GUID and the id stays stable across renders.
+app_id_namespace: 05e4add6-54db-57af-930c-3d56d1b01ac1
+app_ids:
+  terraform-author: 6e73821a-ca55-46b1-b239-756d4c768a32
+  logic-app-author: 9707f0fe-14fe-454e-afb0-22e3f0116882
+  agent-author: 67215524-85b2-4b5c-b516-cb02dfc69653
+  # Renamed agents keep the app id of the agent they replace, so an installed copy updates in
+  # place instead of appearing twice. agent-reviewer replaces agent-author;
+  # detection-rule-author replaces sentinel-rule-author (whose id was derived, pinned here).
+  agent-reviewer: 67215524-85b2-4b5c-b516-cb02dfc69653
+  detection-rule-author: 5182cfed-0127-5f99-8b1d-d4cb5ea222b7
+
+# If you maintain your own copy of a module referenced by the standards, say where it lives and
+# `just localise-knowledge` repoints both the source address and its documentation link. Anything
+# not listed here is left alone, because the published address really resolves.
+#
+# module_sources:
+#   libre-devops/logic-app-workflow/azurerm: app.terraform.io/acme/logic-app-workflow/azapi
+module_sources: {}
+
+security_copilot:
+  descriptor_prefix: LibreDevOps
+  publisher: Libre DevOps
+  product: Copilot Agents
+  cadence_seconds: {}
+  max_items: 5
+
+backend: [defender, sentinel]
+
+datasets:
+  ticket_ledger:
+    target: Sentinel
+    query: |
+      SocIncidents_CL
+      | summarize
+          arg_max(TimeGenerated, IncidentNumber, ProviderIncidentId, IncidentTitle, Severity, Status, Stage, Workflow, RunId),
+          Steps = count(),
+          (DecisionTime, Decision) = arg_max(iff(isnotempty(Decision), TimeGenerated, datetime(null)), Decision),
+          (ResponderTime, Responder) = arg_max(iff(isnotempty(Responder), TimeGenerated, datetime(null)), Responder),
+          (TicketTime, TicketSystem, TicketId, TicketNumber, TicketUrl) = arg_max(iff(isnotempty(TicketNumber), TimeGenerated, datetime(null)), TicketSystem, TicketId, TicketNumber, TicketUrl),
+          Opened = countif(Stage == "opened"),
+          Skipped = countif(Stage == "skipped")
+          by CorrelationId
+      | extend Failed = Stage == "failed"
+      | extend TicketState = case(Opened > 0, "opened", Failed, "failed", Skipped > 0, "skipped", "pending")
+      | project CorrelationId, IncidentNumber, ProviderIncidentId, IncidentTitle, Severity, Status, Stage, Decision, Responder, LastStepTime = TimeGenerated, Steps, TicketSystem, TicketId, TicketNumber, TicketUrl, LastWorkflow = Workflow, LastRunId = RunId, Failed, TicketState
+  detection_catalogue: null
+
+lists: {}

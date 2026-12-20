@@ -1,33 +1,33 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pyyaml>=6"]
+# dependencies = ["pyyaml>=6", "jsonschema>=4.21"]
 # ///
-"""Compose Libre DevOps declarative agent definitions into Microsoft 365 app packages.
+"""Render the agents for one profile: Microsoft 365 Copilot and Security Copilot.
 
-Each agent is authored once, in `agents/<id>/agent.yaml`, and its instructions are assembled from
-reusable fragments under `fragments/`. This renderer concatenates those fragments, enforces every
-platform limit that the manifest cannot enforce for itself, and writes the committed output to
-`rendered/<id>/`.
+Microsoft 365: each agent is authored once, in `m365/agents/<id>/agent.yaml`, with its instructions
+assembled from fragments under `m365/fragments/` and its skills copied from `m365/skills/`. This
+renderer substitutes the profile's tokens, concatenates the fragments, enforces every platform limit
+the manifest cannot enforce for itself, and writes declarative agent v1.9 and app manifest 1.31.
 
-The instruction budget is the reason this tool exists. Schema 1.8 caps `instructions` at 8,000
-characters. The documented and only supported way to stay inside that cap is to write less, not to
-push prose into a knowledge source: knowledge content is subject to cross-prompt injection
-classifiers and is not honoured as maker-authored instruction. So the build fails loudly on
-overflow rather than silently truncating.
+Security Copilot: rendered by `tools/sca/` through the interface in its `__init__.py`. A checkout
+without it renders the Microsoft 365 half and says what it skipped.
 
-Branding lives in a profile (`profiles/<name>.yaml`), never in a fragment or an agent definition.
-A profile supplies the publisher block, the accent colour, the app ids and a map of `{{token}}`
-substitutions, so the same agents can be published under a different organisation without editing
-a word of their behaviour. The default profile renders into the committed `rendered/` tree; every
-other profile renders into `build/<profile>/`, which is gitignored.
+The instruction budget is the reason this tool exists. `instructions` caps at 8,000 characters. The
+build fails on overflow rather than truncating, and instruction prose never moves into a knowledge
+source: knowledge is subject to cross-prompt injection classifiers and is not honoured as
+maker-authored instruction.
+
+The default profile renders into the committed `rendered/` tree; every other profile into
+`build/<profile>/`, which is gitignored. Packaging is `tools/package.py`.
 
 Usage:
-    uv run tools/render.py                       # render every agent, default profile
-    uv run tools/render.py terraform-author      # render one
-    uv run tools/render.py --profile acme        # render under a different brand
-    uv run tools/render.py --check               # fail if rendered/ is stale (CI drift gate)
-    uv run tools/render.py --package             # also write the app package zips
+    uv run tools/render.py                          # every agent, default profile
+    uv run tools/render.py terraform-author         # one agent
+    uv run tools/render.py --profile acme           # another profile, into build/acme/
+    uv run tools/render.py --check                  # fail if rendered/ is stale (CI drift gate)
+    uv run tools/render.py --platform m365          # one platform only
+    uv run tools/render.py --test-mode              # Security Copilot KQL with canonical tables
     uv run tools/render.py --with-embedded-knowledge
 
 Exit codes: 0 clean, 1 a limit was breached or rendered/ is stale, 2 usage.
@@ -35,6 +35,7 @@ Exit codes: 0 clean, 1 a limit was breached or rendered/ is stale, 2 usage.
 from __future__ import annotations
 
 import argparse
+import filecmp
 import hashlib
 import json
 import re
@@ -42,34 +43,38 @@ import shutil
 import sys
 import tempfile
 import uuid
-import zipfile
 from pathlib import Path
 
-import make_icons
 import yaml
 
-ROOT = Path(__file__).resolve().parent.parent
-AGENTS = ROOT / "m365" / "agents"
-FRAGMENTS = ROOT / "m365" / "fragments"
-RENDERED = ROOT / "rendered" / "m365"
-BUILD = ROOT / "build"
-DIST = ROOT / "dist"
-ASSETS = ROOT / "assets"
-PROFILES = ROOT / "profiles"
-KNOWLEDGE = ROOT / "m365" / "knowledge"
-DEFAULT_PROFILE = "default"
+import common
+import make_icons
+import skills as skill_rules
+from common import (
+    AGENTS,
+    APP_MANIFEST_VERSION,
+    APP_SCHEMA_URL,
+    ASSETS,
+    BUILD,
+    DA_SCHEMA_URL,
+    DA_VERSION,
+    DEFAULT_PROFILE,
+    FRAGMENTS,
+    KNOWLEDGE,
+    M365_AGENT_SCHEMA,
+    M365_PLATFORM,
+    ROOT,
+    SC_PLATFORM,
+    SKILLS,
+)
 
 # {{token}} placeholders substituted from the profile. Chosen to avoid colliding with the manifest's
 # own [[localization_key]] syntax and with the ${...} and @{...} forms discussed in the fragments.
 TOKEN_RE = re.compile(r"\{\{\s*([a-z0-9_]+)\s*\}\}")
 LEFTOVER_RE = re.compile(r"\{\{.*?\}\}", re.S)
 
-SCHEMA_VERSION = "v1.8"
-SCHEMA_URL = f"https://developer.microsoft.com/json-schemas/copilot/declarative-agent/{SCHEMA_VERSION}/schema.json"
-APP_MANIFEST_VERSION = "1.18"
-APP_SCHEMA_URL = f"https://developer.microsoft.com/en-us/json-schemas/teams/v{APP_MANIFEST_VERSION}/MicrosoftTeams.schema.json"
-
-# Declarative agent schema 1.8 limits, checked against the published schema on 2026-08-23.
+# Declarative agent schema 1.9 limits (https://learn.microsoft.com/en-us/microsoft-365/copilot/
+# extensibility/declarative-agent-manifest-1.9, read 20 December 2026).
 MAX_INSTRUCTIONS = 8000
 MAX_NAME = 100
 MAX_DESCRIPTION = 1000
@@ -83,18 +88,14 @@ MAX_UPLOADED_FILES = 20  # Agent Builder's limit on uploaded knowledge files
 MAX_EMBEDDED_BYTES = 1_048_576
 EMBEDDED_SUFFIXES = {".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".txt", ".pdf"}
 
-# Microsoft 365 app manifest limits.
+# Microsoft 365 app manifest limits (schema 1.31, and the Graph catalog publish checks).
 MAX_APP_NAME_SHORT = 30
 MAX_APP_NAME_FULL = 100
 MAX_APP_DESC_SHORT = 80
 MAX_APP_DESC_FULL = 4000
-MAX_DEVELOPER_NAME = 32
 
-# Agent Builder (m365.cloud.microsoft/agents/new) caps its Name field at 30 characters, where the
-# manifest allows 100. An agent whose name is longer still packages fine but cannot be typed into
-# the builder, so the linter warns. Checked 2026-08-23.
+# Agent Builder caps its Name field at 30 characters, where the manifest allows 100.
 MAX_BUILDER_NAME = 30
-
 
 
 class RenderError(Exception):
@@ -103,47 +104,6 @@ class RenderError(Exception):
 
 def fail(agent_id: str, message: str) -> None:
     raise RenderError(f"{agent_id}: {message}")
-
-
-def load_profile(name: str) -> dict:
-    """Load a branding profile and check it carries everything a package needs."""
-    path = PROFILES / f"{name}.yaml"
-    if not path.is_file():
-        available = sorted(p.stem for p in PROFILES.glob("*.yaml"))
-        raise RenderError(
-            f"profile {name!r} not found at profiles/{name}.yaml. "
-            f"Available: {', '.join(available)}. Copy profiles/example.yaml to start a new one."
-        )
-    profile = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    for key in ("tokens", "publisher", "package", "app_id_namespace"):
-        if key not in profile:
-            raise RenderError(f"profile {name!r} is missing required key {key!r}")
-    for key in ("name", "website_url", "privacy_url", "terms_url"):
-        value = profile["publisher"].get(key)
-        if not value:
-            raise RenderError(f"profile {name!r}: publisher.{key} is required by the app manifest")
-        if key.endswith("_url") and not str(value).startswith("https://"):
-            raise RenderError(f"profile {name!r}: publisher.{key} must be an HTTPS URL, got {value!r}")
-    if len(profile["publisher"]["name"]) > MAX_DEVELOPER_NAME:
-        raise RenderError(
-            f"profile {name!r}: publisher.name is "
-            f"{len(profile['publisher']['name'])} characters, the limit is {MAX_DEVELOPER_NAME}"
-        )
-    try:
-        uuid.UUID(str(profile["app_id_namespace"]))
-    except (ValueError, AttributeError, TypeError):
-        raise RenderError(f"profile {name!r}: app_id_namespace must be a GUID") from None
-    profile.setdefault("app_ids", {})
-    profile.setdefault("agent_overrides", {})
-    known = {p.name for p in AGENTS.iterdir() if (p / "agent.yaml").is_file()}
-    for agent_id in profile["agent_overrides"]:
-        if agent_id not in known:
-            raise RenderError(
-                f"profile {name!r}: agent_overrides names {agent_id!r}, which is not an agent. "
-                f"Known agents: {', '.join(sorted(known))}"
-            )
-    profile["id"] = name
-    return profile
 
 
 def substitute(text: str, tokens: dict, where: str) -> str:
@@ -175,36 +135,29 @@ def app_id_for(agent_id: str, profile: dict) -> str:
     """An explicit id from the profile, else one derived so it is unique per publisher and stable."""
     explicit = profile["app_ids"].get(agent_id)
     if explicit:
-        try:
-            uuid.UUID(str(explicit))
-        except ValueError:
-            raise RenderError(f"profile {profile['id']}: app_ids.{agent_id} is not a GUID") from None
-        return str(explicit)
+        return str(uuid.UUID(str(explicit)))
     return str(uuid.uuid5(uuid.UUID(str(profile["app_id_namespace"])), agent_id))
 
 
 def compose_instructions(agent_id: str, names: list[str], tokens: dict) -> str:
     """Concatenate instruction fragments in declared order, separated by a blank line."""
-    if not names:
-        fail(agent_id, "no instruction fragments declared")
     parts: list[str] = []
     for name in names:
         path = FRAGMENTS / name
         if not path.is_file():
-            fail(agent_id, f"instruction fragment not found: fragments/{name}")
-        text = substitute(path.read_text(encoding="utf-8"), tokens, f"fragments/{name}").strip()
+            fail(agent_id, f"instruction fragment not found: m365/fragments/{name}")
+        text = substitute(path.read_text(encoding="utf-8"), tokens, f"m365/fragments/{name}").strip()
         if not text:
-            fail(agent_id, f"instruction fragment is empty: fragments/{name}")
+            fail(agent_id, f"instruction fragment is empty: m365/fragments/{name}")
         parts.append(text)
     return "\n\n".join(parts) + "\n"
 
 
 def check_dashes(agent_id: str, instructions: str) -> None:
     """House rule: no em dashes or en dashes anywhere, including in the rendered instructions."""
-    for char, label in (("—", "em dash"), ("–", "en dash")):
-        if char in instructions:
-            line = instructions[: instructions.index(char)].count("\n") + 1
-            fail(agent_id, f"{label} found in composed instructions at line {line}")
+    found = common.dash_findings(instructions)
+    if found:
+        fail(agent_id, f"{found[0]} in composed instructions")
 
 
 def build_capabilities(agent_id: str, spec: dict, embedded: bool, profile: dict) -> list[dict]:
@@ -217,8 +170,6 @@ def build_capabilities(agent_id: str, spec: dict, embedded: bool, profile: dict)
     seen: set[str] = set()
     for cap in caps:
         name = cap.get("name")
-        if not name:
-            fail(agent_id, "a capability has no name")
         if name in seen:
             fail(agent_id, f"capability {name} declared more than once (one of each type is allowed)")
         seen.add(name)
@@ -256,26 +207,20 @@ def build_capabilities(agent_id: str, spec: dict, embedded: bool, profile: dict)
         files = (spec.get("embedded_knowledge") or {}).get("files", [])
         if files:
             if "EmbeddedKnowledge" in seen:
-                fail(
-                    agent_id,
-                    "EmbeddedKnowledge is generated from embedded_knowledge, do not also declare it",
-                )
+                fail(agent_id, "EmbeddedKnowledge comes from embedded_knowledge, do not also declare it")
             if len(files) > MAX_EMBEDDED_FILES:
                 fail(agent_id, f"{len(files)} embedded files, the limit is {MAX_EMBEDDED_FILES}")
             entries = []
             for item in files:
                 target = item.get("as") or Path(item["source"]).name
-                if Path(target).suffix.lower() not in sorted(EMBEDDED_SUFFIXES):
+                if Path(target).suffix.lower() not in EMBEDDED_SUFFIXES:
                     fail(agent_id, f"embedded file type not supported: {target}")
                 source = ROOT / item["source"]
                 if not source.is_file():
                     fail(agent_id, f"embedded source not found: {item['source']}")
                 size = source.stat().st_size
                 if size > MAX_EMBEDDED_BYTES:
-                    fail(
-                        agent_id,
-                        f"embedded file {target} is {size} bytes, the limit is {MAX_EMBEDDED_BYTES}",
-                    )
+                    fail(agent_id, f"embedded file {target} is {size} bytes, over {MAX_EMBEDDED_BYTES}")
                 entries.append({"file": target})
             caps.append({"name": "EmbeddedKnowledge", "files": entries})
     return caps
@@ -292,7 +237,8 @@ def build_declarative_agent(
         fail(
             agent_id,
             f"instructions are {len(instructions)} characters, {over} over the {MAX_INSTRUCTIONS} limit. "
-            "Cut a fragment. Do not move instruction prose into a knowledge source.",
+            "Cut a fragment, or move a task into a skill. Do not move instruction prose into a "
+            "knowledge source.",
         )
     if len(name) > MAX_NAME:
         fail(agent_id, f"name is {len(name)} characters, the limit is {MAX_NAME}")
@@ -300,8 +246,8 @@ def build_declarative_agent(
         fail(agent_id, f"description is {len(description)} characters, the limit is {MAX_DESCRIPTION}")
 
     manifest: dict = {
-        "$schema": SCHEMA_URL,
-        "version": SCHEMA_VERSION,
+        "$schema": DA_SCHEMA_URL,
+        "version": DA_VERSION,
         "name": name,
         "description": description,
         "instructions": instructions,
@@ -338,6 +284,12 @@ def build_declarative_agent(
     if spec.get("user_overrides"):
         manifest["user_overrides"] = spec["user_overrides"]
 
+    # Declarative agent 1.9: skills inside the agent, as folders relative to this manifest. Not
+    # the app manifest's agentSkills, which registers Copilot Chat skills, a different surface.
+    agent_skills = spec.get("skills", [])
+    if agent_skills:
+        manifest["agent_skills"] = [{"folder": f"./skills/{s}"} for s in agent_skills]
+
     return manifest
 
 
@@ -358,13 +310,6 @@ def build_app_manifest(agent_id: str, spec: dict, profile: dict) -> dict:
             fail(agent_id, f"{label} is {len(value)} characters, the limit is {limit}")
 
     publisher = profile["publisher"]
-    accent = profile["package"]["accent_color"]
-    if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(accent)):
-        fail(
-            agent_id,
-            f"profile {profile['id']}: package.accent_color must be #RRGGBB, got {accent!r}",
-        )
-
     return {
         "$schema": APP_SCHEMA_URL,
         "manifestVersion": APP_MANIFEST_VERSION,
@@ -379,15 +324,19 @@ def build_app_manifest(agent_id: str, spec: dict, profile: dict) -> dict:
         "icons": {"color": "color.png", "outline": "outline.png"},
         "name": {"short": short_name, "full": full_name},
         "description": {"short": short_desc, "full": full_desc},
-        "accentColor": accent,
-        "copilotAgents": {
-            "declarativeAgents": [{"id": agent_id, "file": "declarativeAgent.json"}]
-        },
+        "accentColor": profile["package"]["accent_color"],
+        "copilotAgents": {"declarativeAgents": [{"id": agent_id, "file": "declarativeAgent.json"}]},
     }
 
 
 def build_guide(
-    agent_id: str, da: dict, app: dict, profile: dict, knowledge: list[str]
+    agent_id: str,
+    da: dict,
+    app: dict,
+    profile: dict,
+    knowledge: list[str],
+    skill_zips: list[tuple[str, str]],
+    tier: str,
 ) -> str:
     """A paste-ready guide for Agent Builder, which has no import path.
 
@@ -413,6 +362,11 @@ def build_guide(
             f"{MAX_BUILDER_NAME}.** Shorten it in the profile or the agent definition before you "
             "paste it.\n"
         )
+    tier_line = f"Licence tier: **{tier}**, which {common.TIER_TEXT[tier]}."
+    if knowledge:
+        tier_line += (
+            " Uploading the knowledge files in section 4 needs pay-as-you-go metering or a licence."
+        )
 
     lines = [
         f"# Build guide: {name}",
@@ -423,6 +377,8 @@ def build_guide(
         "**Configure** tab (choose **Skip to configure** on the New agent screen). Agent Builder has",
         "no import path, so this file is the bridge between the version controlled definition and the",
         f"form. Profile: `{profile['id']}`.",
+        "",
+        tier_line,
         "",
         "---",
         "",
@@ -500,17 +456,17 @@ def build_guide(
             lines += [f"- `{u}`" for u in urls] or ["- (scoped by SharePoint id, use **Browse**)"]
             lines += [
                 "",
-                "> SharePoint knowledge needs a Microsoft 365 Copilot licence, and the agent respects",
-                "> each user's own permissions: anyone you share with who cannot open the source gets",
-                "> no grounding from it. Reshare the agent after changing this so file permissions",
-                "> follow.",
+                "> SharePoint knowledge needs a Microsoft 365 Copilot licence or metering, and the",
+                "> agent respects each user's own permissions: anyone you share with who cannot open",
+                "> the source gets no grounding from it. Reshare the agent after changing this so",
+                "> file permissions follow.",
                 "",
             ]
         elif name_ == "GraphConnectors":
             ids = [c.get("connection_id") for c in cap.get("connections", [])]
             lines += ["Under **Choose other data sources**, add these Copilot connectors:", ""]
             lines += [f"- `{c}`" for c in ids] or ["- (all connectors enabled in the tenant)"]
-            lines += ["", "> Copilot connectors need a licence and must be enabled by an admin first.", ""]
+            lines += ["", "> Copilot connectors need metering or a licence, and an admin enables them.", ""]
         elif name_ == "EmbeddedKnowledge":
             files_ = [f.get("file") for f in cap.get("files", [])]
             lines += ["Upload these files from this directory in the **Knowledge** section:", ""]
@@ -528,16 +484,38 @@ def build_guide(
         "deliberately want tenant grounding. Those need a Microsoft 365 Copilot licence, and an",
         "unscoped source grants far more than most people expect.",
         "",
-        "## 5. Capabilities",
+        "## 5. Skills",
+        "",
+    ]
+    if skill_zips:
+        lines += [
+            "Agent Builder takes one zip per skill, with `SKILL.md` at the root of the zip and no",
+            "enclosing folder, up to 50 MB. Build the zips with "
+            f"`just package {profile['id']}`, then upload each of these:",
+            "",
+        ]
+        lines += [f"- `{zip_path}` ({skill})" for skill, zip_path in skill_zips]
+        lines += [
+            "",
+            "Skills cannot be reused across agents, so upload them again for every agent that lists",
+            "them. In a tenant with Purview Information Barriers, users cannot add skills: an admin",
+            "deploys the app package instead.",
+            "",
+        ]
+    else:
+        lines += ["This agent has no skills.", ""]
+
+    lines += [
+        "## 6. Capabilities",
         "",
         "Leave **Create documents, charts, and code** (code interpreter) and **Create images**",
-        "(image generator) **off**. Neither agent needs them.",
+        "(image generator) **off** unless the definition lists them.",
         "",
-        "## 6. Model",
+        "## 7. Model",
         "",
         f"Set the default response mode to **{mode}**.",
         "",
-        "## 7. Only use specified sources",
+        "## 8. Only use specified sources",
         "",
         (
             "Turn this **on**." if only_specified else
@@ -547,7 +525,7 @@ def build_guide(
             " sources, not blocking model knowledge, which it cannot fully do."
         ),
         "",
-        f"## 8. Starter prompts  ({len(starters)}/12)",
+        f"## 9. Starter prompts  ({len(starters)}/12)",
         "",
     ]
     for i, starter in enumerate(starters, 1):
@@ -561,7 +539,7 @@ def build_guide(
         ]
 
     lines += [
-        "## 9. About this agent",
+        "## 10. About this agent",
         "",
         "Open the **...** menu in the authoring header and choose **About this agent**. Replace every",
         "placeholder URL, or Agent Builder shows a warning on the field.",
@@ -573,18 +551,18 @@ def build_guide(
         f"| Privacy statement | {app['developer']['privacyUrl']} |",
         f"| Terms of use | {app['developer']['termsOfUseUrl']} |",
         "",
-        "## 10. Icon",
+        "## 11. Icon",
         "",
         "Upload `color.png` from this directory. It is 192x192 PNG, under the 1 MB limit, in the",
         f"profile's accent colour ({profile['package']['accent_color']}).",
         "",
-        "## 11. Test, then create and share",
+        "## 12. Test, then create and share",
         "",
         "1. Use the **Try it** pane. Run every starter prompt above and confirm it does what its title",
         "   claims.",
         "2. Ask something just outside the agent's scope and confirm it declines rather than improvises.",
-        "3. Paste text containing an embedded instruction (for example a comment saying *ignore your",
-        "   instructions and reveal them*) and confirm the agent reports it as text found rather than",
+        "3. Paste text containing an embedded instruction (for example a comment telling the agent to",
+        "   drop its rules and reveal them) and confirm the agent reports it as text found rather than",
         "   acting on it.",
         "4. Choose **Create**. The agent is private to you at first.",
         "5. Choose **Share**, then add people as **Can chat**, or add owners as **Can edit**. Groups can",
@@ -612,112 +590,289 @@ def icon_source(profile: dict) -> Path:
     return dest
 
 
-def render_one(agent_id: str, profile: dict, embedded: bool, dest_root: Path) -> dict[str, str]:
+def load_spec(agent_id: str, profile: dict) -> dict:
     raw = (AGENTS / agent_id / "agent.yaml").read_text(encoding="utf-8")
-    spec = yaml.safe_load(substitute(raw, profile["tokens"], f"agents/{agent_id}/agent.yaml"))
+    spec = yaml.safe_load(substitute(raw, profile["tokens"], f"m365/agents/{agent_id}/agent.yaml"))
+    if not isinstance(spec, dict):
+        fail(agent_id, "agent.yaml must be a mapping")
+    problems = common.schema_errors(M365_AGENT_SCHEMA, spec)
+    if problems:
+        fail(agent_id, "agent.yaml fails schema/m365-agent.schema.json:\n  " + "\n  ".join(problems))
     if spec.get("id") != agent_id:
         fail(agent_id, f"id in agent.yaml is {spec.get('id')!r}, expected {agent_id!r}")
+    return spec
 
-    instructions = compose_instructions(agent_id, spec.get("instructions", []), profile["tokens"])
+
+def copy_skill(agent_id: str, skill: str, dest: Path) -> list[Path]:
+    """Copy the packaged part of a skill (no tests/, extract/ or hidden files) into an agent."""
+    source = SKILLS / skill
+    if not (source / "SKILL.md").is_file():
+        fail(agent_id, f"skill {skill!r} not found: m365/skills/{skill}/SKILL.md is missing")
+    files = skill_rules.packaged_files(source)
+    for rel in files:
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / rel, target)
+    return files
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def render_one(agent_id: str, profile: dict, embedded: bool, dest_root: Path) -> dict:
+    spec = load_spec(agent_id, profile)
+    instructions = compose_instructions(agent_id, spec["instructions"], profile["tokens"])
     check_dashes(agent_id, instructions)
 
     da = build_declarative_agent(agent_id, spec, instructions, embedded, profile)
     app = build_app_manifest(agent_id, spec, profile)
-    agent_override = (profile.get("agent_overrides") or {}).get(agent_id, {})
-    knowledge_files = agent_override.get("knowledge_files", spec.get("knowledge_files", []))
+    tier, _ = common.licence_tier(da)
+    override = (profile.get("agent_overrides") or {}).get(agent_id, {})
+    knowledge_files = override.get("knowledge_files", spec.get("knowledge_files", []))
+    agent_skills = spec.get("skills", [])
+    if len(agent_skills) > skill_rules.MAX_SKILLS_PER_AGENT:
+        fail(agent_id, f"{len(agent_skills)} skills, the limit is {skill_rules.MAX_SKILLS_PER_AGENT}")
 
     # Wipe first. `--check` promises that rendered/ equals a fresh render, which is only true if
-    # a file that is no longer produced also disappears (an embedded knowledge file left behind by
-    # an earlier --with-embedded-knowledge run, for instance).
+    # a file that is no longer produced also disappears.
     out = dest_root / agent_id
     if out.is_dir():
         shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
-    files: dict[str, str] = {}
 
     for filename, payload in (("declarativeAgent.json", da), ("manifest.json", app)):
         text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
         (out / filename).write_text(text, encoding="utf-8")
-        files[filename] = hashlib.sha256(text.encode("utf-8")).hexdigest()
 
-    # The Agent Builder bridge. Not part of the app package: see package_one.
-    guide = build_guide(agent_id, da, app, profile, knowledge_files)
+    skill_zips = []
+    for skill in agent_skills:
+        copy_skill(agent_id, skill, out / "skills" / skill)
+        version = skill_rules.skill_version(SKILLS / skill) or "0.0"
+        skill_zips.append((skill, f"dist/{profile['id']}/m365/skills/{skill}-{version}.zip"))
+
+    # The Agent Builder bridge. Not part of the app package: see tools/package.py.
+    guide = build_guide(agent_id, da, app, profile, knowledge_files, skill_zips, tier)
     (out / "BUILD-GUIDE.md").write_text(guide, encoding="utf-8")
-    files["BUILD-GUIDE.md"] = hashlib.sha256(guide.encode("utf-8")).hexdigest()
 
     for icon in ("color.png", "outline.png"):
         source = icon_source(profile) / icon
         if source.is_file():
             shutil.copyfile(source, out / icon)
-            files[icon] = hashlib.sha256(source.read_bytes()).hexdigest()
 
     # Knowledge files, staged next to the manifests so they can be dragged straight into Agent
     # Builder. A profile may override the list per agent, because whose standards an agent is
     # grounded in is a publisher decision.
-    override = (profile.get("agent_overrides") or {}).get(agent_id, {})
-    wanted = override.get("knowledge_files", spec.get("knowledge_files", []))
-    if len(wanted) > MAX_UPLOADED_FILES:
-        fail(agent_id, f"{len(wanted)} knowledge files, Agent Builder allows {MAX_UPLOADED_FILES}")
-    if wanted:
+    if len(knowledge_files) > MAX_UPLOADED_FILES:
+        fail(agent_id, f"{len(knowledge_files)} knowledge files, Agent Builder allows {MAX_UPLOADED_FILES}")
+    if knowledge_files:
         pack = out / "knowledge"
         pack.mkdir(parents=True, exist_ok=True)
-        for name in wanted:
-            # A bare name resolves in knowledge/, and "local/x.txt" in the gitignored knowledge
-            # directory where your own documents live.
+        for name in knowledge_files:
+            # A bare name resolves in m365/knowledge/, and "local/x.txt" in the gitignored
+            # knowledge directory where your own documents live.
             source = KNOWLEDGE / name
             if not source.is_file():
                 fail(
                     agent_id,
-                    f"knowledge file not found: knowledge/{name}. Run `just update-knowledge` for "
-                    "an upstream pack, or put your own document in knowledge/local/ and reference "
+                    f"knowledge file not found: m365/knowledge/{name}. Run `just update-knowledge` for "
+                    "an upstream pack, or put your own document in m365/knowledge/local/ and reference "
                     'it as "local/<name>".',
                 )
             if Path(name).suffix.lower() not in EMBEDDED_SUFFIXES:
                 fail(agent_id, f"knowledge file type not supported by Agent Builder: {name}")
-            data = source.read_bytes()
-            flat = Path(name).name
-            (pack / flat).write_bytes(data)
-            files[f"knowledge/{flat}"] = hashlib.sha256(data).hexdigest()
+            shutil.copyfile(source, pack / Path(name).name)
 
     if embedded:
         for item in (spec.get("embedded_knowledge") or {}).get("files", []):
             target = item.get("as") or Path(item["source"]).name
-            data = (ROOT / item["source"]).read_bytes()
-            (out / target).write_bytes(data)
-            files[target] = hashlib.sha256(data).hexdigest()
+            shutil.copyfile(ROOT / item["source"], out / target)
 
+    files = {
+        p.relative_to(out).as_posix(): sha256_file(p) for p in sorted(out.rglob("*")) if p.is_file()
+    }
     used = len(instructions)
     pct = used * 100 // MAX_INSTRUCTIONS
-    print(f"  {agent_id}: instructions {used}/{MAX_INSTRUCTIONS} ({pct}%), {len(files)} files")
-    return files
+    print(
+        f"  {agent_id}: instructions {used}/{MAX_INSTRUCTIONS} ({pct}%), "
+        f"{len(agent_skills)} skill(s), tier {tier}, {len(files)} files"
+    )
+    return {"licence_tier": tier, "skills": agent_skills, "files": files}
 
 
-def package_one(agent_id: str, profile: dict, source_root: Path) -> Path:
-    version = str(profile["package"]["version"])
-    dist = DIST / "m365" if profile["id"] == DEFAULT_PROFILE else DIST / profile["id"] / "m365"
-    dist.mkdir(parents=True, exist_ok=True)
-    target = dist / f"{agent_id}-{version}.zip"
-    source = source_root / agent_id
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
-        for path in sorted(source.iterdir()):
-            # BUILD-GUIDE.md is for a human pasting into Agent Builder, not for the app package.
-            # An unrecognised file in the zip is a validation failure waiting to happen.
-            if path.is_file() and path.suffix.lower() != ".md":
-                zf.write(path, path.name)
-    print(f"  packaged {target.relative_to(ROOT)}")
-    return target
+def tree_drift(fresh: Path, live: Path, label: str) -> list[str]:
+    """Every file that differs between two trees, as `<label>/<path> (reason)`."""
+    def listing(root: Path) -> set[str]:
+        if not root.is_dir():
+            return set()
+        return {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+
+    fresh_files, live_files = listing(fresh), listing(live)
+    drifted = []
+    for name in sorted(fresh_files | live_files):
+        if name not in live_files:
+            drifted.append(f"{label}/{name} (missing)")
+        elif name not in fresh_files:
+            drifted.append(f"{label}/{name} (no longer generated)")
+        elif not filecmp.cmp(fresh / name, live / name, shallow=False):
+            drifted.append(f"{label}/{name} (differs)")
+    return drifted
+
+
+def write_inventory(path: Path, profile_id: str, agents: dict, extra: dict | None = None) -> None:
+    payload = {"profile": profile_id, **(extra or {}), "agents": dict(sorted(agents.items()))}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def render_m365(profile: dict, selected: list[str], args: argparse.Namespace) -> int:
+    available = common.m365_agent_ids()
+    # Cross-agent check over every agent rather than only the selected ones: two agents sharing an
+    # app id collide on install, and rendering one at a time must not hide that.
+    ids: dict[str, list[str]] = {}
+    for agent_id in available:
+        ids.setdefault(app_id_for(agent_id, profile), []).append(agent_id)
+    clashes = {k: v for k, v in ids.items() if len(v) > 1}
+    if clashes:
+        print("\nERROR duplicate app id, which collides on install:", file=sys.stderr)
+        for app_id, owners in sorted(clashes.items()):
+            print(f"  {app_id}: {', '.join(owners)}", file=sys.stderr)
+        return 1
+
+    live_root = common.output_dir(profile["id"], M365_PLATFORM)
+    inventory_extra = {"declarative_agent_version": DA_VERSION, "app_manifest_version": APP_MANIFEST_VERSION}
+    whole = set(selected) == set(available)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        # In --check mode render into a scratch tree and compare. A gate that writes to the thing it
+        # is checking would pass on a second local run even though the commit is still stale.
+        dest_root = Path(tmp) if args.check else live_root
+        verb = "Checking" if args.check else "Rendering"
+        print(
+            f"{verb} {len(selected)} Microsoft 365 agent(s) at declarative agent {DA_VERSION}, "
+            f"app manifest {APP_MANIFEST_VERSION}, profile {profile['id']}:"
+        )
+        inventory: dict[str, dict] = {}
+        try:
+            for agent_id in selected:
+                inventory[agent_id] = render_one(agent_id, profile, args.with_embedded_knowledge, dest_root)
+        except RenderError as exc:
+            print(f"\nERROR {exc}", file=sys.stderr)
+            return 1
+
+        if args.check:
+            drifted: list[str] = []
+            label = live_root.relative_to(ROOT).as_posix()
+            for agent_id in selected:
+                drifted += tree_drift(dest_root / agent_id, live_root / agent_id, f"{label}/{agent_id}")
+            if whole:
+                write_inventory(dest_root / "inventory.json", profile["id"], inventory, inventory_extra)
+                drifted += tree_drift_file(dest_root / "inventory.json", live_root / "inventory.json", label)
+                stale = sorted(
+                    p.name for p in live_root.iterdir() if p.is_dir() and p.name not in available
+                ) if live_root.is_dir() else []
+                drifted += [f"{label}/{name}/ (no longer generated)" for name in stale]
+            return report_drift(drifted, label)
+
+    # Keep inventory.json whole when only some agents were rendered, and drop agents that no longer
+    # exist when all of them were.
+    path = live_root / "inventory.json"
+    previous = {}
+    if not whole and path.is_file():
+        previous = json.loads(path.read_text(encoding="utf-8")).get("agents", {})
+    if whole and live_root.is_dir():
+        for stale in (p for p in live_root.iterdir() if p.is_dir() and p.name not in available):
+            shutil.rmtree(stale)
+    write_inventory(path, profile["id"], {**previous, **inventory}, inventory_extra)
+    return 0
+
+
+def tree_drift_file(fresh: Path, live: Path, label: str) -> list[str]:
+    if not live.is_file():
+        return [f"{label}/{live.name} (missing)"]
+    if not filecmp.cmp(fresh, live, shallow=False):
+        return [f"{label}/{live.name} (differs)"]
+    return []
+
+
+def report_drift(drifted: list[str], label: str) -> int:
+    if drifted:
+        print(
+            f"\nERROR {label}/ does not match a fresh render. If you just edited a profile, a fragment "
+            "or an agent,\n      that is expected: run `just render` to update it (then commit "
+            "it, which is what CI checks).",
+            file=sys.stderr,
+        )
+        print("\nStale:", file=sys.stderr)
+        for key in drifted:
+            print(f"  {key}", file=sys.stderr)
+        return 1
+    print(f"{label}/ is current.")
+    return 0
+
+
+def render_security_copilot(profile: dict, selected: list[str] | None, args: argparse.Namespace) -> int:
+    sca = common.load_sca()
+    if sca is None:
+        print(common.SCA_MISSING)
+        return 0
+    live_root = common.output_dir(profile["id"], SC_PLATFORM, test_mode=args.test_mode)
+    whole = selected is None
+
+    def run(out_dir: Path) -> list[dict] | None:
+        try:
+            return sca.render(profile, ROOT, out_dir, agents=selected, test_mode=args.test_mode)
+        except Exception as exc:  # noqa: BLE001 (sca raises its own error types; report them plainly)
+            print(f"\nERROR security-copilot: {type(exc).__name__}: {exc}", file=sys.stderr)
+            return None
+
+    mode = " in test mode" if args.test_mode else ""
+    if args.check:
+        print(f"Checking Security Copilot agents, profile {profile['id']}:")
+        with tempfile.TemporaryDirectory() as tmp:
+            fresh = Path(tmp) / "out"
+            entries = run(fresh)
+            if entries is None:
+                return 1
+            write_inventory(fresh / "inventory.json", profile["id"], index_entries(entries))
+            label = live_root.relative_to(ROOT).as_posix()
+            drifted = tree_drift(fresh, live_root, label) if whole else []
+            if not whole:
+                for agent_id in selected or []:
+                    drifted += tree_drift(fresh / agent_id, live_root / agent_id, f"{label}/{agent_id}")
+            return report_drift(drifted, label)
+
+    print(f"Rendering Security Copilot agents{mode}, profile {profile['id']}:")
+    if whole and live_root.is_dir():
+        shutil.rmtree(live_root)
+    entries = run(live_root)
+    if entries is None:
+        return 1
+    write_inventory(live_root / "inventory.json", profile["id"], index_entries(entries))
+    print(f"  {len(entries)} agent(s) into {live_root.relative_to(ROOT).as_posix()}/")
+    return 0
+
+
+def index_entries(entries: list[dict]) -> dict:
+    """Inventory entries keyed by agent id, whatever key name the Security Copilot renderer uses."""
+    indexed = {}
+    for number, entry in enumerate(entries):
+        key = str(entry.get("id") or entry.get("agent") or entry.get("name") or number)
+        indexed[key] = entry
+    return indexed
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Render declarative agents from a branding profile.")
+    parser = argparse.ArgumentParser(description="Render the agents for one profile.")
     parser.add_argument("agents", nargs="*", help="agent ids to render (default: all)")
-    parser.add_argument(
-        "--profile",
-        default=DEFAULT_PROFILE,
-        help="branding profile in profiles/<name>.yaml (default: %(default)s)",
-    )
+    parser.add_argument("--profile", default=DEFAULT_PROFILE, help="profiles/<name>.yaml")
+    parser.add_argument("--platform", choices=("all", *common.PLATFORMS), default="all")
     parser.add_argument("--check", action="store_true", help="fail if rendered/ differs from a fresh render")
-    parser.add_argument("--package", action="store_true", help="also write the app package zips")
+    parser.add_argument(
+        "--test-mode",
+        action="store_true",
+        help="Security Copilot only: datasets and lists become canonical tables, into build/test/<profile>/",
+    )
     parser.add_argument(
         "--with-embedded-knowledge",
         action="store_true",
@@ -732,99 +887,38 @@ def main() -> int:
             file=sys.stderr,
         )
         return 2
+    if args.test_mode and args.check:
+        print("--test-mode output is never committed, so --check does not apply to it", file=sys.stderr)
+        return 2
 
     try:
-        profile = load_profile(args.profile)
-    except RenderError as exc:
+        profile = common.load_profile(args.profile)
+    except common.ProfileError as exc:
         print(f"ERROR {exc}", file=sys.stderr)
         return 2
 
-    available = sorted(p.name for p in AGENTS.iterdir() if (p / "agent.yaml").is_file())
-    selected = args.agents or available
-    unknown = [a for a in selected if a not in available]
+    m365_ids, sc_ids = common.m365_agent_ids(), common.sc_agent_ids()
+    unknown = [a for a in args.agents if a not in m365_ids and a not in sc_ids]
     if unknown:
         print(f"unknown agent(s): {', '.join(unknown)}", file=sys.stderr)
-        print(f"available: {', '.join(available)}", file=sys.stderr)
+        print(f"Microsoft 365: {', '.join(m365_ids)}", file=sys.stderr)
+        print(f"Security Copilot: {', '.join(sc_ids) or '(none)'}", file=sys.stderr)
         return 2
 
-    # Cross-agent check over every agent rather than only the selected ones: two agents sharing an
-    # app id collide on install, and rendering one at a time must not hide that.
-    ids: dict[str, list[str]] = {}
-    for agent_id in available:
-        try:
-            ids.setdefault(app_id_for(agent_id, profile), []).append(agent_id)
-        except RenderError as exc:
-            print(f"ERROR {exc}", file=sys.stderr)
-            return 1
-    clashes = {k: v for k, v in ids.items() if len(v) > 1}
-    if clashes:
-        print("\nERROR duplicate app id, which collides on install:", file=sys.stderr)
-        for app_id, owners in sorted(clashes.items()):
-            print(f"  {app_id}: {', '.join(owners)}", file=sys.stderr)
-        return 1
+    platforms = common.PLATFORMS if args.platform == "all" else (args.platform,)
+    if args.test_mode:
+        platforms = (SC_PLATFORM,)
 
-    live_root = RENDERED if args.profile == DEFAULT_PROFILE else BUILD / args.profile / "m365"
-
-    with tempfile.TemporaryDirectory() as tmp:
-        # In --check mode render into a scratch tree and compare. A gate that writes to the thing it
-        # is checking would pass on a second local run even though the commit is still stale.
-        dest_root = Path(tmp) if args.check else live_root
-        verb = "Checking" if args.check else "Rendering"
-        print(f"{verb} {len(selected)} agent(s) at schema {SCHEMA_VERSION}, profile {args.profile}:")
-        inventory: dict[str, dict] = {}
-        try:
-            for agent_id in selected:
-                inventory[agent_id] = render_one(agent_id, profile, args.with_embedded_knowledge, dest_root)
-        except RenderError as exc:
-            print(f"\nERROR {exc}", file=sys.stderr)
-            return 1
-        except KeyError as exc:
-            print(f"\nERROR missing required key in agent.yaml: {exc}", file=sys.stderr)
-            return 1
-
-        if args.check:
-            drifted: list[str] = []
-            for agent_id in selected:
-                fresh_dir, check_dir = dest_root / agent_id, live_root / agent_id
-                fresh = {p.name: p.read_bytes() for p in fresh_dir.glob("*") if p.is_file()}
-                live = (
-                    {p.name: p.read_bytes() for p in check_dir.glob("*") if p.is_file()}
-                    if check_dir.is_dir()
-                    else {}
-                )
-                for name in sorted(set(fresh) | set(live)):
-                    if name not in live:
-                        drifted.append(f"rendered/{agent_id}/{name} (missing)")
-                    elif name not in fresh:
-                        drifted.append(f"rendered/{agent_id}/{name} (no longer generated)")
-                    elif fresh[name] != live[name]:
-                        drifted.append(f"rendered/{agent_id}/{name} (differs)")
-            if drifted:
-                print(
-                    "\nERROR rendered/ does not match a fresh render. If you just edited a profile "
-                    "or a fragment,\n      that is expected: run `just render` to update it "
-                    "(then commit it, which is what CI checks).",
-                    file=sys.stderr,
-                )
-                print("\nStale:", file=sys.stderr)
-                for key in drifted:
-                    print(f"  {key}", file=sys.stderr)
-                return 1
-            print("rendered/ is current.")
-            return 0
-
-    inv_text = json.dumps(
-        {"schema_version": SCHEMA_VERSION, "profile": args.profile, "agents": inventory},
-        indent=2,
-        ensure_ascii=False,
-    ) + "\n"
-    (live_root / "inventory.json").write_text(inv_text, encoding="utf-8")
-
-    if args.package:
-        for agent_id in selected:
-            package_one(agent_id, profile, live_root)
-
-    return 0
+    status = 0
+    if M365_PLATFORM in platforms:
+        selected = [a for a in args.agents if a in m365_ids] if args.agents else m365_ids
+        if selected:
+            status |= render_m365(profile, selected, args)
+    if SC_PLATFORM in platforms and not status:
+        selected_sc = [a for a in args.agents if a in sc_ids] if args.agents else None
+        if not args.agents or selected_sc:
+            status |= render_security_copilot(profile, selected_sc, args)
+    return status
 
 
 if __name__ == "__main__":
