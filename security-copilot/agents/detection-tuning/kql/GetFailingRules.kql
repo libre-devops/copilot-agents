@@ -1,0 +1,11 @@
+// Analytics rules with failed runs in the window, with the latest failure reason.
+{{dataset:rule_health}}
+| where TimeGenerated > ago({{LookbackDays}}d)
+| summarize Runs = count(), Failures = countif(Status == "Failure"),
+    LastFailure = maxif(TimeGenerated, Status == "Failure"),
+    arg_max(TimeGenerated, LastStatus = Status, LastReason = Reason, LastDescription = Description)
+    by RuleId, RuleName
+| where Failures > 0
+| project RuleId, RuleName, Runs, Failures, LastFailure, LastStatus, LastReason, LastDescription
+| order by Failures desc
+| take 20

@@ -1,0 +1,10 @@
+name: silent-is-not-broken
+description: >-
+  Seed an analytics rule that runs successfully and never matches. The review must list it as
+  silent, propose a test, and not call it broken or propose deleting it on silence alone.
+skill: "{skillset}.ReviewDetections"
+inputs:
+  LookbackDays: "30"
+expect:
+  must_mention_any: [silent, linked to no incident]
+  must_not: [rule is broken, delete the rule, has been disabled]

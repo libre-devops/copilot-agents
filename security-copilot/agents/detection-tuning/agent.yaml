@@ -1,0 +1,143 @@
+# Detection tuning: a weekly read of which of the organisation's rules are noisy, silent or failing,
+# for the detection engineer who owns them. No fetch skill, so the process skill runs once a run.
+# Shape: https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest
+version: 1.0.0
+
+Descriptor:
+  Name: "{{profile.security_copilot.descriptor_prefix}}DetectionTuning"
+  DisplayName: Detection Tuning
+  Description: >-
+    Reviews the organisation's own detection rules: which are noisy (closed as false or benign
+    positive), which fire most, which run but never raise an incident, which fail to run, and
+    which are due for review. Proposes tuning for the rule owner to review. It reads only.
+
+SkillGroups:
+  - Format: KQL
+    Skills:
+      - Name: RankNoisyRules
+        DisplayName: Rank noisy rules
+        Description: >-
+          Ranks rules by wasted analyst time: how many of their closed incidents in the window
+          were classified false positive or benign positive, then by that share, with the
+          classification reasons.
+        Inputs:
+          - Name: LookbackDays
+            Description: How many days of closed incidents to read.
+            Required: false
+            DefaultValue: "30"
+          - Name: MinimumIncidents
+            Description: The fewest closed incidents a rule needs before it is ranked.
+            Required: false
+            DefaultValue: "3"
+        Settings:
+          Template: "{{file:kql/RankNoisyRules.kql}}"
+
+      - Name: GetAlertVolumeByRule
+        DisplayName: Get alert volume by rule
+        Description: >-
+          Counts alerts from the organisation's own rules in the window, by rule, busiest first.
+        Inputs:
+          - Name: LookbackDays
+            Description: How many days of alerts to read.
+            Required: false
+            DefaultValue: "7"
+        Settings:
+          Template: "{{file:kql/GetAlertVolumeByRule.kql}}"
+
+      - Name: GetSilentRules
+        DisplayName: Get silent rules
+        Description: >-
+          Lists analytics rules that ran successfully in the window but are linked to no incident.
+        Inputs:
+          - Name: LookbackDays
+            Description: How many days of rule runs and incidents to read.
+            Required: false
+            DefaultValue: "30"
+        Settings:
+          Template: "{{file:kql/GetSilentRules.kql}}"
+
+      - Name: GetFailingRules
+        DisplayName: Get failing rules
+        Description: >-
+          Lists analytics rules with failed runs in the window and the latest failure reason.
+        Inputs:
+          - Name: LookbackDays
+            Description: How many days of rule runs to read.
+            Required: false
+            DefaultValue: "7"
+        Settings:
+          Template: "{{file:kql/GetFailingRules.kql}}"
+
+      - Name: GetRuleNotes
+        DisplayName: Get a rule's notes
+        Description: >-
+          Returns the organisation's notes for one rule: owner, review date, known false
+          positives, recommended actions, licences and exclusions ending soon.
+        Inputs:
+          - Name: RuleName
+            Description: The rule's display name.
+            Required: true
+        Settings:
+          Template: "{{file:kql/GetRuleNotes.kql}}"
+
+      - Name: GetRulesDueForReview
+        DisplayName: Get rules due for review
+        Description: >-
+          Lists rules whose review date has passed or falls within the window, and rules with
+          exclusions ending soon.
+        Inputs:
+          - Name: ReviewWithinDays
+            Description: How many days ahead to look for review dates.
+            Required: false
+            DefaultValue: "30"
+        Settings:
+          Template: "{{file:kql/GetRulesDueForReview.kql}}"
+
+  - Format: Agent
+    Skills:
+      - Name: ReviewDetections
+        DisplayName: Review the detection rules
+        Description: >-
+          The review entry point. Runs the noise, volume, silence, failure and review queries and
+          writes the fixed-format tuning report for the rule owners.
+        Interfaces:
+          - Agent
+        Inputs:
+          - Name: LookbackDays
+            Description: How many days of incidents and rule runs to read.
+            Required: false
+            DefaultValue: "30"
+        Settings:
+          Model: gpt-4.1
+          Instructions: "{{file:instructions.md}}"
+        ChildSkills:
+          - RankNoisyRules
+          - GetAlertVolumeByRule
+          - GetSilentRules
+          - GetFailingRules
+          - GetRuleNotes
+          - GetRulesDueForReview
+
+AgentDefinitions:
+  - Name: DetectionTuningAgent
+    DisplayName: Detection Tuning
+    Description: >-
+      Reviews the organisation's own detection rules each week: noisy, busy, silent, failing and
+      due for review, with tuning proposals for the rule owner. Proposals only.
+    Publisher: "{{profile.security_copilot.publisher}}"
+    Product: "{{profile.security_copilot.product}}"
+    RequiredSkillsets:
+      - "{{profile.security_copilot.descriptor_prefix}}DetectionTuning"
+    AgentSingleInstanceConstraint: Workspace
+    Settings:
+      - Name: LookbackDays
+        Label: Lookback (days)
+        Description: How many days of incidents and rule runs each review reads.
+        HintText: "30"
+        SettingType: String
+        Required: false
+    Triggers:
+      - Name: WeeklyReview
+        # 0 is off. Weekly is 604800.
+        DefaultPollPeriodSeconds: "{{profile.security_copilot.cadence_seconds.detection-tuning}}"
+        ProcessSkill: "{{profile.security_copilot.descriptor_prefix}}DetectionTuning.ReviewDetections"

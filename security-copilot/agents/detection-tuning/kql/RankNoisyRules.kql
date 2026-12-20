@@ -1,0 +1,19 @@
+// Rules ranked by wasted analyst time: how many of their closed incidents were classified false
+// or benign positive, then by the share of their incidents that were.
+{{dataset:incidents}}
+| where Status == "Closed" and ClosedTime > ago({{LookbackDays}}d)
+| mv-expand RuleId = RuleIds to typeof(string)
+| where isnotempty(RuleId)
+| summarize Incidents = dcount(IncidentId),
+    FalsePositive = dcountif(IncidentId, Classification == "FalsePositive"),
+    BenignPositive = dcountif(IncidentId, Classification == "BenignPositive"),
+    TruePositive = dcountif(IncidentId, Classification == "TruePositive"),
+    Undetermined = dcountif(IncidentId, Classification == "Undetermined" or isempty(Classification)),
+    Reasons = make_set_if(ClassificationReason, Classification in ("FalsePositive", "BenignPositive"), 5),
+    SampleTitles = make_set(Title, 3)
+    by RuleId
+| where Incidents >= toint("{{MinimumIncidents}}")
+| extend Wasted = FalsePositive + BenignPositive
+| extend NoiseRate = round(todouble(Wasted) / Incidents, 2)
+| order by Wasted desc, NoiseRate desc
+| take 15

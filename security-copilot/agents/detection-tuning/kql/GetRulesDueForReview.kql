@@ -1,0 +1,7 @@
+// Rules whose review date has passed or falls within the window, or with exclusions ending soon.
+{{dataset:detection_catalogue}}
+| where ReviewBy < now() + {{ReviewWithinDays}}d or isnotempty(ExclusionsEndingSoon)
+| extend Overdue = ReviewBy < now()
+| project RuleName, Owner, ReviewBy, Overdue, ExclusionsEndingSoon
+| order by ReviewBy asc
+| take 20

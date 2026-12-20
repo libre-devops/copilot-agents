@@ -1,0 +1,27 @@
+cases:
+  - name: The rule whose incidents are mostly false positives ranks first
+    inputs: {LookbackDays: "30", MinimumIncidents: "2"}
+    expect: rows
+    count: 2
+    columns: [RuleId, Incidents, FalsePositive, BenignPositive, TruePositive, Wasted, NoiseRate, Reasons]
+    output:
+      - {RuleId: rule-noisy, Incidents: 3, FalsePositive: 2, BenignPositive: 1, Wasted: 3, NoiseRate: 1.0}
+      - {RuleId: rule-good, Incidents: 2, TruePositive: 2, NoiseRate: 0.0}
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: Noisy, Severity: Low, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, ClassificationReason: IncorrectAlertLogic, RuleIds: ["rule-noisy"]}
+        - {IncidentId: i2, IncidentNumber: 2, Title: Noisy, Severity: Low, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, ClassificationReason: InaccurateData, RuleIds: ["rule-noisy"]}
+        - {IncidentId: i3, IncidentNumber: 3, Title: Noisy, Severity: Low, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: BenignPositive, ClassificationReason: SuspiciousButExpected, RuleIds: ["rule-noisy"]}
+        - {IncidentId: i4, IncidentNumber: 4, Title: Good, Severity: High, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: TruePositive, RuleIds: ["rule-good"]}
+        - {IncidentId: i5, IncidentNumber: 5, Title: Good, Severity: High, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: TruePositive, RuleIds: ["rule-good"]}
+        - {IncidentId: i6, IncidentNumber: 6, Title: Rare, Severity: High, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, RuleIds: ["rule-rare"]}
+  - name: Open incidents, old closures and rules under the minimum are not ranked
+    inputs: {LookbackDays: "30", MinimumIncidents: "2"}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: i6, IncidentNumber: 6, Title: Rare, Severity: High, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, RuleIds: ["rule-rare"]}
+        - {IncidentId: i7, IncidentNumber: 7, Title: Open, Severity: High, Status: Active, CreatedTime: -5d, RuleIds: ["rule-open"]}
+        - {IncidentId: i8, IncidentNumber: 8, Title: Open, Severity: High, Status: New, CreatedTime: -5d, RuleIds: ["rule-open"]}
+        - {IncidentId: i9, IncidentNumber: 9, Title: Old, Severity: High, Status: Closed, CreatedTime: -50d, ClosedTime: -45d, Classification: FalsePositive, RuleIds: ["rule-old"]}
+        - {IncidentId: i10, IncidentNumber: 10, Title: Old, Severity: High, Status: Closed, CreatedTime: -50d, ClosedTime: -45d, Classification: FalsePositive, RuleIds: ["rule-old"]}

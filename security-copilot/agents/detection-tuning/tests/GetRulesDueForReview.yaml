@@ -1,0 +1,30 @@
+cases:
+  - name: An overdue review and an ending exclusion are listed, earliest first
+    inputs: {ReviewWithinDays: "30"}
+    expect: rows
+    count: 2
+    columns: [RuleName, Owner, ReviewBy, Overdue, ExclusionsEndingSoon]
+    output:
+      - {RuleName: Overdue rule, Overdue: true}
+      - {RuleName: Exclusion rule, Overdue: false, ExclusionsEndingSoon: Finance add-in exclusion ends soon}
+    rows:
+      detection_catalogue:
+        - {RuleName: Overdue rule, Owner: detection-engineering, ReviewBy: -10d}
+        - {RuleName: Exclusion rule, Owner: detection-engineering, ReviewBy: "2099-01-01T00:00:00Z", ExclusionsEndingSoon: Finance add-in exclusion ends soon}
+        - {RuleName: Fine rule, Owner: detection-engineering, ReviewBy: "2099-01-01T00:00:00Z"}
+  - name: A review date inside a long window is due but not overdue
+    description: Test rows cannot sit in the future relative to now, so the window stretches instead.
+    inputs: {ReviewWithinDays: "36500"}
+    expect: rows
+    count: 1
+    output:
+      - {RuleName: Due rule, Overdue: false}
+    rows:
+      detection_catalogue:
+        - {RuleName: Due rule, Owner: detection-engineering, ReviewBy: "2099-01-01T00:00:00Z"}
+  - name: Reviews well in the future without ending exclusions are not listed
+    inputs: {ReviewWithinDays: "30"}
+    expect: no_rows
+    rows:
+      detection_catalogue:
+        - {RuleName: Fine rule, Owner: detection-engineering, ReviewBy: "2099-01-01T00:00:00Z"}

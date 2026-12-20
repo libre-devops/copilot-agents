@@ -1,0 +1,14 @@
+// Analytics rules that ran successfully in the window but are linked to no incident in it.
+// Silence can mean a rule that works and nothing happened, or a rule that can no longer match.
+let window = {{LookbackDays}}d;
+let linked = {{dataset:incidents}}
+    | where CreatedTime > ago(window)
+    | mv-expand RuleId = RuleIds to typeof(string)
+    | where isnotempty(RuleId)
+    | distinct RuleId;
+{{dataset:rule_health}}
+| where TimeGenerated > ago(window) and Status == "Success"
+| summarize SuccessfulRuns = count(), LastRun = max(TimeGenerated) by RuleId, RuleName
+| join kind=leftanti linked on RuleId
+| order by SuccessfulRuns desc
+| take 20

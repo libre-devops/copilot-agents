@@ -1,0 +1,23 @@
+cases:
+  - name: Own rules are counted per rule, busiest first
+    inputs: {LookbackDays: "7"}
+    expect: rows
+    count: 2
+    columns: [RuleName, RuleId, Alerts, DaysWithAlerts, AlertsPerDay]
+    output:
+      - {RuleName: New inbox rule, Alerts: 3, DaysWithAlerts: 2}
+      - {RuleName: Encoded PowerShell, Alerts: 1}
+    rows:
+      alerts:
+        - {AlertId: a1, TimeGenerated: -1h, Title: New inbox rule, Severity: Low, RuleName: New inbox rule, IsOwnDetection: true}
+        - {AlertId: a2, TimeGenerated: -2h, Title: New inbox rule, Severity: Low, RuleName: New inbox rule, IsOwnDetection: true}
+        - {AlertId: a3, TimeGenerated: -50h, Title: New inbox rule, Severity: Low, RuleName: New inbox rule, IsOwnDetection: true}
+        - {AlertId: a4, TimeGenerated: -3h, Title: Encoded PowerShell, Severity: High, RuleName: Encoded PowerShell, IsOwnDetection: true}
+        - {AlertId: a5, TimeGenerated: -3h, Title: Microsoft alert, Severity: High, RuleName: Microsoft alert, IsOwnDetection: false}
+  - name: Microsoft's alerts and old alerts are not counted
+    inputs: {LookbackDays: "7"}
+    expect: no_rows
+    rows:
+      alerts:
+        - {AlertId: a5, TimeGenerated: -3h, Title: Microsoft alert, Severity: High, RuleName: Microsoft alert, IsOwnDetection: false}
+        - {AlertId: a6, TimeGenerated: -10d, Title: Old, Severity: High, RuleName: Old, IsOwnDetection: true}

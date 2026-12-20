@@ -1,0 +1,21 @@
+cases:
+  - name: A rule with failed runs is listed with its latest reason
+    inputs: {LookbackDays: "7"}
+    expect: rows
+    count: 1
+    columns: [RuleId, RuleName, Runs, Failures, LastReason]
+    output:
+      - {RuleId: rule-broken, Runs: 3, Failures: 2, LastStatus: Failure, LastReason: Table not found}
+    rows:
+      rule_health:
+        - {TimeGenerated: -3d, RuleId: rule-broken, RuleName: Broken rule, Status: Success}
+        - {TimeGenerated: -2d, RuleId: rule-broken, RuleName: Broken rule, Status: Failure, Reason: Query timed out}
+        - {TimeGenerated: -1d, RuleId: rule-broken, RuleName: Broken rule, Status: Failure, Reason: Table not found}
+        - {TimeGenerated: -1d, RuleId: rule-ok, RuleName: Healthy rule, Status: Success}
+  - name: Healthy rules and old failures are not listed
+    inputs: {LookbackDays: "7"}
+    expect: no_rows
+    rows:
+      rule_health:
+        - {TimeGenerated: -1d, RuleId: rule-ok, RuleName: Healthy rule, Status: Success}
+        - {TimeGenerated: -20d, RuleId: rule-old, RuleName: Old failure, Status: Failure, Reason: Query timed out}

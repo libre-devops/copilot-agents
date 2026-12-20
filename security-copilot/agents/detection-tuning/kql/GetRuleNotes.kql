@@ -1,0 +1,6 @@
+// The organisation's notes for one rule: owner, review date, known false positives, actions.
+{{dataset:detection_catalogue}}
+| where RuleName =~ "{{RuleName}}"
+| project RuleName, Owner, ReviewBy, FalsePositives, RecommendedActions, Licences,
+    ExclusionsEndingSoon
+| take 1

@@ -1,0 +1,22 @@
+cases:
+  - name: A rule that runs but has no incident is silent; a rule with an incident is not
+    inputs: {LookbackDays: "30"}
+    expect: rows
+    count: 1
+    columns: [RuleId, RuleName, SuccessfulRuns, LastRun]
+    output:
+      - {RuleId: rule-silent, SuccessfulRuns: 2}
+    rows:
+      rule_health:
+        - {TimeGenerated: -1d, RuleId: rule-silent, RuleName: Silent rule, Status: Success}
+        - {TimeGenerated: -2d, RuleId: rule-silent, RuleName: Silent rule, Status: Success}
+        - {TimeGenerated: -1d, RuleId: rule-busy, RuleName: Busy rule, Status: Success}
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: Busy, Severity: High, Status: New, CreatedTime: -1d, RuleIds: ["rule-busy"]}
+  - name: A rule that only failed is not reported as silent
+    description: Failing rules are GetFailingRules' job; silence needs a successful run.
+    inputs: {LookbackDays: "30"}
+    expect: no_rows
+    rows:
+      rule_health:
+        - {TimeGenerated: -1d, RuleId: rule-broken, RuleName: Broken rule, Status: Failure, Reason: Query timed out}
