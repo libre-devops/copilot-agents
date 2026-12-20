@@ -1,0 +1,108 @@
+#Requires -Version 7.4
+<#
+.SYNOPSIS
+    Removes the containers in one storage account that have not changed since a cut-off.
+.DESCRIPTION
+    Signs in with the managed identity, lists the containers and removes those last modified
+    before the cut-off. No key is read or stored. Supports -WhatIf and -Confirm.
+.PARAMETER StorageAccountName
+    The storage account to clean.
+.PARAMETER OlderThanDays
+    The age, in days, after which a container is removed.
+.EXAMPLE
+    ./Remove-StaleContainer.ps1 -StorageAccountName sthwuksprd01 -OlderThanDays 30 -WhatIf
+#>
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [Parameter(Mandatory)]
+    [ValidatePattern('^[a-z0-9]{3,24}$')]
+    [string]$StorageAccountName,
+
+    [ValidateRange(1, 3650)]
+    [int]$OlderThanDays = 90
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+function Get-HwStaleContainer {
+    <#
+    .SYNOPSIS
+        Returns the containers last modified before a date.
+    .DESCRIPTION
+        Reads every container in the storage context and returns the name and last change of
+        each one older than the date given.
+    .PARAMETER Context
+        The storage context, from New-AzStorageContext.
+    .PARAMETER Before
+        The cut-off date.
+    .EXAMPLE
+        Get-HwStaleContainer -Context $context -Before (Get-Date).AddDays(-30)
+    .OUTPUTS
+        PSCustomObject with Name and LastModified.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [object]$Context,
+
+        [Parameter(Mandatory)]
+        [datetime]$Before
+    )
+
+    Get-AzStorageContainer -Context $Context |
+        Where-Object { $_.LastModified -lt $Before } |
+        ForEach-Object {
+            [pscustomobject]@{
+                Name         = $_.Name
+                LastModified = $_.LastModified
+            }
+        }
+}
+
+function Remove-HwStaleContainer {
+    <#
+    .SYNOPSIS
+        Removes a container, asking first when -Confirm is given.
+    .DESCRIPTION
+        Takes container names from the pipeline and removes each one behind a ShouldProcess
+        gate, so -WhatIf shows what would go.
+    .PARAMETER Name
+        The container name.
+    .PARAMETER Context
+        The storage context, from New-AzStorageContext.
+    .EXAMPLE
+        Get-HwStaleContainer -Context $context -Before $cutOff | Remove-HwStaleContainer -Context $context -WhatIf
+    .OUTPUTS
+        None.
+    #>
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    param(
+        [Parameter(Mandatory, ValueFromPipelineByPropertyName)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Name,
+
+        [Parameter(Mandatory)]
+        [object]$Context
+    )
+
+    process {
+        if ($PSCmdlet.ShouldProcess($Name, 'Remove container')) {
+            Remove-AzStorageContainer -Name $Name -Context $Context -Force
+        }
+    }
+}
+
+Connect-AzAccount -Identity | Out-Null
+$context = New-AzStorageContext -StorageAccountName $StorageAccountName -UseConnectedAccount
+$cutOff = (Get-Date).AddDays(-$OlderThanDays)
+
+try {
+    Get-HwStaleContainer -Context $context -Before $cutOff |
+        Remove-HwStaleContainer -Context $context
+}
+catch {
+    Write-Error -ErrorRecord $_
+    throw
+}

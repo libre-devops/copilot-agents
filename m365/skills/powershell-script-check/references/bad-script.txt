@@ -1,0 +1,50 @@
+param(
+    $Environment,
+    [string]$Password
+)
+
+Install-Module Az
+
+function Fetch-HwStorageAccounts {
+    param([string]$ResourceGroupName)
+    gci | ? { $_.Name -like 'st*' } | % { $_.Name }
+    Get-AzStorageAccount -ResourceGroupName $ResourceGroupName | Format-Table
+}
+
+function Create-Report {
+    [CmdletBinding()]
+    param([string]$Title)
+    Write-Host "Report: $Title"
+    ls | sort
+}
+
+function Remove-HwStaleBlob {
+    [CmdletBinding()]
+    param([string]$Name)
+    Remove-AzStorageBlob -Blob $Name
+}
+
+function Set-HwTag {
+    [CmdletBinding(SupportsShouldProcess)]
+    param([string]$Name)
+    Update-AzTag -ResourceId $Name -Tag @{ owner = 'platform' } -Operation Merge
+}
+
+function Invoke-HwCleanup {
+    [CmdletBinding()]
+    param([string]$Path)
+    Remove-Item -Path $Path -Recurse -ErrorAction SilentlyContinue
+    if ($?) { $global:CleanupDone = $true }
+}
+
+$clientSecret = 'not-a-real-secret'
+$securePassword = ConvertTo-SecureString 'not-a-real-password' -AsPlainText -Force
+$connection = "DefaultEndpointsProtocol=https;AccountName=example;AccountKey=bm90LWEta2V5"
+$command = "Get-ChildItem $Environment"
+Invoke-Expression $command
+
+try {
+    Connect-AzAccount -ServicePrincipal `
+        -Tenant $Environment
+}
+catch { }
