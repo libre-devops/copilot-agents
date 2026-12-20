@@ -142,7 +142,7 @@ SOURCE_ERRORS = [
         "Name: DefenderTriageAgent",
         "contains Microsoft product names ['defender']",
     ),
-    ("agent.yaml", "Name: GetSignInContext\n", "Name: Skill_01\n", "skill name Skill_01 does not describe"),
+    ("agent.yaml", "Name: GetOpenAlerts\n", "Name: Skill_01\n", "skill name Skill_01 does not describe"),
     ("agent.yaml", "            Description: Title of the alert.\n", "", "input Title has no Description"),
     (
         "agent.yaml",
@@ -480,3 +480,14 @@ def test_an_adapter_that_reads_a_table_still_needs_a_rows_case(repo, profile):
     (repo / "datasets" / "tests" / "quiet_list.sentinel.yaml").write_text(NO_ROWS_ONLY, encoding="utf-8")
     _, warnings = run(profile, repo)
     assert warnings == ["datasets/tests/quiet_list.sentinel.yaml: needs at least one case with expect: rows"]
+
+
+def test_a_non_string_default_value_in_the_output_fails(repo, profile):
+    out = sca.output_dir("default", repo)
+    sca.render(profile, repo, out)
+    path = out / AGENT / "AgentManifest.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert "DefaultValue: '24'" in text
+    path.write_text(text.replace("DefaultValue: '24'", "DefaultValue: 24", 1), encoding="utf-8")
+    errors, _ = run(profile, repo, render=False)
+    assert "DefaultValue: 24 is not of type 'string'" in joined(errors).replace("schema: SkillGroups", "")

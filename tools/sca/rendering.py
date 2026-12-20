@@ -12,7 +12,8 @@ AgentDefinitions) plus a `version` key and four render-time substitutions:
 - {{list:<name>}} in KQL becomes the profile's reference list, a one-column `Value` table.
 
 Then the renderer removes every skill that reads a dataset or list the profile turns off (and
-its ChildSkills entries), fills {{not_configured}}, sets each KQL skill's Target from what it
+its ChildSkills entries, and every {{if skill:<name>}} block, see conditions.py), fills
+{{not_configured}}, writes every DefaultValue as a string, sets each KQL skill's Target from what it
 reads (Sentinel targets take their workspace from Descriptor.Settings), and normalises the shape
 to what the portal's own export writes: `Format: Agent`, `DefaultPollPeriodSeconds`.
 """
@@ -51,6 +52,7 @@ from .common import (
     rel,
     substitute_profile,
 )
+from .conditions import apply_conditions
 from .datasets import Dataset, Resolution, canonical_table, load_datasets, resolve_dataset, resolve_list
 
 ALL_CONFIGURED = "All datasets this agent reads are configured in this deployment."
@@ -288,7 +290,9 @@ def build_agent(
                     raise ScaError(f"{where}: skill {info.name}: {exc}") from None
 
     built = BuiltAgent(agent_id, version, source, skills, resolutions)
+    known = set(skills)
     if test_mode:
+        manifest = map_strings(manifest, lambda s: apply_conditions(s, known, known, where))
         _test_mode(built, manifest, datasets, where)
         return built
 
@@ -334,6 +338,9 @@ def build_agent(
                 skill["ChildSkills"] = kept
             else:
                 del skill["ChildSkills"]
+    # {{if skill:X}} blocks go with their skill.
+    present = known - set(removed)
+    manifest = map_strings(manifest, lambda s: apply_conditions(s, present, known, where))
 
     # Datasets, lists and targets.
     need_sentinel = False
@@ -427,6 +434,7 @@ def build_agent(
                 "PromptSkill"
             )
             trigger["DefaultPollPeriodSeconds"] = 0 if interactive else cadence
+    _string_defaults(manifest, where)
 
     manifest = map_strings(manifest, yamlout.normalise_text)
     for text in iter_strings(manifest):
@@ -446,6 +454,28 @@ def build_agent(
     )
     built.text = header + yamlout.dump(built.manifest)
     return built
+
+
+def _string_defaults(manifest: dict, where: str) -> None:
+    """Every DefaultValue is a string, also when the profile value behind it is a number."""
+    holders = list((manifest.get("Descriptor") or {}).get("Settings") or [])
+    for _, skill in iter_skills(manifest):
+        holders += skill.get("Inputs") or []
+    for definition in manifest.get("AgentDefinitions") or []:
+        holders += definition.get("Settings") or []
+    for item in holders:
+        if not isinstance(item, dict) or "DefaultValue" not in item:
+            continue
+        value = item["DefaultValue"]
+        if isinstance(value, bool):
+            item["DefaultValue"] = "true" if value else "false"
+        elif isinstance(value, int | float):
+            item["DefaultValue"] = str(value)
+        elif not isinstance(value, str):
+            raise ScaError(
+                f"{where}: {item.get('Name')} DefaultValue must be a string, number or true/false, "
+                f"got {value!r}; leave the key out for no default"
+            )
 
 
 def _test_mode(built: BuiltAgent, manifest: dict, datasets: dict[str, Dataset], where: str) -> None:
