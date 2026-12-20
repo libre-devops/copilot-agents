@@ -9,9 +9,13 @@
 #   just package                 # the Libre DevOps agents, into dist/default/
 #   just package example         # the same agents under the example profile, into dist/example/
 #
-# Install just with either:
+# just comes with the project environment (`uv sync`), so `uv run just <recipe>` needs nothing else.
+# To call `just` directly, install it with either:
 #   brew install just
-#   uv tool add rust-just     # then call recipes as: uv run just <recipe>
+#   uv tool install rust-just
+#
+# Platforms: Linux and macOS. On Windows, use WSL. Recipes run in `sh`, and actionlint and
+# secret-scan fetch Linux x86_64 releases, so on macOS install those two with brew instead.
 #
 # Shebang recipes run from the system temp folder. If it is mounted noexec they fail with
 # "Permission denied (os error 13)": mkdir -p .cache/just and set JUST_TEMPDIR="$PWD/.cache/just".
@@ -58,10 +62,16 @@ package profile="default":
     uv run tools/lint.py --profile {{profile}}
     uv run tools/package.py --profile {{profile}}
 
-# The offline gate for the default profile: the drift gate (render --check) then lint.
+# The offline gate for the default profile: the drift gate (render --check), lint, and AGENTS.md
+# against AI.md.
 validate:
     uv run tools/render.py --check
     uv run tools/lint.py
+    uv run tools/ai_instructions.py --check
+
+# Write AGENTS.md from AI.md. Edit AI.md; CLAUDE.md imports it.
+ai:
+    uv run tools/ai_instructions.py
 
 # pytest for the tools and for every skill's scripts. No network.
 test *args:
@@ -101,22 +111,7 @@ rebrand *args:
 # Rebrand a scratch copy of this checkout with fixed values, then run the gate there. Proves a fork
 # can rebrand and still pass. Your checkout is not touched.
 rebrand-check:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    scratch="$(mktemp -d)"
-    trap 'rm -rf "$scratch"' EXIT
-    # Files deleted but not yet staged are still listed, so copy only what exists.
-    git ls-files -co --exclude-standard -z \
-      | while IFS= read -r -d '' f; do [ -f "$f" ] && printf '%s\0' "$f"; done \
-      | xargs -0 cp --parents -t "$scratch"
-    cd "$scratch"
-    git init -q
-    uv run --project "{{justfile_directory()}}" tools/rebrand.py --force --no-render \
-      --org "Acme Corp" --slug acme-corp --domain acme.example --short ACME --infix acm \
-      --prefix AcmeCorp --product "Security Agents" --author "Acme Corp" --email security@acme.example
-    uv run --project "{{justfile_directory()}}" tools/render.py
-    uv run --project "{{justfile_directory()}}" tools/render.py --check
-    uv run --project "{{justfile_directory()}}" tools/lint.py
+    uv run tools/rebrand_check.py
 
 # Rebrand the shipped standards into m365/knowledge/local/ using a profile's branding.
 localise-knowledge *args:

@@ -6,12 +6,14 @@ The `just` recipes call them; you rarely need them directly.
 | Script | What it does |
 |---|---|
 | `render.py` | Renders both platforms for a profile. `--check` is the drift gate, `--platform` picks one half, `--test-mode` renders the Security Copilot KQL for the emulator. The profile's `m365.mode` decides the scopes and embedded knowledge |
-| `lint.py` | Validates a rendered tree: vendored schemas as Draft 7, store policy 1140.9, one name, the edition's licence tier rules, skills, icons, brand leakage; the Security Copilot half through `tools/sca/` |
+| `lint.py` | Validates a rendered tree: vendored schemas as Draft 7, store policy 1140.9, one name, the edition's licence tier rules, skills and their licence records, icons, brand leakage; the Security Copilot half through `tools/sca/` |
 | `package.py` | Writes `dist/<profile>/`: deterministic app package zips per edition, one zip per skill, the Security Copilot packages, `SHA256SUMS` |
 | `common.py` | Paths, editions, profile loading and validation, schema validation, text rules, licence tiers |
 | `skills.py` | The Agent Skills rules and limits |
 | `new_profile.py` | Creates a profile by asking for each value, with defaults |
-| `rebrand.py` | Rewrites the repository for a fork, including the Security Copilot names |
+| `rebrand.py` | Rewrites the repository for a fork, including the Security Copilot names; keeps the `ldo` CLI, its `--ldo` flag and `LDO` override as written |
+| `ai_instructions.py` | `just ai`: writes `AGENTS.md` from `AI.md`; `--check` fails when it is out of date |
+| `rebrand_check.py` | `just rebrand-check`: rebrands a scratch copy, then runs the gate there |
 | `update_schema.py` | Refreshes the vendored Microsoft schemas, or checks them for drift (`--check`) |
 | `release_notes.py` | Prints a version's CHANGELOG section and checks it matches the tag and `pyproject.toml` |
 | `make_icons.py` | Draws the colour and outline icons in the profile's colour, with no image library |

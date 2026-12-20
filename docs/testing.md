@@ -9,7 +9,7 @@ There is no tenant in CI, so the gate proves what can be proven offline and says
 | `uv run just validate` | `render --check` (the committed `rendered/` equals a fresh render, both platforms), then `lint` |
 | `uv run just test` | pytest for the tools (`tests/`) and every skill's scripts (`m365/skills/*/tests/`), no network |
 | `uv run just sca-test` | Every Security Copilot KQL skill case and dataset adapter case in the Kusto emulator |
-| `uv run just rebrand-check` | Rebrands a scratch copy with fixed values, then renders and lints it |
+| `uv run just rebrand-check` | Rebrands a scratch copy with fixed values, then renders, lints and renders the Security Copilot test mode. The rebrand refuses to change how the `ldo` CLI is installed or run |
 | `uv run just actionlint` | The workflows, with a pinned actionlint release checked by sha256 |
 | `uv run just secret-scan` | The git history, with a pinned gitleaks release checked by sha256 |
 
@@ -67,7 +67,9 @@ Microsoft 365, for every rendered agent:
   `Dataverse`, `EmbeddedKnowledge`, `ScenarioModels` or `sensitivity_label`. Org: at most 5 Teams
   URLs, 25 group mailboxes and 5 meetings.
 - Skills: front matter, name equal to the folder, the description's version, scripts only in
-  `scripts/`, file types, folder depth, file and skill counts, no `tests/` or `extract/` packaged.
+  `scripts/`, file types, folder depth, file and skill counts, no `tests/` or `extract/` packaged,
+  and each skill's licence record (`references/sources.md` and a `license` naming its data
+  licences; warnings for now).
 - Icons: colour 192 by 192, outline 32 by 32 with transparency.
 - For a profile other than the default, any default branding value that leaked into the output.
 

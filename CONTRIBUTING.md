@@ -35,6 +35,13 @@ Commit `rendered/` with its source: CI fails if it does not match a fresh render
 - **UK English, no em dashes or en dashes.** No URLs, emoji or instructional phrases in Microsoft 365
   agent text (store policy 1140.9). The linter enforces both.
 
+## AI coding assistants
+
+The instructions for any AI coding assistant are in `AI.md`. Edit that file, then run
+`uv run just ai` to write `AGENTS.md` from it; `just validate` fails when the two differ.
+`CLAUDE.md` imports `AI.md` and `.github/copilot-instructions.md` points to it. No AI attribution
+in commits or pull requests.
+
 ## Branding
 
 Never hardcode an organisation's name, URL, colour or product code in a fragment, skill or agent.
