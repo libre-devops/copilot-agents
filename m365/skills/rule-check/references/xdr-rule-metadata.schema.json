@@ -1,0 +1,63 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://raw.githubusercontent.com/libre-devops/xdr-detections/main/schema/rule-metadata.schema.json",
+ "title": "This repository's record of a rule",
+ "description": "What every rule here must say about itself, beyond what the Terraform module's schema checks: its metadata block, which the module keeps out of Graph. Checked by just lint alongside the module's schema; the module warns of a rule past its review_by date at plan, and just lint does too.",
+ "type": "object",
+ "required": [
+  "metadata"
+ ],
+ "properties": {
+  "metadata": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "owner",
+    "review_by",
+    "licences",
+    "false_positives",
+    "references"
+   ],
+   "properties": {
+    "owner": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The team who answers for the rule: its alerts, its tests and its tuning."
+    },
+    "review_by": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+     "description": "The day (quoted, YYYY-MM-DD) to look at the rule again by: still needed, still firing on what it should, its false positives still the known ones."
+    },
+    "licences": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "description": "The products whose data the rule reads, as Microsoft Learn names each table's source."
+    },
+    "false_positives": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "description": "What makes the rule fire on benign activity, and how to tell it apart: what an analyst checks first."
+    },
+    "references": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "pattern": "^https://"
+     },
+     "description": "Where the behaviour and the rule's logic are described: each table's page, each ATT&CK technique, write-ups."
+    }
+   }
+  }
+ },
+ "$comment": "Copied from https://raw.githubusercontent.com/libre-devops/xdr-detections/main/schema/rule-metadata.schema.json on 2026-12-20. https://github.com/libre-devops/xdr-detections, MIT licence."
+}

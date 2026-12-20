@@ -1,0 +1,33 @@
+# A Sentinel analytics rule template in the Azure-Sentinel layout. Replace every value.
+id: 00000000-0000-4000-8000-000000000000
+name: New rule
+description: |
+  What an alert from this rule means, in the words the analyst who gets it will read.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1110
+query: |
+  SigninLogs
+  | where ResultType == "50126"
+  | project TimeGenerated, UserPrincipalName, IPAddress, AppDisplayName
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+version: 1.0.0
+kind: Scheduled

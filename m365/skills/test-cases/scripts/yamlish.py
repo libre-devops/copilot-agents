@@ -2,9 +2,10 @@
 
 The skill sandbox has no PyYAML, so this reads the subset those files need: block mappings and
 sequences, flow collections, single and double quoted scalars, plain scalars over several lines,
-literal and folded block scalars, and comments. Plain scalars resolve as YAML 1.2 does (so `on` and
-`yes` stay text). Anchors, aliases, tags, complex keys and more than one document are refused with
-the line number, and so is a key given twice.
+literal and folded block scalars, anchors and aliases on values, and comments. Plain scalars resolve
+as YAML 1.2 does (so `on` and `yes` stay text), and an anchor may be defined again, as YAML 1.2
+allows. Tags, anchors on keys, complex keys and more than one document are refused with the line
+number, and so is a key given twice.
 
     from yamlish import load, YamlError
     data = load(text)
@@ -19,6 +20,7 @@ _INT = re.compile(r"[-+]?[0-9]+$")
 _OCT = re.compile(r"0o[0-7]+$")
 _HEX = re.compile(r"0x[0-9a-fA-F]+$")
 _FLOAT = re.compile(r"[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$")
+_ANCHOR = re.compile(r"[&*]([^\s,\[\]{}]+)")
 
 
 class YamlError(ValueError):
@@ -164,10 +166,11 @@ def _fold_quoted(raw: str) -> str:
 class _Flow:
     """A flow collection or scalar, read from one string."""
 
-    def __init__(self, text: str, line: int):
+    def __init__(self, text: str, line: int, anchors: dict | None = None):
         self.s = text
         self.i = 0
         self.line = line
+        self.anchors = {} if anchors is None else anchors
 
     def error(self, message: str) -> YamlError:
         return YamlError(message, self.line)
@@ -189,8 +192,21 @@ class _Flow:
             return self.double()
         if c == "'":
             return self.single()
-        if c in "&*!":
-            raise self.error("anchors, aliases and tags are not supported")
+        if c == "!":
+            raise self.error("tags are not supported")
+        if c in "&*":
+            match = _ANCHOR.match(self.s, self.i)
+            if not match:
+                raise self.error("an anchor or alias with no name")
+            self.i = match.end()
+            name = match.group(1)
+            if c == "*":
+                if name not in self.anchors:
+                    raise self.error(f"alias *{name} has no anchor before it")
+                return self.anchors[name]
+            value = self.value()
+            self.anchors[name] = value
+            return value
         return resolve(self.plain())
 
     def double(self) -> str:
@@ -302,6 +318,7 @@ class _Parser:
         self.raw = text.split("\n")
         self.lines = [_strip_comment(line) for line in self.raw]
         self.i = 0
+        self.anchors: dict = {}
         for n, line in enumerate(self.raw, 1):
             stripped = line.lstrip(" ")
             if stripped.startswith("\t") and stripped.strip():
@@ -453,9 +470,9 @@ class _Parser:
         if not text:
             raise YamlError("an empty key", line)
         if text[0] in "&*!":
-            raise YamlError("anchors, aliases and tags are not supported", line)
+            raise YamlError("anchors, aliases and tags on keys are not supported", line)
         if text[0] in "\"'":
-            flow = _Flow(text, line)
+            flow = _Flow(text, line, self.anchors)
             value = flow.value()
             flow.done()
             return value
@@ -476,8 +493,23 @@ class _Parser:
         if not rest:
             return self.child(indent, line_no, allow_same_indent_seq=in_mapping)
         c = rest[0]
-        if c in "&*!":
-            raise YamlError("anchors, aliases and tags are not supported", line_no)
+        if c == "!":
+            raise YamlError("tags are not supported", line_no)
+        if c == "*":
+            match = _ANCHOR.match(rest)
+            name = match.group(1) if match else ""
+            if not name or rest[match.end():].strip():
+                raise YamlError("an alias must stand alone", line_no)
+            if name not in self.anchors:
+                raise YamlError(f"alias *{name} has no anchor before it", line_no)
+            return self.anchors[name]
+        if c == "&":
+            match = _ANCHOR.match(rest)
+            if not match:
+                raise YamlError("an anchor with no name", line_no)
+            value = self.value_after(rest[match.end():].strip(), indent, line_no, in_mapping)
+            self.anchors[match.group(1)] = value
+            return value
         if c in "|>":
             return self.block_scalar(rest, indent, line_no)
         if c in "[{\"'":
@@ -521,7 +553,7 @@ class _Parser:
             text = raw[start:]
         while True:
             try:
-                flow = _Flow(text, line_no)
+                flow = _Flow(text, line_no, self.anchors)
                 value = flow.value()
                 tail = flow.s[flow.i :].strip()
                 if tail.startswith("#") or not tail:

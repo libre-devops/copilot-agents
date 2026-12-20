@@ -1,0 +1,607 @@
+{
+ "source": "https://github.com/Azure/azure-rest-api-specs/blob/main/specification/securityinsights/resource-manager/Microsoft.SecurityInsights/SecurityInsights/preview/2025-10-01-preview/openapi.json",
+ "licence": "MIT (Azure/azure-rest-api-specs)",
+ "api_version": "2025-10-01-preview",
+ "read": "2026-12-20",
+ "extracted_by": "extract/build_rules.py",
+ "resource_type": "Microsoft.SecurityInsights/alertRules",
+ "kinds": [
+  "Scheduled",
+  "MicrosoftSecurityIncidentCreation",
+  "Fusion",
+  "MLBehaviorAnalytics",
+  "ThreatIntelligence",
+  "NRT"
+ ],
+ "properties": {
+  "Scheduled": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "queryFrequency": {
+     "type": "string",
+     "format": "duration"
+    },
+    "queryPeriod": {
+     "type": "string",
+     "format": "duration"
+    },
+    "severity": {
+     "type": "string",
+     "enum": [
+      "High",
+      "Medium",
+      "Low",
+      "Informational"
+     ]
+    },
+    "triggerOperator": {
+     "type": "string",
+     "enum": [
+      "GreaterThan",
+      "LessThan",
+      "Equal",
+      "NotEqual"
+     ]
+    },
+    "triggerThreshold": {
+     "type": "integer",
+     "format": "int32"
+    },
+    "eventGroupingSettings": {
+     "type": "object",
+     "properties": {
+      "aggregationKind": {
+       "type": "string",
+       "enum": [
+        "SingleAlert",
+        "AlertPerResult"
+       ]
+      }
+     }
+    },
+    "customDetails": {
+     "type": "object"
+    },
+    "entityMappings": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "entityType": {
+        "type": "string",
+        "enum": [
+         "Account",
+         "Host",
+         "IP",
+         "Malware",
+         "File",
+         "Process",
+         "CloudApplication",
+         "DNS",
+         "AzureResource",
+         "FileHash",
+         "RegistryKey",
+         "RegistryValue",
+         "SecurityGroup",
+         "URL",
+         "Mailbox",
+         "MailCluster",
+         "MailMessage",
+         "SubmissionMail"
+        ]
+       },
+       "fieldMappings": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "identifier": {
+           "type": "string"
+          },
+          "columnName": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "alertDetailsOverride": {
+     "type": "object",
+     "properties": {
+      "alertDisplayNameFormat": {
+       "type": "string"
+      },
+      "alertDescriptionFormat": {
+       "type": "string"
+      },
+      "alertTacticsColumnName": {
+       "type": "string"
+      },
+      "alertSeverityColumnName": {
+       "type": "string"
+      },
+      "alertDynamicProperties": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "alertProperty": {
+          "type": "string",
+          "enum": [
+           "AlertLink",
+           "ConfidenceLevel",
+           "ConfidenceScore",
+           "ExtendedLinks",
+           "ProductName",
+           "ProviderName",
+           "ProductComponentName",
+           "RemediationSteps",
+           "Techniques",
+           "SubTechniques"
+          ]
+         },
+         "value": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "sentinelEntitiesMappings": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "columnName": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "alertRuleTemplateName": {
+     "type": "string"
+    },
+    "templateVersion": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "lastModifiedUtc": {
+     "type": "string",
+     "format": "date-time",
+     "read_only": true
+    },
+    "suppressionDuration": {
+     "type": "string",
+     "format": "duration"
+    },
+    "suppressionEnabled": {
+     "type": "boolean"
+    },
+    "tactics": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "Reconnaissance",
+       "ResourceDevelopment",
+       "InitialAccess",
+       "Execution",
+       "Persistence",
+       "PrivilegeEscalation",
+       "DefenseEvasion",
+       "CredentialAccess",
+       "Discovery",
+       "LateralMovement",
+       "Collection",
+       "Exfiltration",
+       "CommandAndControl",
+       "Impact",
+       "PreAttack",
+       "ImpairProcessControl",
+       "InhibitResponseFunction"
+      ]
+     }
+    },
+    "techniques": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "subTechniques": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "incidentConfiguration": {
+     "type": "object",
+     "properties": {
+      "createIncident": {
+       "type": "boolean"
+      },
+      "groupingConfiguration": {
+       "type": "object",
+       "properties": {
+        "enabled": {
+         "type": "boolean"
+        },
+        "reopenClosedIncident": {
+         "type": "boolean"
+        },
+        "lookbackDuration": {
+         "type": "string",
+         "format": "duration"
+        },
+        "matchingMethod": {
+         "type": "string",
+         "enum": [
+          "AllEntities",
+          "AnyAlert",
+          "Selected"
+         ]
+        },
+        "groupByEntities": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "Account",
+           "Host",
+           "IP",
+           "Malware",
+           "File",
+           "Process",
+           "CloudApplication",
+           "DNS",
+           "AzureResource",
+           "FileHash",
+           "RegistryKey",
+           "RegistryValue",
+           "SecurityGroup",
+           "URL",
+           "Mailbox",
+           "MailCluster",
+           "MailMessage",
+           "SubmissionMail"
+          ]
+         }
+        },
+        "groupByAlertDetails": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "DisplayName",
+           "Severity"
+          ]
+         }
+        },
+        "groupByCustomDetails": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "enabled",
+        "lookbackDuration",
+        "matchingMethod",
+        "reopenClosedIncident"
+       ]
+      }
+     },
+     "required": [
+      "createIncident"
+     ]
+    }
+   },
+   "required": [
+    "displayName",
+    "enabled",
+    "suppressionDuration",
+    "suppressionEnabled"
+   ]
+  },
+  "NRT": {
+   "type": "object",
+   "properties": {
+    "alertRuleTemplateName": {
+     "type": "string"
+    },
+    "templateVersion": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "query": {
+     "type": "string"
+    },
+    "tactics": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "Reconnaissance",
+       "ResourceDevelopment",
+       "InitialAccess",
+       "Execution",
+       "Persistence",
+       "PrivilegeEscalation",
+       "DefenseEvasion",
+       "CredentialAccess",
+       "Discovery",
+       "LateralMovement",
+       "Collection",
+       "Exfiltration",
+       "CommandAndControl",
+       "Impact",
+       "PreAttack",
+       "ImpairProcessControl",
+       "InhibitResponseFunction"
+      ]
+     }
+    },
+    "techniques": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "subTechniques": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "lastModifiedUtc": {
+     "type": "string",
+     "format": "date-time",
+     "read_only": true
+    },
+    "suppressionDuration": {
+     "type": "string",
+     "format": "duration"
+    },
+    "suppressionEnabled": {
+     "type": "boolean"
+    },
+    "severity": {
+     "type": "string",
+     "enum": [
+      "High",
+      "Medium",
+      "Low",
+      "Informational"
+     ]
+    },
+    "incidentConfiguration": {
+     "type": "object",
+     "properties": {
+      "createIncident": {
+       "type": "boolean"
+      },
+      "groupingConfiguration": {
+       "type": "object",
+       "properties": {
+        "enabled": {
+         "type": "boolean"
+        },
+        "reopenClosedIncident": {
+         "type": "boolean"
+        },
+        "lookbackDuration": {
+         "type": "string",
+         "format": "duration"
+        },
+        "matchingMethod": {
+         "type": "string",
+         "enum": [
+          "AllEntities",
+          "AnyAlert",
+          "Selected"
+         ]
+        },
+        "groupByEntities": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "Account",
+           "Host",
+           "IP",
+           "Malware",
+           "File",
+           "Process",
+           "CloudApplication",
+           "DNS",
+           "AzureResource",
+           "FileHash",
+           "RegistryKey",
+           "RegistryValue",
+           "SecurityGroup",
+           "URL",
+           "Mailbox",
+           "MailCluster",
+           "MailMessage",
+           "SubmissionMail"
+          ]
+         }
+        },
+        "groupByAlertDetails": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "DisplayName",
+           "Severity"
+          ]
+         }
+        },
+        "groupByCustomDetails": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "enabled",
+        "lookbackDuration",
+        "matchingMethod",
+        "reopenClosedIncident"
+       ]
+      }
+     },
+     "required": [
+      "createIncident"
+     ]
+    },
+    "customDetails": {
+     "type": "object"
+    },
+    "entityMappings": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "entityType": {
+        "type": "string",
+        "enum": [
+         "Account",
+         "Host",
+         "IP",
+         "Malware",
+         "File",
+         "Process",
+         "CloudApplication",
+         "DNS",
+         "AzureResource",
+         "FileHash",
+         "RegistryKey",
+         "RegistryValue",
+         "SecurityGroup",
+         "URL",
+         "Mailbox",
+         "MailCluster",
+         "MailMessage",
+         "SubmissionMail"
+        ]
+       },
+       "fieldMappings": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "identifier": {
+           "type": "string"
+          },
+          "columnName": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "alertDetailsOverride": {
+     "type": "object",
+     "properties": {
+      "alertDisplayNameFormat": {
+       "type": "string"
+      },
+      "alertDescriptionFormat": {
+       "type": "string"
+      },
+      "alertTacticsColumnName": {
+       "type": "string"
+      },
+      "alertSeverityColumnName": {
+       "type": "string"
+      },
+      "alertDynamicProperties": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "alertProperty": {
+          "type": "string",
+          "enum": [
+           "AlertLink",
+           "ConfidenceLevel",
+           "ConfidenceScore",
+           "ExtendedLinks",
+           "ProductName",
+           "ProviderName",
+           "ProductComponentName",
+           "RemediationSteps",
+           "Techniques",
+           "SubTechniques"
+          ]
+         },
+         "value": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "eventGroupingSettings": {
+     "type": "object",
+     "properties": {
+      "aggregationKind": {
+       "type": "string",
+       "enum": [
+        "SingleAlert",
+        "AlertPerResult"
+       ]
+      }
+     }
+    },
+    "sentinelEntitiesMappings": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "columnName": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   "required": [
+    "displayName",
+    "enabled",
+    "query",
+    "severity",
+    "suppressionDuration",
+    "suppressionEnabled"
+   ]
+  }
+ }
+}

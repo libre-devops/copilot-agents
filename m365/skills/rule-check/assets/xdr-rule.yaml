@@ -1,0 +1,52 @@
+# Copied from https://raw.githubusercontent.com/libre-devops/xdr-detections/main/templates/rule.yaml on 2026-12-20.
+# https://github.com/libre-devops/xdr-detections, MIT licence.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Why this rule exists, in a sentence or two: the behaviour, why it matters, and what keeps the
+# legitimate lookalikes out. The next person to tune it reads this first.
+display_name: New rule
+description: >-
+  What an alert from this rule means, in the words the analyst who gets it will read.
+status: enabled
+# How often it runs: PT0S (continuous), PT1H, PT3H, PT12H or PT24H. Each run reads a look-back
+# Defender sets (4 hours for PT1H), so leave time out of the query.
+frequency: PT1H
+# Return Timestamp and ReportId, and DeviceId for a Device table, and every column mapped below.
+query: |
+  DeviceProcessEvents
+  | where FileName =~ "replace-me.exe"
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine
+alert:
+  severity: medium
+  recommended_actions: >-
+    What the analyst should do first when this fires.
+  mitre:
+    - tactic: Execution
+      techniques: [T1204]
+  custom_details:
+    CommandLine: ProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  # When to look at the rule again: still needed, still firing on what it should. Quoted.
+  review_by: "2027-06-30"
+  # The products whose data its tables come from.
+  licences:
+    - "Microsoft Defender for Endpoint"
+  # What makes it fire on benign activity, and how to tell it apart: what triage checks first.
+  false_positives:
+    - "Replace me: the benign activity this rule can fire on, and how to tell it apart."
+  # Each table's page, each ATT&CK technique, and any write-up the logic follows.
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1204/

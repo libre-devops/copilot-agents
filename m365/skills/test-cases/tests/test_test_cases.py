@@ -120,6 +120,8 @@ def test_yamlish_matches_pyyaml_on_every_example():
         ("a: 1.5\nb: -3\nc: true\nd: 0x1f\n", {"a": 1.5, "b": -3, "c": True, "d": 31}),
         ("---\na: 1\n...\n", {"a": 1}),
         ('a: "\\u00e9\\n"\n', {"a": "\u00e9\n"}),
+        ("a: &x\n  b: 1\nc: *x\nd: [&y 2, *y]\n", {"a": {"b": 1}, "c": {"b": 1}, "d": [2, 2]}),
+        ("- &r {t: 1}\n- *r\n- &r {t: 2}\n- *r\n", [{"t": 1}, {"t": 1}, {"t": 2}, {"t": 2}]),
     ],
 )
 def test_yamlish_reads(text, expected):
@@ -129,7 +131,8 @@ def test_yamlish_reads(text, expected):
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("a: &x 1\nb: *x\n", "anchors"),
+        ("a: *x\n", "no anchor before it"),
+        ("&x a: 1\n", "on keys"),
         ("a: !!str 1\n", "tags"),
         ("a: 1\na: 2\n", "given twice"),
         ("a:\n\t- 1\n", "tab"),

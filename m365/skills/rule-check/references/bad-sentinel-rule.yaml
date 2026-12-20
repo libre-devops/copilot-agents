@@ -1,0 +1,28 @@
+# Mistakes the rule check catches. Do not copy.
+id: password-spray
+name: Password spray from one address
+description: One IP address failed to sign in to many accounts.
+severity: Critical
+requiredDataConnectors: []
+queryFrequency: 1d
+queryPeriod: 1h
+triggerOperator: greater
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1059
+query: |
+  search * | where ResultType == "50126"
+  | summarize Accounts = dcount(UserPrincipalName) by IPAddress
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: UPN
+        columnName: UserPrincipalName
+customDetails:
+  Failed-Count: Accounts
+alertDetailsOverride:
+  alertDisplayNameFormat: "{{IPAddress}} {{Accounts}} {{IPAddress}} {{Accounts}}"
+version: "1.0"
+kind: Scheduled
