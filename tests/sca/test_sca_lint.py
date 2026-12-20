@@ -431,3 +431,52 @@ def test_output_rows_with_expect_rows_pass(repo, profile):
     ]
     errors, warnings = run(profile, repo)
     assert errors == [] and warnings == []
+
+
+EMPTY_LIST = """name: quiet_list
+description: A reference list that is empty until the profile sets it.
+columns:
+  - {name: Value, type: string}
+adapters:
+  sentinel:
+    target: Sentinel
+    query: "datatable(Value: string) []"
+"""
+NO_ROWS_ONLY = """cases:
+  - name: Empty by default
+    expect: no_rows
+"""
+
+
+def test_an_empty_datatable_adapter_needs_no_rows_case(repo, profile):
+    (repo / "datasets" / "quiet_list.yaml").write_text(EMPTY_LIST, encoding="utf-8")
+    (repo / "datasets" / "tests" / "quiet_list.sentinel.yaml").write_text(NO_ROWS_ONLY, encoding="utf-8")
+    errors, warnings = run(profile, repo)
+    assert errors == [] and warnings == []
+
+
+def test_an_empty_datatable_profile_query_needs_no_rows_case(repo, profile):
+    (repo / "datasets" / "quiet_list.yaml").write_text(
+        EMPTY_LIST.replace("datatable(Value: string) []", "Quiet_CL | project Value = Upn"), encoding="utf-8"
+    )
+    profile["lists"] = {**profile["lists"], "quiet_list": {"query": "datatable(Value: string) []"}}
+    (repo / "datasets" / "tests" / "quiet_list.sentinel.yaml").write_text(
+        NO_ROWS_ONLY.replace("Empty by default", "No rows in the table").replace(
+            "expect: no_rows",
+            "expect: rows\n    rows: {Quiet_CL: [{Upn: a@fixture.example}]}\n"
+            "  - name: Empty table\n    expect: no_rows",
+        ),
+        encoding="utf-8",
+    )
+    (repo / "datasets" / "tests" / "quiet_list.default.yaml").write_text(NO_ROWS_ONLY, encoding="utf-8")
+    errors, warnings = run(profile, repo)
+    assert errors == [] and warnings == []
+
+
+def test_an_adapter_that_reads_a_table_still_needs_a_rows_case(repo, profile):
+    (repo / "datasets" / "quiet_list.yaml").write_text(
+        EMPTY_LIST.replace("datatable(Value: string) []", "Quiet_CL | project Value = Upn"), encoding="utf-8"
+    )
+    (repo / "datasets" / "tests" / "quiet_list.sentinel.yaml").write_text(NO_ROWS_ONLY, encoding="utf-8")
+    _, warnings = run(profile, repo)
+    assert warnings == ["datasets/tests/quiet_list.sentinel.yaml: needs at least one case with expect: rows"]

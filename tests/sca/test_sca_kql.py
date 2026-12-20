@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from sca.kql import hardcoded_windows, output_columns, strip_comments
+from sca.kql import hardcoded_windows, is_empty_datatable, output_columns, strip_comments
 
 
 @pytest.mark.parametrize(
@@ -47,3 +47,20 @@ def test_strip_comments_keeps_strings():
 )
 def test_hardcoded_windows(kql, found):
     assert hardcoded_windows(kql) == found
+
+
+@pytest.mark.parametrize(
+    ("kql", "empty"),
+    [
+        ("datatable(Value: string) []", True),
+        ("  datatable (Value:string, Note:string)[ ]\n", True),
+        ("(datatable(Value: string) [])", True),
+        ("// Empty by default: set the list in the profile.\ndatatable(Value: string) []", True),
+        ('datatable(Value: string) ["a"]', False),
+        ("datatable(Value: string) [] | union Other", False),
+        ("Watchlist_CL | project Value = Upn", False),
+        ("", False),
+    ],
+)
+def test_is_empty_datatable(kql, empty):
+    assert is_empty_datatable(kql) is empty

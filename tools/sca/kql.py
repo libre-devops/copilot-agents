@@ -11,6 +11,7 @@ HARDCODED_WINDOW_RE = re.compile(
 )
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 BRACKET_NAME_RE = re.compile(r"""^\[\s*(['"])(.+?)\1\s*\]$""")
+EMPTY_DATATABLE_RE = re.compile(r"^\(?\s*datatable\s*\([^()]*\)\s*\[\s*\]\s*\)?$")
 TRANSPARENT_OPS = ("take", "limit", "top", "sort", "order", "where", "filter", "sample", "serialize")
 
 
@@ -121,3 +122,9 @@ def output_columns(kql: str) -> list[str] | None:
 
 def hardcoded_windows(kql: str) -> list[str]:
     return [m.group(0) for m in HARDCODED_WINDOW_RE.finditer(strip_comments(kql))]
+
+
+def is_empty_datatable(kql: str) -> bool:
+    """True when the query is only a literal empty datatable, such as `datatable(Value: string) []`:
+    it reads no table, so no rows can ever come back from it."""
+    return bool(EMPTY_DATATABLE_RE.match(strip_comments(kql).strip()))
