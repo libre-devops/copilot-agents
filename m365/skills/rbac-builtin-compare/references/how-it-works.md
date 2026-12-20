@@ -8,6 +8,15 @@ role's `Actions` (or `DataActions`) must match it, wildcards included, and none 
 by a role wildcard at least as wide: `Microsoft.Web/*` covers `Microsoft.Web/sites/*`, and
 `Microsoft.Web/sites/read` does not.
 
+The request's own `NotActions` and `NotDataActions` count too. A built-in role's exclusion does not
+stop it covering a requested string when the request excludes at least the same: a request of `*`
+less Contributor's `NotActions` is covered by Contributor. A request is **exactly** a built-in
+role when all four lists match, case ignored; the script then says to assign that role, and says
+so for a privileged one too.
+
+Every requested string must be text, at most 1,024 characters, with at most one wildcard; anything
+else is a `FAIL`, never passed over.
+
 ## Ranking
 
 Roles are ranked by how many requested strings they cover, then non-privileged before privileged,

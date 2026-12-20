@@ -5,6 +5,9 @@ Graph** permissions for an app, script or agent, and reviews what an app already
 
 **For** developers, identity administrators and the people who approve admin consent.
 
+**Not yet run.** Nothing here was run in a tenant, and the skill scripts have not run in Copilot's
+sandbox. Their tests pass locally on the published data only.
+
 ## What it does
 
 - Finds the least privileged permission for every call, for delegated (work or school, and

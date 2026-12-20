@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Build references/narrower.json: the Graph permissions that RBAC for Applications in Exchange
-Online can scope to a set of mailboxes.
+"""Build references/narrower.json: the narrower options the lookup names.
 
-Source: the "Supported Application Roles" table on the Microsoft Learn page Role Based Access
-Control for Applications in Exchange Online. Only role names and the Graph permission names they
-carry are kept: facts about the product, not Microsoft's text. Rows whose protocol is not
-MS Graph are left out.
+Exchange roles: EXCHANGE_ROLES below, facts only (role names and the Graph permission names each
+carries), read by a person from the Supported Application Roles table of the page in
+EXCHANGE_PAGE. That page has no public source repository, so its licence is unconfirmed: the
+repository links it and never fetches it. To refresh, read the page and edit EXCHANGE_ROLES.
 
-Needs network access. The skill's scripts never do, and this folder is never packaged.
+Selected scopes and the /me note: microsoftgraph/microsoft-graph-docs-contrib, CC BY 4.0, pinned
+to a commit and fetched.
+
+Constraints and administrative unit resources: constants below, each with the page it comes from.
+
+Needs network access for the graph docs. The skill's scripts never use the network, and this
+folder is never packaged.
 
     python extract/build_narrower.py       # from the skill folder
 """
@@ -19,10 +24,38 @@ import json
 import re
 import sys
 import urllib.request
-from html.parser import HTMLParser
 from pathlib import Path
 
-PAGE = "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac"
+EXCHANGE_PAGE = "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac"
+EXCHANGE_PAGE_UPDATED = "2026-10-27"
+EXCHANGE_READ = "2026-12-20"
+# Role name: the Microsoft Graph permissions it carries. Rows whose protocol is not MS Graph are
+# left out.
+EXCHANGE_ROLES = {
+    "Application Mail.Read": ["Mail.Read"],
+    "Application Mail.ReadBasic": ["Mail.ReadBasic"],
+    "Application Mail.ReadWrite": ["Mail.ReadWrite"],
+    "Application Mail.Send": ["Mail.Send"],
+    "Application MailboxSettings.Read": ["MailboxSettings.Read"],
+    "Application MailboxSettings.ReadWrite": ["MailboxSettings.ReadWrite"],
+    "Application Calendars.Read": ["Calendars.Read"],
+    "Application Calendars.ReadWrite": ["Calendars.ReadWrite"],
+    "Application Contacts.Read": ["Contacts.Read"],
+    "Application Contacts.ReadWrite": ["Contacts.ReadWrite"],
+    "Application MailboxFolder.Read": ["MailboxFolder.Read.All"],
+    "Application MailboxFolder.ReadWrite": ["MailboxFolder.ReadWrite.All"],
+    "Application MailboxItem.Read": ["MailboxItem.Read.All"],
+    "Application MailboxItem.ReadWrite": ["MailboxItem.ReadWrite.All"],
+    "Application MailboxItem.Export": ["MailboxItem.Export.All"],
+    "Application MailboxItem.ImportExport": ["MailboxItem.ImportExport.All"],
+    "Application Mail Full Access": ["Mail.ReadWrite", "Mail.Send"],
+    "Application Exchange Full Access": ["Mail.ReadWrite", "Mail.Send", "MailboxSettings.ReadWrite", "Calendars.ReadWrite", "Contacts.ReadWrite"],
+    "Application SMTP.SendAsApp": ["SMTP.SendAsApp"],
+    "Application MailboxConfigItem.Read": ["MailboxConfigItem.Read"],
+    "Application MailboxConfigItem.ReadWrite": ["MailboxConfigItem.ReadWrite"],
+    "Application MailTips.ReadBasic.All": ["MailTips.ReadBasic.All"],
+    "Application Mail-Advanced.ReadWrite.All": ["Mail-Advanced.ReadWrite.All"]
+}
 # The Selected scopes table, from the Graph documentation repository (CC BY 4.0), pinned.
 GRAPH_DOCS = "microsoftgraph/microsoft-graph-docs-contrib"
 GRAPH_DOCS_REF = "bb9ba2fd2eb76d168b667f522aeda0d3c22fadc1"
@@ -38,42 +71,6 @@ OUT = HERE.parent / "references" / "narrower.json"
 # permissions naming table in https://learn.microsoft.com/en-us/graph/permissions-overview
 # (`{resource}.{operation}.{constraint}`: All, AppFolder, OwnedBy, Selected, Shared, Hidden).
 NARROW_CONSTRAINTS = ["AppFolder", "OwnedBy", "Selected", "Shared"]
-
-
-class Tables(HTMLParser):
-    """Collects every table row as a list of cell texts, keeping <code> runs as separate items."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.rows: list[list[list[str]]] = []
-        self.row: list[list[str]] | None = None
-        self.cell: list[str] | None = None
-        self.code: list[str] | None = None
-
-    def handle_starttag(self, tag: str, attrs) -> None:  # noqa: ANN001
-        if tag == "tr":
-            self.row = []
-        elif tag in ("td", "th") and self.row is not None:
-            self.cell = []
-        elif tag == "code" and self.cell is not None:
-            self.code = []
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag == "code" and self.code is not None and self.cell is not None:
-            self.cell.append("".join(self.code).strip())
-            self.code = None
-        elif tag in ("td", "th") and self.row is not None and self.cell is not None:
-            self.row.append(self.cell)
-            self.cell = None
-        elif tag == "tr" and self.row is not None:
-            self.rows.append(self.row)
-            self.row = None
-
-    def handle_data(self, data: str) -> None:
-        if self.code is not None:
-            self.code.append(data)
-        elif self.cell is not None and data.strip():
-            self.cell.append("text:" + data.strip())
 
 
 def selected_scopes() -> tuple[list[str], str]:
@@ -105,25 +102,7 @@ def me_note() -> tuple[str, str] | None:
 
 
 def main() -> int:
-    request = urllib.request.Request(PAGE, headers={"User-Agent": "docs-extract"})
-    with urllib.request.urlopen(request, timeout=120) as response:  # noqa: S310 (fixed https URL)
-        html = response.read()
-    text = html.decode("utf-8")
-    updated = re.search(r'name="updated_at" content="([^"]+)"', text)
-    parser = Tables()
-    parser.feed(text)
-    roles = {}
-    for row in parser.rows:
-        if len(row) < 3 or not row[0] or not row[0][0].startswith("Application "):
-            continue
-        protocol = " ".join(x.removeprefix("text:") for x in row[1])
-        if protocol.strip() != "MS Graph":
-            continue
-        permissions = [x for x in row[2] if not x.startswith("text:")]
-        roles[row[0][0]] = permissions
-    if not roles:
-        print("no application roles found: the page layout changed, nothing written")
-        return 1
+    roles = EXCHANGE_ROLES
     scoped = sorted({p for perms in roles.values() for p in perms})
     selected, selected_sha = selected_scopes()
     if not selected:
@@ -135,10 +114,11 @@ def main() -> int:
         return 1
     data = {
         "source": {
-            "page": PAGE,
-            "updated_at": updated.group(1) if updated else None,
+            "exchange_roles_page": EXCHANGE_PAGE,
+            "exchange_roles_page_updated": EXCHANGE_PAGE_UPDATED,
+            "exchange_roles_read": EXCHANGE_READ,
+            "exchange_roles_licence": "unconfirmed: facts only (role and permission names), read by a person",
             "read": dt.date.today().isoformat(),
-            "sha256": hashlib.sha256(html).hexdigest(),
             "extracted_by": "extract/build_narrower.py",
             "selected_scopes_source": f"https://github.com/{GRAPH_DOCS}/blob/{GRAPH_DOCS_REF}/{SELECTED_PATH}",
             "selected_scopes_licence": "CC BY 4.0",

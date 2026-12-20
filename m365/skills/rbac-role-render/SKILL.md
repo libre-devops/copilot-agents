@@ -6,7 +6,7 @@ description: >-
   or a call to a custom roles module that takes a roles list. Defines the role only and leaves
   assignment to a separate decision. Use when a custom role is agreed and someone needs the file
   or the Terraform. Skill version 1.0.
-license: MIT
+license: MIT; no extracted data, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 

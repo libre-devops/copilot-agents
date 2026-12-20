@@ -29,6 +29,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REFS = HERE.parent / "references"
+sys.path.insert(0, str(HERE))
+
+from safe_io import InputError, load_json, q, read_text  # noqa: E402 (path set above)
+
+MAX_PERMISSIONS = 2000
+NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,127}$")
 KIND = {"application": "Role", "app": "Role", "role": "Role", "delegated": "Scope", "scope": "Scope"}
 
 
@@ -53,14 +59,16 @@ def parse(items: list[str], report: Report) -> list[tuple[str, str]]:
         kinds = {KIND[t.lower()] for t in tokens if t.lower() in KIND}
         names = [t for t in tokens if t.lower() not in KIND]
         if len(names) != 1 or len(kinds) != 1:
-            report.fails.append(f"{item!r}: write each as Name:Application or Name:Delegated")
+            report.fails.append(f"{q(item)}: write each as Name:Application or Name:Delegated")
             continue
         out.append((names[0], kinds.pop()))
     return out
 
 
 def hcl_string(value: str) -> str:
-    return json.dumps(value)
+    """A quoted HCL string. JSON escapes quotes, backslashes and control characters; HCL also reads
+    ${ and %{ as template sequences, so they are written as $${ and %%{ to stay literal."""
+    return json.dumps(value).replace("${", "$${").replace("%{", "%%{")
 
 
 def render_manifest(perms: list[tuple[str, str, str]], app_id: str) -> str:
@@ -153,16 +161,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        data = json.loads(Path(args.data).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        data = load_json(args.data)
+        if not isinstance(data, dict) or not isinstance(data.get("ids"), dict):
+            raise InputError("not the ids reference file")
+    except InputError as exc:
         print(f"FAIL data: cannot read the reference data: {exc}")
         print("Passes: none")
         return 2
     report = Report()
     if args.file:
         try:
-            lines = Path(args.file).read_text(encoding="utf-8").splitlines()
-        except OSError as exc:
+            lines = read_text(args.file).splitlines()
+        except InputError as exc:
             print(f"FAIL file: cannot read it: {exc}")
             print("Passes: none")
             return 2
@@ -171,15 +181,19 @@ def main(argv: list[str] | None = None) -> int:
         print("FAIL input: no permissions given")
         print("Passes: none")
         return 1
+    if len(args.permissions) > MAX_PERMISSIONS:
+        print(f"FAIL input: {len(args.permissions)} permissions, this renderer reads at most {MAX_PERMISSIONS}")
+        print("Passes: none")
+        return 1
     ids = data["ids"]
     lower = {n.lower(): n for n in ids}
     perms: list[tuple[str, str, str]] = []
     for name, kind in parse(args.permissions, report):
         canonical = lower.get(name.lower())
         if not canonical:
-            close = difflib.get_close_matches(name, list(ids), n=3, cutoff=0.75)
+            close = difflib.get_close_matches(name, list(ids), n=3, cutoff=0.75) if NAME_RE.match(name) else []
             report.fails.append(
-                f"{name}: not in the Graph permissions reference"
+                f"{q(name)}: not in the Graph permissions reference"
                 + (f"; did you mean {', '.join(close)}?" if close else "")
             )
             continue

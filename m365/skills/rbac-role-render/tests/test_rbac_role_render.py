@@ -61,3 +61,30 @@ def test_bad_role():
     for text in ("FAIL name: missing", "the root scope and wildcards are not allowed", "no Actions and no DataActions"):
         assert text in out
     assert "```" not in out
+
+
+# Review finding: HCL template sequences in user text must stay literal.
+
+def test_hcl_template_sequences_are_escaped(tmp_path):
+    role = json.loads((REFS / "good-role.json").read_text())
+    role["Name"] = "R ${var.x}"
+    role["Description"] = "d %{ if true }x%{ endif }"
+    path = tmp_path / "role.json"
+    path.write_text(json.dumps(role))
+    for fmt in ("azurerm", "module"):
+        _, out = run(str(path), "--format", fmt, "--module-source", "a/${x}/azurerm")
+        assert '"R $${var.x}"' in out
+        assert "${var.x}" not in out.replace("$${", "")
+        assert "%{ if" not in out.replace("%%{", "")
+    _, out = run(str(path), "--format", "cli")
+    assert '"R ${var.x}"' in out
+
+
+def test_non_strings_are_fails_not_dropped(tmp_path):
+    path = tmp_path / "role.json"
+    path.write_text(json.dumps({"Name": "x", "Description": "y", "Actions": ["Microsoft.Web/sites/read", 5, ""],
+                                "AssignableScopes": "/subscriptions/0"}))
+    code, out = run(str(path))
+    assert code == 1
+    assert "FAIL Actions: int 5 is not a string with text in it" in out
+    assert "FAIL AssignableScopes: must be a list of strings" in out

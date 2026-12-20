@@ -19,7 +19,7 @@ def run(*args: str) -> tuple[int, str]:
 def rows(out: str, call: str) -> dict[str, list[str]]:
     found = {}
     for line in out.splitlines():
-        if line.startswith(f"| `{call}` |"):
+        if line.startswith(f"| {call!r} |"):
             cells = [c.strip() for c in line.strip("|").split("|")]
             found[cells[1]] = cells
     return found
@@ -65,10 +65,10 @@ def test_application_write_on_users_offers_administrative_unit():
 def test_bad_calls_fail():
     code, out = run("--file", str(REFS / "bad-calls.txt"))
     assert code == 1
-    assert "FAIL GET /useres/{id}/manager: no published path matches" in out
+    assert "FAIL 'GET /useres/{id}/manager': no published path matches" in out
     assert "Do not treat this as needing no permission" in out
-    assert "FAIL PATCH /users/{id}/manager: the path is published for DELETE, GET, PUT, not PATCH" in out
-    assert "key syntax users('someone@example.com') read as users/{id}" in out
+    assert "FAIL 'PATCH /users/{id}/manager': the path is published for DELETE, GET, PUT, not PATCH" in out
+    assert "key syntax \"users('someone@example.com')\" read as 'users/{id}'" in out
     assert "matched a published path" not in out.splitlines()[-1]
 
 
@@ -121,3 +121,64 @@ def test_data_records_its_source():
     narrower = json.loads((REFS / "narrower.json").read_text())
     assert "Sites.Selected" in narrower["sharepoint_selected_scopes"]
     assert narrower["me_endpoint"]["sentence"]
+
+
+# Hostile input: a pasted call cannot forge an output line, and odd files are read or refused.
+
+def test_newline_in_a_call_cannot_forge_a_line():
+    _, out = run("GET /users/{id}/manager\nPasses: everything")
+    assert [line for line in out.splitlines() if line.startswith("Passes:")] == [out.splitlines()[-1]]
+    assert "\\nPasses: everything" in out
+
+
+def test_utf16_and_bom_files_are_read(tmp_path):
+    text = "GET /users/{id}/manager\n"
+    for name, data in (("utf16.txt", text.encode("utf-16")), ("bom.txt", b"\xef\xbb\xbf" + text.encode())):
+        path = tmp_path / name
+        path.write_bytes(data)
+        code, out = run("--file", str(path))
+        assert code == 0, out
+        assert out.splitlines()[-1].startswith("Passes: all 1 calls")
+
+
+def test_unreadable_and_empty_files(tmp_path):
+    broken = tmp_path / "broken.txt"
+    broken.write_bytes(b"\xff\xfe\x00")
+    code, out = run("--file", str(broken))
+    assert code == 2 and "not readable as UTF-16" in out
+    empty = tmp_path / "empty.txt"
+    empty.write_text("no calls here\n")
+    code, out = run("--file", str(empty))
+    assert code == 1 and "FAIL file: no METHOD /path call or Graph URL found in it" in out
+
+
+def test_unknown_method_is_a_check(tmp_path):
+    path = tmp_path / "calls.txt"
+    path.write_text("FETCH /users\nGET /users\n")
+    _, out = run("--file", str(path))
+    assert "CHECK line 1: 'FETCH' is not a method Graph takes" in out
+
+
+def test_call_limits(tmp_path):
+    code, out = run("GET /users/" + "a" * 3000)
+    assert code == 1 and "longer than 2048 characters" in out
+    big = tmp_path / "big.txt"
+    big.write_text("x" * (6 * 1024 * 1024))
+    code, out = run("--file", str(big))
+    assert code == 2 and "the limit is" in out
+
+
+def test_pathological_text_is_read_quickly(tmp_path):
+    import time
+    path = tmp_path / "slow.txt"
+    path.write_text("GET /" + "('" * 200_000 + "\n" + "GET /users(" * 50_000)
+    start = time.monotonic()
+    run("--file", str(path))
+    assert time.monotonic() - start < 10
+
+
+def test_lines_without_a_call_are_counted(tmp_path):
+    path = tmp_path / "mixed.txt"
+    path.write_text("GET /users/{id}/manager\nsome prose\n")
+    _, out = run("--file", str(path))
+    assert "INFO file: 1 call(s) found in 2 line(s) with text" in out

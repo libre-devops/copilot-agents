@@ -266,5 +266,15 @@
   "all site collections",
   "as any user"
  ],
+ "access_control_phrases": [
+  "role-based access control",
+  "role assignments",
+  "permission grants",
+  "elevation",
+  "assignment schedules",
+  "eligibility schedules",
+  "authorization policy"
+ ],
+ "access_control_basis": "Role management is the grant admin consent page's first example of a highly privileged operation; the phrases find write permissions whose admin description says they change access.",
  "high_privilege_level": 4
 }

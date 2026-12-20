@@ -1,9 +1,10 @@
 {
  "source": {
-  "page": "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac",
-  "updated_at": "2026-10-27T23:28:00Z",
+  "exchange_roles_page": "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac",
+  "exchange_roles_page_updated": "2026-10-27",
+  "exchange_roles_read": "2026-12-20",
+  "exchange_roles_licence": "unconfirmed: facts only (role and permission names), read by a person",
   "read": "2026-12-20",
-  "sha256": "0422dbc29d436841d761244714c68ab031aa9770b13b90cbf47b56bd87541004",
   "extracted_by": "extract/build_narrower.py",
   "selected_scopes_source": "https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/bb9ba2fd2eb76d168b667f522aeda0d3c22fadc1/concepts/permissions-selected-overview.md",
   "selected_scopes_licence": "CC BY 4.0",
