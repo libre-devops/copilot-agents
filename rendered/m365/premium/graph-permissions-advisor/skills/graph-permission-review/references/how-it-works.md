@@ -18,7 +18,7 @@
 | Id wrong or wrong type | FAIL | The id is not that permission, or `Role` and `Scope` are swapped | Graph permissions reference |
 | Missing | FAIL | A call has no requested permission that allows it | The lookup result |
 | Excessive | CHECK | No call needs it, or every call it covers has a lower permission | The lookup result |
-| High risk | CHECK | Blocked for agents as high risk; on the use with caution list; privilege level 4 or 5; or its description reaches every mailbox, every site collection, or acts as any user | Agent ID platform overview, Graph permissions overview, Graph permission data |
+| High risk | CHECK | Blocked for agents as high risk; on the use with caution list; privilege level 4 or 5; an application permission whose description reaches every mailbox, every site collection, or acts as any user; or a write permission, application or delegated, whose description says it changes access (role-based access control, role assignments, assignment or eligibility schedules, elevation, permission grants, the authorization policy) | Agent ID platform overview, Graph permissions overview, grant admin consent page (role management is its first example of a highly privileged operation), Graph permission data |
 | Ids disagree | CHECK | Microsoft's two published sources give different ids for the permission | Graph permissions reference and provisioning data |
 | Too many | FAIL | Over the limit for the sign-in audience | Graph permissions overview, limits |
 

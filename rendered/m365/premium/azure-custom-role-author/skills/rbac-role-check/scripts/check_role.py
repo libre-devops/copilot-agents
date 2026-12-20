@@ -27,6 +27,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from rbac_ops import REFS, Operations  # noqa: E402 (path set above)
+from safe_io import InputError, cell, load_json, q  # noqa: E402 (path set above)
+
+MAX_STRING = 1024
+MAX_STRINGS = 5000
 
 LISTS = (
     ("Actions", "control", False),
@@ -35,10 +39,12 @@ LISTS = (
     ("NotDataActions", "data", True),
 )
 GUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-SUBSCRIPTION = re.compile(rf"^/subscriptions/{GUID}$")
-RESOURCE_GROUP = re.compile(rf"^/subscriptions/{GUID}/resourceGroups/[^/]+$", re.IGNORECASE)
-RESOURCE = re.compile(rf"^/subscriptions/{GUID}/resourceGroups/[^/]+/providers/.+", re.IGNORECASE)
-MANAGEMENT_GROUP = re.compile(r"^/providers/Microsoft\.Management/managementGroups/[^/]+$", re.IGNORECASE)
+# Matched with fullmatch: a trailing newline never passes as part of an id.
+SUBSCRIPTION = re.compile(rf"/subscriptions/{GUID}")
+RESOURCE_GROUP = re.compile(rf"/subscriptions/{GUID}/resourceGroups/[^/]+", re.IGNORECASE)
+RESOURCE = re.compile(rf"/subscriptions/{GUID}/resourceGroups/[^/]+/providers/.+", re.IGNORECASE)
+MANAGEMENT_GROUP = re.compile(r"/providers/Microsoft\.Management/managementGroups/[^/]+", re.IGNORECASE)
+UNPRINTABLE = re.compile(r"[\s\x00-\x1f\x7f-\x9f\u2028\u2029]")
 PLACEHOLDER = re.compile(r"[{}<>]|\[.*\]")
 
 
@@ -73,6 +79,8 @@ def normalise(document) -> tuple[dict, str]:
     if not isinstance(document, dict):
         raise ValueError("the file must hold one role definition object")
     body = first(document, "properties", default=None) or document
+    if not isinstance(body, dict):
+        raise ValueError("properties must be an object")
     role = {
         "name": first(body, "roleName", "Name", default=None),
         "description": first(body, "description", default=None),
@@ -83,8 +91,13 @@ def normalise(document) -> tuple[dict, str]:
         shape = "REST"
         if isinstance(permissions, dict):
             permissions = [permissions]
+        if not isinstance(permissions, list) or not all(isinstance(b, dict) for b in permissions):
+            raise ValueError("permissions must be a list of objects")
         for key, _, _ in LISTS:
-            role[key] = [item for block in permissions for item in (first(block, key, default=[]) or [])]
+            parts = [first(block, key, default=[]) for block in permissions]
+            bad = next((part for part in parts if not isinstance(part, list)), None)
+            # A non-list stays as it is, so check_strings reports it as a FAIL.
+            role[key] = bad if bad is not None else [item for part in parts for item in part]
         role["blocks"] = len(permissions)
     else:
         shape = "CLI"
@@ -114,6 +127,9 @@ def check_strings(role: dict, ops: Operations, report: Report, expand: bool, lim
         if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
             report.fails.append(f"{key}: must be a list of strings")
             continue
+        if len(values) > MAX_STRINGS:
+            report.fails.append(f"{key}: {len(values)} strings, this check reads at most {MAX_STRINGS}")
+            continue
         other = "data" if plane == "control" else "control"
         seen = set()
         for value in values:
@@ -121,18 +137,24 @@ def check_strings(role: dict, ops: Operations, report: Report, expand: bool, lim
             if not text:
                 report.fails.append(f"{key}: an empty string")
                 continue
+            if len(text) > MAX_STRING:
+                report.fails.append(f"{key}: {q(text)} is longer than {MAX_STRING} characters")
+                rows.append((text, key, plane, "0", "too long"))
+                continue
             if text.lower() in seen:
-                report.checks.append(f"{key}: {text} is listed twice")
+                report.checks.append(f"{key}: {q(text)} is listed twice")
                 continue
             seen.add(text.lower())
             stars = text.count("*")
             if stars > 1:
-                report.fails.append(f"{key}: {text} has {stars} wildcards; an action string may have one")
+                report.fails.append(f"{key}: {q(text)} has {stars} wildcards; an action string may have one")
                 rows.append((text, key, plane, "0", "too many wildcards"))
                 continue
             provider = text.split("/", 1)[0].lower()
             if "*" not in provider and provider not in ops.providers:
-                report.fails.append(f"{key}: {text}: no resource provider {text.split('/', 1)[0]} in the operations list")
+                report.fails.append(
+                    f"{key}: {q(text)}: no resource provider {q(text.split('/', 1)[0])} in the operations list"
+                )
                 rows.append((text, key, plane, "0", "unknown provider"))
                 continue
             granted = ops.expand(text, plane)
@@ -143,13 +165,13 @@ def check_strings(role: dict, ops: Operations, report: Report, expand: bool, lim
                     if key.startswith("Not"):
                         target = "Not" + target
                     report.fails.append(
-                        f"{key}: {text} is a {other} plane operation; move it to {target}"
+                        f"{key}: {q(text)} is a {other} plane operation; move it to {target}"
                     )
                     rows.append((text, key, plane, "0", f"belongs in {target}"))
                 else:
                     close = suggest(ops, text, plane) if "*" not in text else []
                     report.fails.append(
-                        f"{key}: {text} is not in the operations list"
+                        f"{key}: {q(text)} is not in the operations list"
                         + (f"; did you mean {', '.join(close)}?" if close else "")
                     )
                     rows.append((text, key, plane, "0", "not found"))
@@ -159,7 +181,7 @@ def check_strings(role: dict, ops: Operations, report: Report, expand: bool, lim
                 sample = sorted(ops.published(k, plane) for k in granted)
                 shown = sample if expand else sample[:limit]
                 report.checks.append(
-                    f"{key}: {text} is a wildcard: it grants {len(granted)} {plane} plane operation(s) today and "
+                    f"{key}: {q(text)} is a wildcard: it grants {len(granted)} {plane} plane operation(s) today and "
                     "any added later. Listing them explicitly is the documented recommendation"
                     + (": " + ", ".join(shown) + (" and more" if len(shown) < len(sample) else "") if shown else "")
                 )
@@ -167,7 +189,7 @@ def check_strings(role: dict, ops: Operations, report: Report, expand: bool, lim
             else:
                 published = ops.published(text, plane)
                 if published != text:
-                    report.infos.append(f"{key}: {text} is published as {published} (strings are case-insensitive)")
+                    report.infos.append(f"{key}: {q(text)} is published as {published} (strings are case-insensitive)")
                 rows.append((published, key, plane, "1", ""))
     return expanded, rows
 
@@ -181,30 +203,38 @@ def check_scopes(role: dict, report: Report, limits: dict) -> None:
         report.fails.append("AssignableScopes: must be a list of strings")
         return
     max_scopes = limits["max_assignable_scopes"]["value"]
+    if any(len(scope) > MAX_STRING for scope in scopes):
+        report.fails.append(f"AssignableScopes: a scope is longer than {MAX_STRING} characters")
+        return
     if len(scopes) > max_scopes:
         report.fails.append(f"AssignableScopes: {len(scopes)} scopes, the maximum is {max_scopes}")
     management_groups = 0
     clean = True
     for scope in scopes:
-        if scope.strip() == "/":
+        if UNPRINTABLE.search(scope):
+            report.fails.append(f"AssignableScopes: {q(scope)} holds spaces or control characters")
+            clean = False
+        elif scope.strip() == "/":
             report.fails.append("AssignableScopes: the root scope (/) is not allowed for a custom role")
             clean = False
         elif "*" in scope:
-            report.fails.append(f"AssignableScopes: {scope}: wildcards are not allowed")
+            report.fails.append(f"AssignableScopes: {q(scope)}: wildcards are not allowed")
             clean = False
         elif PLACEHOLDER.search(scope):
-            report.checks.append(f"AssignableScopes: {scope} holds a placeholder; fill in the real id")
+            report.checks.append(f"AssignableScopes: {q(scope)} holds a placeholder; fill in the real id")
             clean = False
-        elif MANAGEMENT_GROUP.match(scope):
+        elif MANAGEMENT_GROUP.fullmatch(scope):
             management_groups += 1
-        elif RESOURCE.match(scope):
+        elif RESOURCE.fullmatch(scope):
             report.checks.append(
-                f"AssignableScopes: {scope} is a single resource. Not recommended: it uses up the tenant's "
+                f"AssignableScopes: {q(scope)} is a single resource. Not recommended: it uses up the tenant's "
                 "custom roles; make the role assignable at a resource group and assign it narrowly"
             )
             clean = False
-        elif not (SUBSCRIPTION.match(scope) or RESOURCE_GROUP.match(scope)):
-            report.checks.append(f"AssignableScopes: {scope} is not a subscription, resource group or management group id")
+        elif not (SUBSCRIPTION.fullmatch(scope) or RESOURCE_GROUP.fullmatch(scope)):
+            report.checks.append(
+                f"AssignableScopes: {q(scope)} is not a subscription, resource group or management group id"
+            )
             clean = False
     allowed_mgs = limits["management_groups_in_assignable_scopes"]["value"]
     if management_groups > allowed_mgs:
@@ -229,7 +259,7 @@ def check_text(role: dict, report: Report, limits: dict) -> None:
     ):
         value = role.get(field)
         if not isinstance(value, str) or not value.strip():
-            report.fails.append(f"{field}: missing; a custom role needs one")
+            report.fails.append(f"{field}: missing or not a string; a custom role needs one")
         elif len(value) > maximum:
             report.fails.append(f"{field}: {len(value)} characters, the maximum is {maximum}")
         elif len(value) > recommended:
@@ -240,7 +270,8 @@ def escalation(effective: set[str], role: dict, ops: Operations, report: Report,
     rules = json.loads((refs / "escalation.json").read_text(encoding="utf-8"))["rules"]
     privileged = json.loads((refs / "privileged.json").read_text(encoding="utf-8"))
     flags = 0
-    literal_privileged = [a for a in role.get("Actions") or [] if a.strip() in ("*", "*/write", "*/delete")]
+    actions = role.get("Actions") if isinstance(role.get("Actions"), list) else []
+    literal_privileged = [a for a in actions if isinstance(a, str) and a.strip() in ("*", "*/write", "*/delete")]
     specific = [a.lower() for a in privileged["actions"] if "*" not in a]
     hit = sorted(ops.published(k, "control") for k in effective if k in specific)
     if literal_privileged or hit:
@@ -285,8 +316,8 @@ def main(argv: list[str] | None = None) -> int:
         print("Passes: none")
         return 2
     try:
-        role, shape = normalise(json.loads(Path(args.role).read_text(encoding="utf-8")))
-    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        role, shape = normalise(load_json(args.role))
+    except (InputError, ValueError) as exc:
         print(f"FAIL file: cannot read a role definition from it: {exc}")
         print("Passes: none")
         return 2
@@ -319,7 +350,8 @@ def main(argv: list[str] | None = None) -> int:
     print("| Operation | List | Plane | Grants | Note |")
     print("|---|---|---|---|---|")
     for operation, key, plane, count, note in rows:
-        print(f"| `{operation}` | {key} | {plane} | {count} | {note} |")
+        shown = f"`{operation}`" if not note else cell(operation)
+        print(f"| {shown} | {key} | {plane} | {count} | {note} |")
     print()
     print(f"Effective: {len(effective)} control plane and {len(effective_data)} data plane operation(s) today.")
     print()

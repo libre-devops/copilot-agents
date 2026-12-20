@@ -7,7 +7,7 @@ description: >-
   other Selected scopes, resource-specific consent, Exchange RBAC for Applications and
   administrative units. Reads calls, code or Graph URLs. Use when someone asks which permission a
   Graph call, script or app needs. Skill version 1.0.
-license: MIT
+license: MIT; data MIT and CC BY 4.0, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 

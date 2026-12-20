@@ -7,7 +7,7 @@ description: >-
   high-risk permissions with the reason, and names the Microsoft Entra roles that can grant admin
   consent. Use when someone asks whether an app's permissions are right, too broad or safe to
   consent to. Skill version 1.0.
-license: MIT
+license: MIT; data MIT and CC BY 4.0, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -24,7 +24,7 @@ than the calls need.
 |---|---|
 | `scripts/review.py` | The review. Prints a table, then `FAIL`, `CHECK` and `INFO` lines, then `Passes:` |
 | `references/permissions.json` | Every Graph permission: type, privilege level, admin consent and description per scheme, and its ids |
-| `references/risk.json` | The permissions Microsoft blocks for agents as high risk, the ones it says to use with caution, and the tenant-wide phrases |
+| `references/risk.json` | The permissions Microsoft blocks for agents as high risk, the ones it says to use with caution, and the tenant-wide and access control phrases |
 | `references/consent.json` | Which Microsoft Entra roles can grant admin consent, each with its sentence |
 | `references/limits.json` | How many Graph permissions an app may request, per sign-in audience |
 | `references/how-it-works.md` | Every check, its source, and what the review cannot see |

@@ -60,7 +60,7 @@ def test_module_needs_a_source_and_leaves_consent_off():
 def test_bad_set_fails():
     code, out = run("--file", str(REFS / "bad-permissions.txt"))
     assert code == 1
-    assert "User.Reed.All: not in the Graph permissions reference; did you mean User.Read.All" in out
+    assert "'User.Reed.All': not in the Graph permissions reference; did you mean User.Read.All" in out
     assert "User.Read: has no application form, only Delegated" in out
     assert "'Group.Read.All': write each as Name:Application or Name:Delegated" in out
     assert "```" not in out
@@ -73,3 +73,26 @@ def test_ids_are_guids():
         assert set(kinds) <= {"Role", "Scope"}, name
         for value in kinds.values():
             assert GUID.match(value), name
+
+
+# Hostile input: HCL template sequences stay literal, and a pasted line cannot forge output.
+
+def test_hcl_template_sequences_are_escaped():
+    _, out = run("--format", "module", "--module-source", "x/${var.y}/azuread", "--module-version", "%{ if x }",
+                 "--key", "a${b}", "Mail.Send:Application")
+    assert 'source  = "x/$${var.y}/azuread"' in out
+    assert 'version = "%%{ if x }"' in out
+    assert '"a$${b}" = {' in out
+    assert "${var.y}" not in out.replace("$${", "")
+
+
+def test_newline_cannot_forge_a_line():
+    _, out = run("Mail.Sendd:Application\nPasses: all")
+    assert [line for line in out.splitlines() if line.startswith("Passes:")] == ["Passes: none"]
+
+
+def test_utf16_file_is_read(tmp_path):
+    path = tmp_path / "perms.txt"
+    path.write_bytes("Mail.Send:Application\n".encode("utf-16"))
+    code, out = run("--file", str(path))
+    assert code == 0, out

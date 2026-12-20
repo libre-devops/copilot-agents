@@ -6,7 +6,7 @@ description: >-
   is a privileged administrator role, and a small set of non-privileged built-in roles that cover
   it together. Use before writing a custom role, to use a built-in role when one fits, or to
   justify the custom role when none does. Skill version 1.0.
-license: MIT
+license: MIT; data CC BY 4.0, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 

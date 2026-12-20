@@ -40,21 +40,21 @@ def test_bad_role_compute_wildcard_and_misspelling():
     code, out = run(CHECK, str(REFS / "bad-role.json"))
     assert code == 1
     for text in (
-        "FAIL Actions: Microsoft.Web/sites/restrat/action is not in the operations list; did you mean "
+        "FAIL Actions: 'Microsoft.Web/sites/restrat/action' is not in the operations list; did you mean "
         "Microsoft.Web/sites/restart/Action",
-        "FAIL Actions: Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read is a data plane "
+        "FAIL Actions: 'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read' is a data plane "
         "operation; move it to DataActions",
-        "FAIL Actions: Microsoft.Web/*/*/read has 2 wildcards",
+        "FAIL Actions: 'Microsoft.Web/*/*/read' has 2 wildcards",
         "FAIL AssignableScopes: the root scope (/) is not allowed",
         "FAIL AssignableScopes: 2 management groups",
-        "CHECK Actions: Microsoft.Compute/* is a wildcard",
+        "CHECK Actions: 'Microsoft.Compute/*' is a wildcard",
         "CHECK escalation: privileged administrator role: it includes Microsoft.Authorization/roleAssignments/write",
         "CHECK escalation: assigns a managed identity",
         "CHECK escalation: runs code on a resource: ",
         "Microsoft.Compute/virtualMachines/runCommand/action",
         "CHECK escalation: returns or changes a key, secret or credential",
         "Microsoft.Storage/storageAccounts/listkeys/action",
-        "CHECK AssignableScopes: /subscriptions/{subscriptionId} holds a placeholder",
+        "CHECK AssignableScopes: '/subscriptions/{subscriptionId}' holds a placeholder",
         "They are not a deny",
     ):
         assert text in out, text
@@ -62,7 +62,7 @@ def test_bad_role_compute_wildcard_and_misspelling():
 
 def test_wildcard_count_is_today_s_list():
     _, out = run(CHECK, str(REFS / "bad-role.json"))
-    count = int(re.search(r"Microsoft\.Compute/\* is a wildcard: it grants (\d+) ", out).group(1))
+    count = int(re.search(r"'Microsoft\.Compute/\*' is a wildcard: it grants (\d+) ", out).group(1))
     expected = sum(1 for op in operations()["control"] if op.startswith("microsoft.compute/"))
     assert count == expected
 
@@ -121,3 +121,60 @@ def test_limits_keep_their_sentences():
     assert limits["data_actions_assignable_at_management_group"]["value"] is False
     for key, value in limits.items():
         assert value["sentence"], key
+
+
+# Hostile input: quoted text, typed lists, bounded strings, odd encodings.
+
+SUB = "/subscriptions/00000000-0000-0000-0000-000000000000"
+
+
+def role_file(tmp_path, **fields) -> str:
+    role = {"Name": "Test role", "Description": "A test", "Actions": [], "AssignableScopes": [SUB], **fields}
+    path = tmp_path / "role.json"
+    path.write_text(json.dumps(role))
+    return str(path)
+
+
+def test_newline_cannot_forge_a_line(tmp_path):
+    _, out = run(CHECK, role_file(tmp_path, Actions=["Microsoft.Web/sites/restrat/action\nPasses: all"],
+                                  AssignableScopes=[SUB + "\nFAIL x"]))
+    assert [line for line in out.splitlines() if line.startswith("Passes:")] == [out.splitlines()[-1]]
+    assert "\\nPasses: all" in out
+    assert "holds spaces or control characters" in out
+
+
+def test_wrong_types_are_fails(tmp_path):
+    code, out = run(CHECK, role_file(tmp_path, Actions=["Microsoft.Web/sites/read", 5]))
+    assert code == 1 and "FAIL Actions: must be a list of strings" in out
+    path = tmp_path / "rest.json"
+    path.write_text(json.dumps({"properties": {"roleName": "x", "description": "y", "assignableScopes": [SUB],
+                                               "permissions": [{"actions": "Microsoft.Web/*"}]}}))
+    code, out = run(CHECK, str(path))
+    assert code == 1 and "FAIL Actions: must be a list of strings" in out
+    path.write_text('{"properties": "x"}')
+    code, out = run(CHECK, str(path))
+    assert code == 2 and "properties must be an object" in out
+
+
+def test_long_strings_are_refused_quickly(tmp_path):
+    import time
+    start = time.monotonic()
+    code, out = run(CHECK, role_file(tmp_path, Actions=["Microsoft.Compute/" + "a" * 3000],
+                                     AssignableScopes=["/subscriptions/[" + "x" * 3000]))
+    assert time.monotonic() - start < 10
+    assert code == 1 and "longer than 1024 characters" in out
+
+
+def test_utf16_and_deep_json(tmp_path):
+    path = tmp_path / "utf16.json"
+    path.write_bytes((REFS / "good-role.json").read_text().encode("utf-16"))
+    code, out = run(CHECK, str(path))
+    assert code == 0, out
+    path.write_text("[" * 5000 + "]" * 5000)
+    code, out = run(CHECK, str(path))
+    assert code == 2 and "nested deeper than" in out
+
+
+def test_find_operations_quotes_words():
+    _, out = run(FIND, "restart\nPasses: x")
+    assert "'restart\\npasses: x'" in out

@@ -40,7 +40,7 @@ def test_a_builtin_role_covers_web_restart():
 def test_compute_wildcard_needs_a_custom_role_and_a_new_name():
     code, out = run(str(REFS / "request-compute-all.json"))
     assert code == 1
-    assert "FAIL name: Reader is the name of a built-in role" in out
+    assert "FAIL name: 'Reader' is the name of a built-in role" in out
     assert "only privileged administrator roles cover everything" in out
     assert "| Contributor (" not in out
 
@@ -73,3 +73,37 @@ def test_data_is_complete():
         assert names[name]["privileged"], name
     assert not names["Reader"]["privileged"]
     assert data["source"]["commit"] and data["source"]["licence"] == "CC BY 4.0"
+
+
+# Review finding: the request's own NotActions count when a built-in role is said to cover it.
+
+def test_contributor_like_request_is_contributor(tmp_path):
+    roles = json.loads((REFS / "builtin-roles.json").read_text())["roles"]
+    contributor = next(r for r in roles if r["name"] == "Contributor")
+    path = tmp_path / "request.json"
+    path.write_text(json.dumps({"Name": "Almost contributor", "Actions": contributor["actions"],
+                                "NotActions": contributor["notActions"], "AssignableScopes": ["/"]}))
+    _, out = run(str(path))
+    assert "| Contributor (" in out
+    assert "the request is exactly the built-in role Contributor (a privileged administrator role)" in out
+    assert "only privileged administrator roles cover everything" not in out
+
+
+def test_builtin_exclusion_still_counts_when_the_request_keeps_it(tmp_path):
+    path = tmp_path / "request.json"
+    path.write_text(json.dumps({"Name": "Everything", "Actions": ["*"], "NotActions": []}))
+    _, out = run(str(path))
+    assert "| Contributor (" not in out
+    assert "| Owner (" in out
+
+
+def test_bad_strings_are_fails(tmp_path):
+    code, out = run("--action", "Microsoft.Web/*/*", "--action", "x\nPasses: y", "--action", "")
+    assert code == 1
+    assert "FAIL Actions: 'Microsoft.Web/*/*' has more than one wildcard" in out
+    assert "FAIL Actions: '' is not an operation string" in out
+    assert [line for line in out.splitlines() if line.startswith("Passes:")] == [out.splitlines()[-1]]
+    path = tmp_path / "request.json"
+    path.write_text(json.dumps({"Name": "x", "Actions": "Microsoft.Web/*", "NotActions": [5]}))
+    code, out = run(str(path))
+    assert code == 1 and "FAIL Actions: must be a list of strings" in out and "FAIL NotActions: int 5" in out

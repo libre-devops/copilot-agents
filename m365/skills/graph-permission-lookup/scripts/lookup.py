@@ -25,6 +25,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REFS = HERE.parent / "references"
+sys.path.insert(0, str(HERE))
+
+from safe_io import InputError, cell, load_json, q, read_text  # noqa: E402 (path set above)
+
+MAX_CALLS = 1000
+MAX_CALL_LENGTH = 2048
+METHOD_LIKE = re.compile(r"^\s*([A-Z]{3,10})\s+(?:https://\S+|/\S*)")
 SCHEME_NAMES = {"D": "Delegated (work or school)", "P": "Delegated (personal account)", "A": "Application"}
 METHODS = ("GET", "POST", "PATCH", "PUT", "DELETE")
 CALL_RE = re.compile(
@@ -51,7 +58,10 @@ class Report:
 
 
 def load(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+    value = load_json(path, max_bytes=50 * 1024 * 1024)
+    if not isinstance(value, dict):
+        raise InputError("the reference file is not a JSON object")
+    return value
 
 
 def normalise(raw: str) -> tuple[str, list[str]]:
@@ -81,7 +91,7 @@ def normalise(raw: str) -> tuple[str, list[str]]:
         key = KEY_SEGMENT.match(segment)
         if key and key.group(2):
             segments += [key.group(1), "{id}"]
-            notes.append(f"key syntax {segment} read as {key.group(1)}/{{id}}")
+            notes.append(f"key syntax {q(segment)} read as {q(key.group(1) + '/{id}')}")
         else:
             segments.append(segment)
     return "/" + "/".join(segments), notes
@@ -153,24 +163,25 @@ def resolve(
 ) -> dict:
     path, notes = normalise(raw_path)
     call = f"{method} {path}"
+    shown = q(call)
     for note in notes:
-        report.checks.append(f"{call}: {note}")
+        report.checks.append(f"{shown}: {note}")
     templates = index.match(path)
     if not templates:
         report.fails.append(
-            f"{call}: no published path matches. Check the path against the Graph API reference, or "
+            f"{shown}: no published path matches. Check the path against the Graph API reference, or "
             "run --find-path with words from it. Do not treat this as needing no permission."
         )
         return {"call": call, "matched": None, "schemes": {}}
     if len(templates) > 1:
-        report.checks.append(f"{call}: matches {len(templates)} published paths equally: {', '.join(templates)}")
+        report.checks.append(f"{shown}: matches {len(templates)} published paths equally: {', '.join(templates)}")
     rows: dict[str, list] = {}
     for template in templates:
         for row in index.data["paths"][template].get(method, []):
             rows.setdefault(row[0], row)
     if not rows:
         methods = sorted({m for t in templates for m in index.data["paths"][t]})
-        report.fails.append(f"{call}: the path is published for {', '.join(methods)}, not {method}")
+        report.fails.append(f"{shown}: the path is published for {', '.join(methods)}, not {method}")
         return {"call": call, "matched": templates[0], "schemes": {}}
 
     result = {"call": call, "matched": templates[0], "schemes": {}}
@@ -181,7 +192,7 @@ def resolve(
             continue
         if is_me and code == "A" and narrower.get("me_endpoint"):
             report.checks.append(
-                f"{call}: the data lists application permissions for this path, but "
+                f"{shown}: the data lists application permissions for this path, but "
                 f"{narrower['me_endpoint']['sentence']} For an app without a signed-in user, call the "
                 "/users/{id} form of the path instead"
             )
@@ -196,7 +207,7 @@ def resolve(
             least = [r for r in least if r[0] not in unranked]
             ambiguous.add(call)
             report.checks.append(
-                f"{call} {label}: the data also marks {', '.join(unranked)} as least privileged but publishes no "
+                f"{shown} {label}: the data also marks {', '.join(unranked)} as least privileged but publishes no "
                 f"privilege level for it in this scheme. Compare it with {least[0][0]} by its description"
             )
         if least:
@@ -206,12 +217,12 @@ def resolve(
             if ties:
                 ambiguous.add(call)
                 report.checks.append(
-                    f"{call} {label}: the data marks {pick[0]} and {', '.join(ties)} as least privileged at "
+                    f"{shown} {label}: the data marks {pick[0]} and {', '.join(ties)} as least privileged at "
                     "the same privilege level. Choose by what the app does."
                 )
             if writers:
                 report.infos.append(
-                    f"{call} {label}: the data also marks {', '.join(writers)} as least privileged at the same "
+                    f"{shown} {label}: the data also marks {', '.join(writers)} as least privileged at the same "
                     f"level; {pick[0]} is listed first because a ReadWrite operation also writes"
                 )
             higher = [r[0] for r in least[1:] if r[0] not in ties] + [r[0] for r in others]
@@ -221,13 +232,13 @@ def resolve(
             higher = [r[0] for r in others[1:]]
             ambiguous.add(call)
             report.checks.append(
-                f"{call} {label}: no permission is marked least privileged; {pick[0]} has the lowest "
+                f"{shown} {label}: no permission is marked least privileged; {pick[0]} has the lowest "
                 "privilege level of those allowed"
             )
         if pick[3]:
-            report.checks.append(f"{call} {label}: {pick[0]} also requires, as published: {pick[3]}")
+            report.checks.append(f"{shown} {label}: {pick[0]} also requires, as published: {pick[3]}")
         if pick[4]:
-            report.checks.append(f"{call} {label}: {pick[0]} is published for this path with query {pick[4]}")
+            report.checks.append(f"{shown} {label}: {pick[0]} is published for this path with query {pick[4]}")
         narrow = [
             r[0] for r in allowed
             if r[0] != pick[0] and (constraint(r[0]) in narrower["narrow_constraints"]
@@ -253,21 +264,21 @@ def resolve(
             "also_requires": pick[3],
         }
         if narrow:
-            report.infos.append(f"{call} {label}: narrower options in the data: {', '.join(sorted(narrow))}")
+            report.infos.append(f"{shown} {label}: narrower options in the data: {', '.join(sorted(narrow))}")
         if selected:
             report.infos.append(
-                f"{call} {label}: {pick[0]} reaches every site; the Selected scopes "
+                f"{shown} {label}: {pick[0]} reaches every site; the Selected scopes "
                 f"({', '.join(narrower['sharepoint_selected_scopes'])}) reach only the sites, lists, items or "
                 "files the app is then granted one by one"
             )
         if admin_unit:
             report.infos.append(
-                f"{call} {label}: instead of {pick[0]} across the tenant, a Microsoft Entra role assigned to the "
+                f"{shown} {label}: instead of {pick[0]} across the tenant, a Microsoft Entra role assigned to the "
                 "service principal at administrative unit scope limits it to the objects in that unit"
             )
         if exchange:
             report.infos.append(
-                f"{call} {label}: {pick[0]} can be scoped to a set of mailboxes with RBAC for Applications in "
+                f"{shown} {label}: {pick[0]} can be scoped to a set of mailboxes with RBAC for Applications in "
                 "Exchange Online; the Entra grant must then be removed, or the scope has no effect"
             )
     return result
@@ -284,13 +295,13 @@ def table(results: list[dict]) -> list[str]:
     ]
     for item in results:
         if not item["schemes"]:
-            lines.append(f"| `{item['call']}` | none | not found | | | |")
+            lines.append(f"| {cell(item['call'])} | none | not found | | | |")
             continue
         for code, value in item["schemes"].items():
             higher = ", ".join(value["higher"][:6]) + (" and more" if len(value["higher"]) > 6 else "")
             level = value["privilege_level"] if value["privilege_level"] is not None else "unknown"
             lines.append(
-                f"| `{item['call']}` | {SCHEME_NAMES[code]} | `{value['least']}` | "
+                f"| {cell(item['call'])} | {SCHEME_NAMES[code]} | `{value['least']}` | "
                 f"{yes_no(value['admin_consent'])} | {level} of 5 | {higher or 'none'} |"
             )
     return lines
@@ -321,7 +332,7 @@ def find_paths(index: Index, words: list[str], limit: int = 40) -> int:
     hits = [t for t in index.data["paths"] if all(n in t.lower() for n in needles)]
     for template in sorted(hits, key=lambda t: (len(t), t))[:limit]:
         print(f"{', '.join(sorted(index.data['paths'][template]))} {template}")
-    print(f"INFO {len(hits)} published paths contain {' and '.join(needles)}"
+    print(f"INFO {len(hits)} published paths contain {' and '.join(q(n) for n in needles)}"
           + (f"; the first {limit} by length are shown" if len(hits) > limit else ""))
     print("Passes: none" if not hits else "Passes: path search")
     return 0 if hits else 1
@@ -340,7 +351,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         index = Index(load(Path(args.data)))
         narrower = load(Path(args.narrower))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (InputError, KeyError, TypeError) as exc:
         print(f"FAIL data: cannot read the reference data: {exc}")
         print("Passes: none")
         return 2
@@ -349,7 +360,14 @@ def main(argv: list[str] | None = None) -> int:
 
     report = Report()
     calls: list[tuple[str, str, bool]] = []
+    if len(args.calls) > MAX_CALLS:
+        print(f"FAIL input: {len(args.calls)} calls, this lookup reads at most {MAX_CALLS} at a time")
+        print("Passes: none")
+        return 1
     for item in args.calls:
+        if len(item) > MAX_CALL_LENGTH:
+            report.fails.append(f"{q(item)}: longer than {MAX_CALL_LENGTH} characters, not read")
+            continue
         parts = item.strip().split(None, 1)
         if len(parts) == 2 and parts[0].upper() in METHODS:
             calls.append((parts[0].upper(), parts[1], False))
@@ -357,22 +375,43 @@ def main(argv: list[str] | None = None) -> int:
             calls.append(("GET", parts[-1], True))
     if args.file:
         try:
-            text = Path(args.file).read_text(encoding="utf-8")
-        except OSError as exc:
+            text = read_text(args.file)
+        except InputError as exc:
             print(f"FAIL file: cannot read it: {exc}")
             print("Passes: none")
             return 2
-        calls += extract_calls(text)
+        from_file = extract_calls(text)
+        for number, line in enumerate(text.splitlines(), start=1):
+            match = METHOD_LIKE.match(line)
+            if match and match.group(1) not in METHODS:
+                report.checks.append(
+                    f"line {number}: {q(match.group(1))} is not a method Graph takes "
+                    f"({', '.join(METHODS)}); the line was not read"
+                )
+        if not from_file:
+            report.fails.append("file: no METHOD /path call or Graph URL found in it")
+        else:
+            lines = sum(1 for line in text.splitlines() if line.strip())
+            report.infos.append(
+                f"file: {len(from_file)} call(s) found in {lines} line(s) with text; a line with no "
+                "METHOD /path call or Graph URL in it was not read"
+            )
+        calls += from_file[: MAX_CALLS]
+        if len(from_file) > MAX_CALLS:
+            report.fails.append(f"file: {len(from_file)} calls, only the first {MAX_CALLS} were read")
     if not calls:
-        print("FAIL input: no calls given. Write each as METHOD /path, for example GET /users/{id}/manager")
-        print("Passes: none")
+        if not report.fails:
+            report.fails.append(
+                "input: no calls given. Write each as METHOD /path, for example GET /users/{id}/manager"
+            )
+        report.print()
         return 1
 
     results = []
     ambiguous: set[str] = set()
     for method, raw, assumed in calls:
         if assumed:
-            report.checks.append(f"{raw}: no method given, GET assumed")
+            report.checks.append(f"{q(raw)}: no method given, GET assumed")
         results.append(resolve(index, narrower, method, raw, report, ambiguous))
 
     source = index.data.get("source", {})

@@ -43,7 +43,8 @@ When no permission is marked least, the one with the lowest level is shown with 
 | An Entra role at administrative unit scope | The users, groups or devices in that unit | A Privileged Role Administrator assigns the role to the service principal |
 
 Exchange RBAC for Applications replaces Application Access Policies. Changes take from 30 minutes
-to 2 hours to apply.
+to 2 hours to apply. See
+[RBAC for Applications in Exchange Online](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac).
 
 ## What it cannot see
 
