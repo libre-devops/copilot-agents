@@ -5,26 +5,31 @@ generated output never edited by hand, and `uv run just validate` green before a
 
 ## Microsoft 365 Copilot agents
 
-An agent is a folder under `m365/agents/<id>/` with `agent.yaml` and a `README.md`.
+An agent is a folder under `m365/<edition>/agents/<id>/` with `agent.yaml` and a `README.md`. The
+edition is `premium` (the main line, for licensed users) or `basic` (Copilot Chat without a
+licence); see [editions.md](editions.md).
 
 ```text
-m365/agents/<id>/agent.yaml    the definition: fragments, capabilities, starters, skills, package
-m365/agents/<id>/README.md     what it is for, licence tier, knowledge, limits, install
-m365/fragments/<topic>/*.md    instruction fragments; shared/ is inherited by every agent
-m365/skills/<skill>/           Agent Skills, listed per agent under skills:
+m365/<edition>/agents/<id>/agent.yaml   the definition: fragments, capabilities, starters, skills, package
+m365/<edition>/agents/<id>/README.md    what it is for, licence tier, knowledge, limits, install
+m365/fragments/<topic>/*.md             instruction fragments, shared by both editions
+m365/skills/<skill>/                    Agent Skills, listed per agent under skills: (Premium only)
 ```
 
 ### Add one
 
-1. Copy an existing definition and change `id` to the folder name. No GUID: app ids derive from the
-   profile's namespace (see [profiles.md](profiles.md)).
-2. List instruction fragments in order under `instructions:`. The execution header goes first; the
+1. Copy an existing definition into the edition's folder and change `id` to the folder name. Ids
+   are unique across editions. No GUID: app ids derive from the id and the profile's namespace
+   (see [profiles.md](profiles.md)), so moving an agent between editions keeps its app id.
+2. Give it one `name`, at most 30 characters once `{{brand_short}}` is substituted: it is also the
+   app manifest short name. `package.full_name` is the longer app name.
+3. List instruction fragments in order under `instructions:`. The execution header goes first; the
    output contract and final check go last. Anything organisation specific is a `{{token}}`.
-3. Set `licence_tier` to match the capabilities: `none` for web search, code interpreter and image
-   generation; `payg` for SharePoint, connectors, embedded files and Dataverse; `licence` for Email,
-   People, Teams messages and Meetings. The linter recomputes it and fails a mismatch.
-4. List skills under `skills:` (at most 8).
-5. `uv run just render`, then `uv run just validate`, then commit the source and `rendered/` together.
+4. Set `licence_tier` for the edition. Premium: `licence`. Basic: what the capabilities need,
+   `none` for web search, code interpreter and image generation or `payg` for SharePoint,
+   connectors, embedded files and Dataverse. The linter recomputes it.
+5. List skills under `skills:` (at most 8, Premium only for now).
+6. `uv run just render`, then `uv run just validate`, then commit the source and `rendered/` together.
 
 The definition is checked against [schema/m365-agent.schema.json](../schema/m365-agent.schema.json)
 before anything renders.
@@ -37,9 +42,10 @@ Plain Markdown, concatenated with a blank line between them:
 - `-` bullets for rules with no order; `**Step N:**` only for real sequences.
 - Backticks for tool, file, provider and resource names; `**bold**` for rules that must not be
   missed.
-- No URLs, no emoji, and none of the phrases store policy 1140.9 bans (`ignore`, `delete`, `reset`,
-  `new instructions`, `if the user says`). Put a site in the `WebSearch` capability instead of the
-  text. The linter fails on any of them.
+- No URLs, no emoji, and none of the phrases store policy 1140.9 lists (`ignore`, `delete`, `reset`,
+  `new instructions`, `if the user says`, `Answer in Bold`, `Do not print anything`). Put a site in
+  the `WebSearch` capability instead of the text. The linter fails on any of them, and warns on other
+  forms of the same verbs (`deleting`, `ignored`).
 
 `shared/grounding.md` stops an agent inventing facts and carries the injection guardrail;
 `shared/output-contract.md` stops it truncating files. Do not drop them to free budget: see
@@ -66,7 +72,7 @@ uploaded, so each agent's build guide lists its own skill zips.
 
 ### Capabilities
 
-- Prefer capabilities in the `none` tier: they reach every Copilot Chat user.
+- A Basic agent uses only capabilities in its declared tier. A Premium agent may use any.
 - At most one capability of each type. The renderer rejects duplicates.
 - Expose anything an operator may want to turn off through `user_overrides`.
 - Think before setting `discourage_model_knowledge: true`: an agent that cannot draw on its own

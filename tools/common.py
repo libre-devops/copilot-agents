@@ -22,7 +22,6 @@ from jsonschema.exceptions import ValidationError
 
 ROOT = Path(__file__).resolve().parent.parent
 M365 = ROOT / "m365"
-AGENTS = M365 / "agents"
 FRAGMENTS = M365 / "fragments"
 SKILLS = M365 / "skills"
 KNOWLEDGE = M365 / "knowledge"
@@ -40,6 +39,16 @@ DEFAULT_PROFILE = "default"
 M365_PLATFORM = "m365"
 SC_PLATFORM = "security-copilot"
 PLATFORMS = (M365_PLATFORM, SC_PLATFORM)
+
+# Microsoft 365 editions. The edition is the folder an agent lives in, m365/<edition>/agents/<id>/,
+# and its rendered output goes to <output>/<edition>/<id>/. Premium is the main line, for users
+# with a Microsoft 365 Copilot licence; Basic is Copilot Chat without one. See docs/editions.md.
+PREMIUM = "premium"
+BASIC = "basic"
+EDITIONS = (PREMIUM, BASIC)
+# The licence tiers each edition may declare. A Premium agent always declares `licence`; a Basic
+# agent declares what its capabilities need, and that must not be `licence`.
+EDITION_TIERS = {PREMIUM: ("licence",), BASIC: ("none", "payg")}
 
 DA_VERSION = "v1.9"
 DA_SCHEMA_URL = "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.9/schema.json"
@@ -116,10 +125,41 @@ def schema_errors(path: Path, instance: object) -> list[str]:
 # Profiles
 # --------------------------------------------------------------------------------------------------
 
+def edition_agents_dir(edition: str) -> Path:
+    return M365 / edition / "agents"
+
+
+def m365_agents() -> dict[str, str]:
+    """Every Microsoft 365 agent id and its edition.
+
+    An id is unique across editions, because it names the rendered folder, the package and the
+    derived app id. A Basic counterpart of a Premium agent is `<id>-basic`.
+    """
+    found: dict[str, str] = {}
+    for edition in EDITIONS:
+        base = edition_agents_dir(edition)
+        if not base.is_dir():
+            continue
+        for path in sorted(base.iterdir()):
+            if not (path / "agent.yaml").is_file():
+                continue
+            if path.name in found:
+                raise ProfileError(
+                    f"agent id {path.name!r} is in both m365/{found[path.name]}/agents/ and "
+                    f"m365/{edition}/agents/. Ids are unique across editions: name the Basic one "
+                    f"{path.name}-basic."
+                )
+            found[path.name] = edition
+    return dict(sorted(found.items()))
+
+
 def m365_agent_ids() -> list[str]:
-    if not AGENTS.is_dir():
-        return []
-    return sorted(p.name for p in AGENTS.iterdir() if (p / "agent.yaml").is_file())
+    return list(m365_agents())
+
+
+def m365_agent_dir(agent_id: str) -> Path:
+    """The source folder of a Microsoft 365 agent, m365/<edition>/agents/<id>/."""
+    return edition_agents_dir(m365_agents()[agent_id]) / agent_id
 
 
 def sc_agent_ids() -> list[str]:
@@ -259,16 +299,32 @@ def dash_findings(text: str) -> list[str]:
 
 # Marketplace certification policy 1140.9 (checked 20 December 2026,
 # https://learn.microsoft.com/en-us/legal/marketplace/certification-policies): descriptions,
-# instructions and conversation starters hold no instructional phrases ("if the user says X",
-# "ignore", "delete", "reset", "new instructions"), no URLs, no emoji and no hidden characters.
-# Markdown is allowed in instructions.
-POLICY_PHRASES = re.compile(r"\b(if the user says|ignore|delete|reset|new instructions)\b", re.I)
+# instructions and conversation starters hold no instructional phrases, no URLs, no emoji and no
+# hidden characters. Markdown is allowed in instructions. The phrases the policy lists are errors.
+POLICY_PHRASES = re.compile(
+    r"\b(if the user says|ignore|delete|reset|new instructions|answer in bold"
+    r"|do not print anything)\b",
+    re.I,
+)
+# Other forms of the same verbs ("deleting", "ignored") are not in the policy text, but read the same
+# to a reviewer, so they are warnings.
+POLICY_WORD_FORMS = re.compile(
+    r"\b(ignor(?:es|ed|ing)|delet(?:es|ed|ing|ion|ions)|reset(?:s|ting))\b", re.I
+)
 POLICY_URL = re.compile(
     r"(?:\bhttps?://\S+|\bwww\.\S+|\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|gov|uk|microsoft|azure|cloud)\b/\S*)",
     re.I,
 )
 EMOJI_RANGES = ((0x1F000, 0x1FAFF), (0x2600, 0x27BF), (0x2B00, 0x2BFF), (0xFE00, 0xFE0F))
 ALLOWED_CONTROLS = {"\n", "\r", "\t"}
+
+
+def policy_warnings(text: str) -> list[str]:
+    """Word forms of the policy's phrases, which the policy does not list but a reviewer may flag."""
+    return [
+        f"word form {match.group(0)!r} of a listed phrase ({_context(text, match.start())})"
+        for match in POLICY_WORD_FORMS.finditer(text)
+    ]
 
 
 def policy_findings(text: str) -> list[str]:
@@ -346,3 +402,29 @@ TIER_TEXT = {
     "payg": "needs pay-as-you-go metering or a Microsoft 365 Copilot licence",
     "licence": "needs a Microsoft 365 Copilot licence for every user",
 }
+
+
+def edition_tier_findings(edition: str, declared: str | None, computed: str) -> tuple[list[str], list[str]]:
+    """Errors and notes for an agent's declared licence tier, by edition.
+
+    Premium agents declare `licence` whatever their capabilities compute to: the edition is for
+    licensed users, and a lower computed tier only means the agent uses no Premium-only feature yet.
+    Basic agents must declare exactly what their capabilities need, and never `licence`.
+    """
+    errs: list[str] = []
+    notes: list[str] = []
+    allowed = EDITION_TIERS[edition]
+    if declared is None:
+        errs.append(f"licence_tier is not declared; a {edition} agent declares {' or '.join(allowed)}")
+    elif declared not in allowed:
+        errs.append(
+            f"licence_tier is {declared!r}, but a {edition} agent declares {' or '.join(allowed)}"
+        )
+    elif edition == PREMIUM and computed != "licence":
+        notes.append(f"uses no Premium-only feature (its capabilities alone need {computed!r})")
+    elif edition == BASIC and declared != computed:
+        errs.append(
+            f"licence_tier is declared {declared!r} but the capabilities make it {computed!r}. One "
+            "capability that needs more makes the whole agent need it."
+        )
+    return errs, notes

@@ -4,14 +4,16 @@
   "app_manifest_version": "1.31",
   "agents": {
     "agent-reviewer": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [
         "manifest-check",
         "skill-check",
         "scc-check"
       ],
       "files": {
-        "BUILD-GUIDE.md": "318c61e3e7b1809e46dc96a332a7ee78c39b5fdcfb7d974f44eb32b1d6af9880",
+        "BUILD-GUIDE.md": "f8e7c171c89e73bbb0f86665317bd629f50043af3693ad062242282a0e0550cd",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
         "declarativeAgent.json": "701a8542e9a93be747075d2c03d293a6ca0190859b5e31ce3953bcf39ef4fd20",
         "manifest.json": "17ceb910fe5dd581a7dc70ea271fb3457934fdfd89dfbfe3b9f33408d20183e7",
@@ -43,13 +45,15 @@
       }
     },
     "audit-evidence": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [
         "evidence-plan",
         "evidence-index-check"
       ],
       "files": {
-        "BUILD-GUIDE.md": "7a843c69f832c777ac211394bca0ab1682f9e7d395fd16b102720527b7f373ee",
+        "BUILD-GUIDE.md": "dd814ef7bbdc2396b4a06f83be226595252f826323ceef7426d992cf353708d1",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
         "declarativeAgent.json": "76d4c5f9a68606188acaff93774a3c4e2e6ef8c1c891067e6ae34d58d41ccfb5",
         "manifest.json": "ac99cc1b00ec5e6ef72955f5c5021b20a0a2d0776df413d38f800a9c53d2fe36",
@@ -71,34 +75,38 @@
       }
     },
     "azure-infra-consultant": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [],
       "files": {
-        "BUILD-GUIDE.md": "423986be55989b26a4aac67d86060ec486745e149d9e4effe3e76dffae6faa81",
+        "BUILD-GUIDE.md": "4a4e8ce29e76f409a0a84ffed0075e0dbe88eb065574b028be87b1f79b0a5c9f",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
-        "declarativeAgent.json": "565d4c066e06632ae5785de965e5b4b9fb4bf409b79ccc5507dfdf3441fde421",
+        "declarativeAgent.json": "ccb955565c2d24c412059790eff6e85456f465f0f08a9eb9633b90caa2391e4d",
         "knowledge/azure-naming-convention.txt": "b352220b177d13962f660ba07f157e151f10a7e7d66be29a0672cfca32c9b503",
         "knowledge/caf-landing-zone-design-areas.txt": "ccccfa0512071bd9a3ea6fad69b5d4ef2f5c56cf219ba5c019b17fa937bc8f70",
         "knowledge/caf-resource-abbreviations.txt": "c44ec37a198ec1ad02e712b4c29a780a4cf43800105d5988ab8eba03f898ea14",
         "knowledge/caf-resource-naming.txt": "6a004680b0af23b3a1017b1ceb200493ef96a37c4e7aa8d2770172c2b1ecba67",
         "knowledge/cicd-standards.txt": "25ec7f9889481b6d5caa61b71dcdb6a400d769ba0138d26eb6b28da5daa84557",
         "knowledge/terraform-standards.txt": "8ea70123d3c0e8d1a725a0a2853deb1fb3e4b09c3445b6af4ec41e5384cf2055",
-        "manifest.json": "a4b2dc9469014da86673179e7d1cc12d1c745881dd959759ace68d846b808dbf",
+        "manifest.json": "616f78e5098c6f556e9c0050613be548fa3b13d25a8e0cc15b1c9577ad4f3829",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672"
       }
     },
     "detection-rule-author": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [
         "rule-check",
         "test-cases",
         "kql-column-check"
       ],
       "files": {
-        "BUILD-GUIDE.md": "07d281201d548342f52b70e9171a27b0b8920c7e80c6f00578bbfe82407d2bad",
+        "BUILD-GUIDE.md": "e4dbc642d9065ea1c527c7b4f5dc7dc022ce4797ee0cb406f9237bceb10c5c36",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
         "declarativeAgent.json": "09babba5c2fa32ab8b7f8bad054173f597b6712d2d4ec796bd1b5291f5ea7db7",
-        "manifest.json": "b9f7f2b47ba2b46011c243cd43fd0147b16d2f9eaffca5a1087b6bfca2abb712",
+        "manifest.json": "83bc79a7eb2e37a24d6f68c5d160b8049260662e7ac9d32816d3be5bac7a7953",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/kql-column-check/SKILL.md": "ebfbb00e119e48ef2ccfddf9f8fe4300482d1baffdcc2e82a82666613ffee657",
         "skills/kql-column-check/references/bad-cases.yaml": "d18c896224b83e52083203b040e1f3e10812810173bb87120d426588c32313ba",
@@ -144,14 +152,16 @@
       }
     },
     "incident-explainer": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [
         "incident-brief",
         "stakeholder-messages",
         "notification-clock"
       ],
       "files": {
-        "BUILD-GUIDE.md": "a203dc194f958af5727b91e1cd00b7151930c851e90788a765811955fd7fd2f3",
+        "BUILD-GUIDE.md": "913bcec951a2ec13af2f44703de73ffbb7ddaf1acca811e442533678417041f0",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
         "declarativeAgent.json": "5915f318157cbd51d57319111ace78ebcd69c6cdf3c76433c3ad8da46214e912",
         "manifest.json": "74be27f522bdb2192c340ec23dde41427ce0819fe83a0ad4bc20000d8ce08b0d",
@@ -191,17 +201,19 @@
       }
     },
     "kql-hunt-author": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [
         "kql-column-check",
         "hunt-file",
         "test-cases"
       ],
       "files": {
-        "BUILD-GUIDE.md": "1b34be85790650b0cc93f5538d3acdf1426bb14884e0bd60a02f44109e00c4b8",
+        "BUILD-GUIDE.md": "8e7719d0bd4f300c501a29ba211d170e9d965cbf97112f67680f81fc411a40ea",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
         "declarativeAgent.json": "ed676473abdfbbab346e976ee56bf2f057d0a0cdf305bfa729c0ed26713222d8",
-        "manifest.json": "37561f27da762f5dc0fe8f8d140c42217f59db4403b06c91be19a85e7b94ac28",
+        "manifest.json": "6eae5cde3b46268e40842cae5913b70da5de5f72bbb0f965a14a52c495a3fe4b",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
         "skills/hunt-file/SKILL.md": "732ca4a6f8317e1d7b5b2311eaca6d223240799bc46f16cf7e587d147b25b0b2",
         "skills/hunt-file/assets/hunt.yaml": "dbfc5c53b86186f03948137f9142c5ccb4a5d74b1bbf1cf32dd0cc1f7b6889cb",
@@ -237,10 +249,12 @@
       }
     },
     "logic-app-author": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [],
       "files": {
-        "BUILD-GUIDE.md": "45b75fa9c706bce608d61a2dfad31d3755d8a29e0ad98337d8e974b11ed9e881",
+        "BUILD-GUIDE.md": "762a98fe494d31caa250dac72275c98b8983618d4e6c37a25fa0d4b081af19cc",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
         "declarativeAgent.json": "4652a3f63bfad83cbf605059cfc980a837c727ea27f514a0a04971a717bf5dfb",
         "knowledge/azapi-provider.txt": "91470518ff416d4d60c43fce3a882f32ab39a5fa8e72132baba2abb320fc91e2",
@@ -250,15 +264,17 @@
         "knowledge/wdl-expression-functions.txt": "66f856f912b1bfd60557705106de837a2821d200a5093ea223aca714cfd5f34f",
         "knowledge/wdl-schema-reference.txt": "fbe9e336d9963e2bc63e74b56af745fccd841a1afc73496bcfdec04414d09978",
         "knowledge/wdl-triggers-and-actions.txt": "2a88e1e070b2d182bf194b838921e688df454800f2318d300df570adf8ded9d4",
-        "manifest.json": "dc95cbcae707a94de33c145891d230bebd7dd819f76970533fb257a52beb6c3b",
+        "manifest.json": "5a7ced6fa0cc90916abf4ec14cd73d5d1bca21a1a73d4c639d9ef4644c3abc04",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672"
       }
     },
     "mde-exclusion-reviewer": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [],
       "files": {
-        "BUILD-GUIDE.md": "b05434a34676b12ce56934dd108b991c18cc9a7af9e20fbe2f48139c6017c6ec",
+        "BUILD-GUIDE.md": "35772c3a056ac5d893c7d422f056a02ae652730387a299a2d56d7dbca7d50d7b",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
         "declarativeAgent.json": "c2540a5f702c0df623c427cadb1a074ba328440ee85a15ed4c76bce1f2212d7e",
         "knowledge/asr-rules-reference.txt": "055b56ff5183a90122c903af69ff0922643806795eab31ffc127b1cfe974d118",
@@ -266,31 +282,35 @@
         "knowledge/mde-exclusions-overview.txt": "86a5ccb695e004c61b17ee4a0b7e2aff3df4bc0950760fc4d68d2668058a780d",
         "knowledge/mde-exclusions-reference.txt": "e7eff3dfe56442a1ac9b75f329304536c40d124216c880bb89ac1275f4370d36",
         "knowledge/mde-exclusions-to-avoid.txt": "2cbfd0554faf6a84518adec8ca97e199952dd8586e1407c94f1ce14413daeb71",
-        "manifest.json": "986abb3cff62dfcaadad689674295b2b25fbce5044d6223f00e3b32741a11d94",
+        "manifest.json": "02c9195b66524207c254f9bac4079651c2bd5d15c8721002cf09691f45f9b199",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672"
       }
     },
     "powershell-author": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [],
       "files": {
-        "BUILD-GUIDE.md": "d87c9692a9c29c22dd96ed30a0ae2108656fc7d9e740957e2bcca719eb2cb668",
+        "BUILD-GUIDE.md": "1652f9496bfc5cf27611bf87138f8c682444af7b46fdf7d0f525df2e100a3d5f",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
         "declarativeAgent.json": "25c9ffced95ca08e46a3120a9706557a092f93db4f05589d18c3098d57b4128a",
         "knowledge/powershell-standards.txt": "bbdca5b1265ac999d423adcc358374733e8fb499fd2eeef591ff0b9ab74c7233",
-        "manifest.json": "4d5ad6f807a776a9220cbf2e6e1bb6e6366df0d049c722c5c3f7ef8730ac03a8",
+        "manifest.json": "77259c9189038a3078cef49ef6275319e6c11b3fde00311d0dd79a1463362a3b",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672"
       }
     },
     "security-helper": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [
         "policy-answer",
         "message-check",
         "label-guide"
       ],
       "files": {
-        "BUILD-GUIDE.md": "dedc4a245aec7c8a786f2954d0ddcf307bc041babda861f53f0c6bad1918764a",
+        "BUILD-GUIDE.md": "2c42a82709ebc5d1dfa6caca2404e7849172fb8079ed4be2ae0fcf533abd27ff",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
         "declarativeAgent.json": "b7b298e1ee8ecfc2fe97758b07b6738837f7917e142a3c5343ca140797df8521",
         "manifest.json": "cc307e9af36b342f92665d73f80e0df59bea64a370a2ffa847e9dbacbc681b77",
@@ -322,17 +342,19 @@
       }
     },
     "terraform-author": {
-      "licence_tier": "none",
+      "edition": "premium",
+      "licence_tier": "licence",
+      "capability_tier": "none",
       "skills": [],
       "files": {
-        "BUILD-GUIDE.md": "ff7b8acadfaf0a1c7f56c4f55a892d361b5053fce34fcff6df7d5a07147b96d4",
+        "BUILD-GUIDE.md": "230db87f725038b0e8b9dad877dee0e45c346ed90551b2dce13a58d47e4473d9",
         "color.png": "2e1356cb66652487cf0e7ca8e7add4ef501d32b9535ea984bd44cf3b1389ee7a",
         "declarativeAgent.json": "edafbaf96be97f9f3d99269dda16b75017440ff8b8f47e4ff05054fd6f22f324",
         "knowledge/azapi-provider.txt": "91470518ff416d4d60c43fce3a882f32ab39a5fa8e72132baba2abb320fc91e2",
         "knowledge/azapi-resource.txt": "a35685604045bc9af16836b06a64b8ce7e3d49b023aff0a8afa6fa07d2d5be1b",
         "knowledge/azure-naming-convention.txt": "b352220b177d13962f660ba07f157e151f10a7e7d66be29a0672cfca32c9b503",
         "knowledge/terraform-standards.txt": "8ea70123d3c0e8d1a725a0a2853deb1fb3e4b09c3445b6af4ec41e5384cf2055",
-        "manifest.json": "e31aab598eb08cfe6a6c48032ab15b5f139c617d0c54d21590bab6608500fe08",
+        "manifest.json": "e5ef1cbb5836f852de8de54efc9a2c8ab2900874f8f055382971a08b54d4ce88",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672"
       }
     }

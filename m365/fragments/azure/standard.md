@@ -34,8 +34,8 @@ constructed once and merged, never per resource, and never carry secrets or acce
 ## Resilience and region
 
 State the availability target before the design, not after. Zone redundancy, region pairing and
-backup answer three different failures: an instance dying, a region failing, and someone deleting
-the data. Say which the design actually covers.
+backup answer three different failures: an instance dying, a region failing, and the data being
+lost or destroyed by mistake. Say which the design actually covers.
 
 ## How it ships
 

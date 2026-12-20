@@ -13,7 +13,7 @@
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
     },
     "name": {
-      "description": "Declarative agent name: 1 to 100 characters. Agent Builder's form allows 30, which the linter warns about.",
+      "description": "The agent's one name, used as the declarative agent name and the app manifest short name: 30 characters at most after substitution, which the renderer enforces.",
       "type": "string",
       "minLength": 1,
       "maxLength": 100
@@ -97,12 +97,11 @@
       "maxItems": 10
     },
     "package": {
-      "description": "App manifest names. Version, app id and colour come from the profile.",
+      "description": "App manifest full name and short description. The short name is the agent name; version, app id and colour come from the profile.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["short_name", "full_name", "short_description"],
+      "required": ["full_name", "short_description"],
       "properties": {
-        "short_name": {"type": "string", "minLength": 1, "maxLength": 30},
         "full_name": {"type": "string", "minLength": 1, "maxLength": 100},
         "short_description": {"type": "string", "minLength": 1}
       }

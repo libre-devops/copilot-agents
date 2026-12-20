@@ -60,7 +60,7 @@ id: acme
 
 # Substituted wherever {{token}} appears, in fragments and in agent definitions alike.
 tokens:
-  brand_short: ACME          # uppercase prefix, e.g. "ACME Terraform Author"
+  brand_short: ACME          # name prefix, up to 7 characters: "ACME Terraform Author" (30 at most)
   brand_name: Acme Corp      # full organisation name, used in prose
   brand_infix: acm           # lower case product code used inside generated resource names
   registry_url: registry.terraform.io/namespaces/acme
@@ -188,9 +188,9 @@ agent_overrides:
           - url: https://contoso.sharepoint.com/sites/PlatformEngineering
 ```
 
-This replaces that agent's capabilities entirely, and only that agent's. SharePoint moves the agent
-from licence tier `none` to `payg`, so say so in the same override (`licence_tier: payg`): the
-linter recomputes the tier and fails a mismatch. A profile naming an agent
+This replaces that agent's capabilities entirely, and only that agent's. A Premium agent stays
+`licence` whatever it uses. On a Basic agent SharePoint moves the tier from `none` to `payg`, so say
+so in the same override (`licence_tier: payg`): the linter recomputes the tier and fails a mismatch. A profile naming an agent
 that does not exist is rejected, so a rename upstream cannot leave your override silently doing
 nothing. The generated build guide follows the override, telling you to add SharePoint sources
 rather than website URLs.
@@ -215,8 +215,8 @@ ids issued before profiles existed, so existing installs kept working.
 
 | Profile | Rendered | Packages | Committed |
 |---|---|---|---|
-| `default` | `rendered/m365/`, `rendered/security-copilot/` | `dist/default/` | rendered yes, drift gated in CI |
-| anything else | `build/<profile>/m365/`, `build/<profile>/security-copilot/` | `dist/<profile>/` | no, gitignored |
+| `default` | `rendered/m365/<edition>/`, `rendered/security-copilot/` | `dist/default/` | rendered yes, drift gated in CI |
+| anything else | `build/<profile>/m365/<edition>/`, `build/<profile>/security-copilot/` | `dist/<profile>/` | no, gitignored |
 | test mode | `build/test/<profile>/` | none | no |
 
 `--check` is the drift gate for `rendered/`, so it applies to the default profile only and refuses

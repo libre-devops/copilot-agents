@@ -248,6 +248,10 @@ def main() -> int:
     slug = ask("GitHub organisation, replacing 'libre-devops'", slug_default, args.slug)
     domain = ask("Domain, replacing 'libredevops.org'", f"{slug.replace('-', '')}.example", args.domain)
     short = ask("Short prefix for agent names, replacing 'LDO'", org.split()[0][:4].upper(), args.short)
+    if len(short) > 7:
+        # Agent names are "<short> <noun>" and also the app manifest short name, 30 characters.
+        print(f"  The short prefix is {len(short)} characters; agent names allow 7. Use a shorter one.")
+        return 2
     infix = ask("Lower case product code, replacing 'ldo'", short.lower()[:3], args.infix)
     prefix_raw = ask(
         "Security Copilot skillset prefix, replacing 'LibreDevOps' (letters and digits)",

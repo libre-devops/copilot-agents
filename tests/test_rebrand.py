@@ -70,8 +70,7 @@ def test_the_gate_passes_after_a_rebrand(rebranded: Path) -> None:
     assert run(rebranded, "render.py", "--check").returncode == 0
     lint = run(rebranded, "lint.py")
     assert lint.returncode == 0, lint.stdout + lint.stderr
-    da = json.loads(
-        (rebranded / "rendered" / "m365" / "terraform-author" / "declarativeAgent.json").read_text("utf-8")
-    )
+    out = rebranded / "rendered" / "m365" / "premium" / "terraform-author"
+    da = json.loads((out / "declarativeAgent.json").read_text("utf-8"))
     assert "Acme Corp" in json.dumps(da)
     assert "Libre DevOps" not in json.dumps(da)

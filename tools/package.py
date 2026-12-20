@@ -5,7 +5,7 @@
 # ///
 """Package a rendered profile into dist/<profile>/.
 
-    dist/<profile>/m365/<id>-<version>.zip                 app package (admin upload or org catalog)
+    dist/<profile>/m365/<edition>/<id>-<version>.zip       app package (admin upload or org catalog)
     dist/<profile>/m365/skills/<skill>-<version>.zip       Agent Builder skill upload, SKILL.md at root
     dist/<profile>/security-copilot/...                    from tools/sca/ (direct upload and Store zip)
     dist/<profile>/SHA256SUMS                              over every file above
@@ -103,9 +103,14 @@ def app_package_entries(agent_dir: Path) -> list[tuple[str, Path]]:
 
 def package_m365(profile: dict, dist: Path) -> list[Path]:
     rendered = common.output_dir(profile["id"], M365_PLATFORM)
-    agents = []
-    if rendered.is_dir():
-        agents = sorted(p for p in rendered.iterdir() if (p / "declarativeAgent.json").is_file())
+    # <rendered>/<edition>/<id>/, packaged into <dist>/m365/<edition>/.
+    agents = sorted(
+        agent
+        for edition in common.EDITIONS
+        if (rendered / edition).is_dir()
+        for agent in (rendered / edition).iterdir()
+        if (agent / "declarativeAgent.json").is_file()
+    )
     if not agents:
         where = rendered.relative_to(ROOT)
         raise PackageError(f"nothing rendered in {where}, run `just render {profile['id']}` first")
@@ -115,7 +120,8 @@ def package_m365(profile: dict, dist: Path) -> list[Path]:
     used_skills: set[str] = set()
     for agent_dir in agents:
         entries = app_package_entries(agent_dir)
-        target = write_zip(out / f"{agent_dir.name}-{version}.zip", entries)
+        edition = agent_dir.parent.name
+        target = write_zip(out / edition / f"{agent_dir.name}-{version}.zip", entries)
         size = target.stat().st_size
         if size > MAX_APP_PACKAGE_BYTES:
             print(f"  WARN {target.name} is {size} bytes, over the 10 MB Agents Toolkit package limit")

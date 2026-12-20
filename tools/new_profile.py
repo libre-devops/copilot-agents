@@ -42,6 +42,10 @@ REGROUNDABLE = {
 
 BRAND_ACCENT = "#15803D"
 
+# Agent names are "<brand_short> <noun>" and 30 characters at most (they are also the app manifest
+# short name). The longest noun is 22 characters, which leaves 7 for the prefix and a space.
+MAX_BRAND_SHORT = 7
+
 # Hosts that almost always sit behind a login. Scoped web search reads only the Bing index, so a
 # site like this returns nothing and the agent quietly falls back to its own knowledge instead.
 PRIVATE_HINTS = (
@@ -192,7 +196,10 @@ def main() -> int:
         print(f"\nCreating profiles/{name}.yaml. Press Enter to accept each default.\n")
 
     org = ask("Organisation name, as it appears to users", args.name.title(), interactive)
-    short = ask("Short prefix for agent names, keep it brief", name[:4].upper(), interactive)
+    short = ask("Short prefix for agent names, up to 7 characters", name[:4].upper(), interactive)
+    if len(short) > MAX_BRAND_SHORT:
+        print(f"    note: agent names are 30 characters at most, so the prefix is cut to {MAX_BRAND_SHORT}")
+        short = short[:MAX_BRAND_SHORT].strip()
     infix = ask("Lower case product code used inside generated resource names", name[:3].lower(), interactive)
 
     # Derived rather than asked. Two more prompts for values that follow mechanically from the
@@ -416,7 +423,7 @@ lists:
         print("        replace them before publishing an app package")
     if not args.brief:
         print(f"\nNext:  just package {name}")
-        print(f"       then open build/{name}/m365/terraform-author/BUILD-GUIDE.md\n")
+        print(f"       then open build/{name}/m365/premium/terraform-author/BUILD-GUIDE.md\n")
     return 0
 
 

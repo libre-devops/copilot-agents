@@ -21,8 +21,9 @@ Microsoft 365 Copilot and Microsoft Security Copilot agents as code, for any org
 
 Agents for two Microsoft platforms, built from one repository:
 
-- **Microsoft 365 Copilot**: declarative agents for engineers and security staff. They run in
-  Copilot Chat, and most need no Copilot licence.
+- **Microsoft 365 Copilot**: declarative agents for engineers and security staff, in two
+  editions. Premium, the main line, is for users with a Microsoft 365 Copilot licence; Basic is for
+  Copilot Chat without one.
 - **Microsoft Security Copilot**: read-only SOC agents (triage, shift handover, detection tuning,
   identity hygiene, hunting) that run on Defender and Sentinel data and spend Security Compute
   Units (SCUs).
@@ -48,7 +49,17 @@ Security Copilot. All read only, every schedule off until you set one.
 | `identity-hygiene` | triggered | Identities needing a decision: stale accounts and guests, privileged roles, break-glass use |
 | `threat-hunting` | interactive | Hunts from a tested pack, enriches indicators, proposes the next pivot or a rule |
 
-Microsoft 365 Copilot.
+## Choose an edition
+
+| Edition | For | Licence | Agents |
+|---|---|---|---|
+| **Premium** | the main line: skills, scripts and, next, your own SharePoint, connectors and mail | a Microsoft 365 Copilot licence for every user | all 11 below |
+| **Basic** | Copilot Chat users without a licence | none, or pay-as-you-go metering | none yet |
+
+Both editions share fragments, skills and knowledge; the folder an agent lives in decides its
+edition and the rules it is checked against. See [docs/editions.md](./docs/editions.md).
+
+Microsoft 365 Copilot, Premium edition.
 
 | Agent | Skills | What it does |
 |---|---|---|
@@ -98,10 +109,11 @@ accident. See [docs/profiles.md](./docs/profiles.md).
 
 | Output | Default profile | Any other profile |
 |---|---|---|
-| Rendered agents | `rendered/m365/`, `rendered/security-copilot/` (committed) | `build/<profile>/` |
+| Rendered agents | `rendered/m365/<edition>/`, `rendered/security-copilot/` (committed) | `build/<profile>/` |
 | Packages | `dist/default/` | `dist/<profile>/` |
 
-`dist/<profile>/` holds `m365/<agent>-<version>.zip` (app packages), `m365/skills/<skill>-<X.Y>.zip`
+`dist/<profile>/` holds `m365/<edition>/<agent>-<version>.zip` (app packages, `premium` or `basic`),
+`m365/skills/<skill>-<X.Y>.zip`
 (one per skill, for Agent Builder), `security-copilot/<agent>-<version>.yaml` and `-store.zip`, and
 `SHA256SUMS` over all of them.
 
@@ -112,7 +124,7 @@ accident. See [docs/profiles.md](./docs/profiles.md).
 | | Agent Builder | App package |
 |---|---|---|
 | Who | any user | a Teams or Microsoft 365 admin |
-| How | paste from `rendered/m365/<agent>/BUILD-GUIDE.md`, upload each skill zip | upload `dist/<profile>/m365/<agent>-<version>.zip` in the admin centre, Integrated apps |
+| How | paste from `rendered/m365/<edition>/<agent>/BUILD-GUIDE.md`, upload each skill zip | upload `dist/<profile>/m365/<edition>/<agent>-<version>.zip` in the admin centre, Integrated apps |
 | Shared by | a link, or the Agent Store | assignment to users and groups |
 | Best for | trying an agent, sharing with a team | rolling out to an organisation |
 
@@ -138,9 +150,9 @@ render) then lint. `uv run just test` runs pytest for the tools and every skill'
 - The gate proves an agent is well formed. It cannot prove how the model behaves, what a Security
   Copilot run costs, or that an upload is accepted: each agent ships test cases to run in your own
   tenant.
-- Microsoft 365 agents in the `none` licence tier (web search, code interpreter, image generation)
-  work for Copilot Chat users with no licence. Other capabilities need metering or a Copilot
-  licence; each agent README states its tier.
+- Premium agents are for licensed users. Basic agents use only what Copilot Chat users get without
+  a licence (web search, code interpreter, image generation), or metering where a tenant has it
+  on, and have no skills yet. Each agent README states its tier.
 - Security Copilot runs spend SCUs from your capacity. Schedules ship off and each fetch returns at
   most `max_items` items (default 5). Microsoft Perception is billed separately, per outcome.
 - Security Copilot agents run as a user account, which must exist first and cannot use PIM.
@@ -151,6 +163,7 @@ render) then lint. `uv run just test` runs pytest for the tools and every skill'
 
 | Doc | What it covers |
 |---|---|
+| [docs/editions.md](./docs/editions.md) | Premium and Basic: who each is for and the rules each is checked against |
 | [docs/authoring.md](./docs/authoring.md) | Writing and changing agents on both platforms |
 | [docs/profiles.md](./docs/profiles.md) | Profiles: branding, app ids, Security Copilot names, datasets and lists |
 | [docs/datasets.md](./docs/datasets.md) | Logical datasets, adapters and how to map your own tables |

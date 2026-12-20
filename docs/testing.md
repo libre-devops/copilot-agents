@@ -24,9 +24,13 @@ Microsoft 365, for every rendered agent:
 - The declarative agent, app manifest and any API plugin against the vendored schema for the
   version each declares, as Draft 7 (see [platform-notes.md](platform-notes.md)).
 - Instructions present and within 8,000 characters; no em or en dashes.
-- Store policy 1140.9: no instructional phrases, URLs, emoji or hidden characters in names,
-  descriptions, instructions and starters; at least three starters.
-- The declared licence tier against the one the capabilities need.
+- Store policy 1140.9: none of the listed instructional phrases, URLs, emoji or hidden characters in
+  names, descriptions, instructions and starters; at least three starters. Other forms of the
+  listed verbs are warnings.
+- One name: the app manifest short name, the declarative agent name and any plugin's
+  `name_for_human` are identical, and at most 30 characters.
+- The licence tier the edition allows: Premium declares `licence`, Basic declares what its
+  capabilities need. No skills in a Basic agent.
 - Skills: front matter, name equal to the folder, the description's version, scripts only in
   `scripts/`, file types, folder depth, file and skill counts, no `tests/` or `extract/` packaged.
 - Icons: colour 192 by 192, outline 32 by 32 with transparency.
