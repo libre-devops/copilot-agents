@@ -1,0 +1,13 @@
+cases:
+  - name: Two versions of one alert collapse to the latest
+    expect: rows
+    count: 1
+    columns: [AlertId, TimeGenerated, Title, Severity, AccountUpn, IsOwnDetection]
+    rows:
+      FixtureSecurityAlert:
+        - {SystemAlertId: "s1", TimeGenerated: -2h, AlertName: Rule one, AlertSeverity: Medium, ProviderName: ASI Scheduled Alerts}
+        - {SystemAlertId: "s1", TimeGenerated: -1h, AlertName: Rule one, AlertSeverity: High, ProviderName: ASI Scheduled Alerts}
+  - name: No physical rows, no canonical rows
+    expect: no_rows
+    rows:
+      FixtureSecurityAlert: []

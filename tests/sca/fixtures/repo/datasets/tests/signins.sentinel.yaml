@@ -1,0 +1,12 @@
+cases:
+  - name: A failed sign-in maps to Failure
+    expect: rows
+    count: 1
+    columns: [TimeGenerated, TargetUsername, SrcGeoCountry, EventResult]
+    rows:
+      FixtureSigninLogs:
+        - {TimeGenerated: -1h, UserPrincipalName: sam@fixture.example, Location: GB, ResultType: "50126"}
+  - name: No physical rows, no canonical rows
+    expect: no_rows
+    rows:
+      FixtureSigninLogs: []

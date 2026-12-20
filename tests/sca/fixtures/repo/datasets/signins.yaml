@@ -1,0 +1,20 @@
+name: signins
+description: One row per user sign-in (fixture).
+columns:
+  - {name: TimeGenerated, type: datetime}
+  - {name: TargetUsername, type: string}
+  - {name: SrcGeoCountry, type: string}
+  - {name: EventResult, type: string}
+adapters:
+  defender: null
+  sentinel:
+    target: Sentinel
+    query: |
+      FixtureSigninLogs
+      | project TimeGenerated, TargetUsername = UserPrincipalName, SrcGeoCountry = Location, EventResult = iff(ResultType == "0", "Success", "Failure")
+    tables:
+      FixtureSigninLogs:
+        - {name: TimeGenerated, type: datetime}
+        - {name: UserPrincipalName, type: string}
+        - {name: Location, type: string}
+        - {name: ResultType, type: string}

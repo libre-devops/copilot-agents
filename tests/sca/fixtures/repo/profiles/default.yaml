@@ -1,0 +1,13 @@
+# Fixture profile: every dataset on.
+id: default
+publisher: {name: Fixture Org}
+security_copilot:
+  descriptor_prefix: Fixture
+  publisher: Fixture Org
+  product: Fixture Agents
+  cadence_seconds: {}
+  max_items: 5
+backend: [defender, sentinel]
+datasets: {}
+lists:
+  privileged_accounts: {values: [admin@fixture.example, root@fixture.example]}

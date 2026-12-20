@@ -1,0 +1,38 @@
+name: alerts
+description: One row per alert (fixture).
+columns:
+  - {name: AlertId, type: string}
+  - {name: TimeGenerated, type: datetime}
+  - {name: Title, type: string}
+  - {name: Severity, type: string}
+  - {name: AccountUpn, type: string}
+  - {name: IsOwnDetection, type: bool}
+optional_columns: [AccountUpn]
+adapters:
+  defender:
+    target: Defender
+    query: |
+      FixtureAlertInfo
+      | project AlertId, TimeGenerated = Timestamp, Title, Severity, AccountUpn, IsOwnDetection = DetectionSource == "Custom detection"
+    tables:
+      FixtureAlertInfo:
+        - {name: AlertId, type: string}
+        - {name: Timestamp, type: datetime}
+        - {name: Title, type: string}
+        - {name: Severity, type: string}
+        - {name: AccountUpn, type: string}
+        - {name: DetectionSource, type: string}
+  sentinel:
+    target: Sentinel
+    query: |
+      FixtureSecurityAlert
+      | summarize arg_max(TimeGenerated, *) by SystemAlertId
+      | project AlertId = SystemAlertId, TimeGenerated, Title = AlertName, Severity = AlertSeverity, AccountUpn = CompromisedEntity, IsOwnDetection = ProviderName == "ASI Scheduled Alerts"
+    tables:
+      FixtureSecurityAlert:
+        - {name: SystemAlertId, type: string}
+        - {name: TimeGenerated, type: datetime}
+        - {name: AlertName, type: string}
+        - {name: AlertSeverity, type: string}
+        - {name: CompromisedEntity, type: string}
+        - {name: ProviderName, type: string}
