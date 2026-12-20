@@ -1,0 +1,259 @@
+{
+  "about": "Notification clocks for incident and breach reporting, each with the verbatim text of the provision that sets it. Built by extract/build_regimes.py; do not edit by hand.",
+  "read": "2026-12-20",
+  "regimes": [
+    {
+      "id": "gdpr-eu",
+      "name": "EU GDPR: personal data breach notified to the supervisory authority",
+      "instrument": "Regulation (EU) 2016/679 (General Data Protection Regulation)",
+      "provision": "Article 33(1)",
+      "licence": "Official Journal of the European Union, reused under Commission Decision 2011/833/EU on the reuse of Commission documents (Article 4: all documents shall be available for reuse). Source acknowledged.",
+      "stages": [
+        {
+          "id": "authority",
+          "name": "Notify the supervisory authority",
+          "limits": [
+            {
+              "after": 72,
+              "unit": "hours",
+              "from": "aware"
+            }
+          ],
+          "phrase": "not later than 72 hours after having become aware of it"
+        }
+      ],
+      "notes": [
+        "The text reads 'without undue delay and, where feasible, not later than 72 hours': the 72 hours is the outer limit, not a target.",
+        "A notification made after 72 hours must be accompanied by reasons for the delay."
+      ],
+      "note_phrases": [
+        "without undue delay and, where feasible, not later than 72 hours",
+        "shall be accompanied by reasons for the delay"
+      ],
+      "source_url": "https://publications.europa.eu/resource/celex/32016R0679",
+      "resolved_url": "http://publications.europa.eu/resource/cellar/3e485e15-11bd-11e6-ba9a-01aa75ed71a1.0006.03/DOC_1",
+      "read": "2026-12-20",
+      "text": "Article 33 Notification of a personal data breach to the supervisory authority 1. In the case of a personal data breach, the controller shall without undue delay and, where feasible, not later than 72 hours after having become aware of it, notify the personal data breach to the supervisory authority competent in accordance with Article 55, unless the personal data breach is unlikely to result in a risk to the rights and freedoms of natural persons. Where the notification to the supervisory authority is not made within 72 hours, it shall be accompanied by reasons for the delay."
+    },
+    {
+      "id": "uk-gdpr",
+      "name": "UK GDPR: personal data breach notified to the regulator",
+      "instrument": "UK GDPR (Regulation (EU) 2016/679 as it applies in the United Kingdom)",
+      "provision": "Article 33(1)",
+      "licence": "Crown copyright, Open Government Licence v3.0 (legislation.gov.uk).",
+      "stages": [
+        {
+          "id": "regulator",
+          "name": "Notify the regulator named in the provision",
+          "limits": [
+            {
+              "after": 72,
+              "unit": "hours",
+              "from": "aware"
+            }
+          ],
+          "phrase": "not later than 72 hours after having become aware of it"
+        }
+      ],
+      "notes": [
+        "A notification made after 72 hours must be accompanied by reasons for the delay."
+      ],
+      "note_phrases": [
+        "it shall be accompanied by reasons for the delay"
+      ],
+      "source_url": "https://www.legislation.gov.uk/eur/2016/679/article/33/data.xml",
+      "resolved_url": "https://www.legislation.gov.uk/eur/2016/679/article/33/data.xml",
+      "read": "2026-12-20",
+      "text": "Article 33 1 In the case of a personal data breach, the controller shall without undue delay and, where feasible, not later than 72 hours after having become aware of it, notify the personal data breach to the Commission , unless the personal data breach is unlikely to result in a risk to the rights and freedoms of natural persons. Where the notification under this paragraph is not made within 72 hours, it shall be accompanied by reasons for the delay."
+    },
+    {
+      "id": "nis2",
+      "name": "NIS2: significant incident reported to the CSIRT or competent authority",
+      "instrument": "Directive (EU) 2022/2555 (NIS 2 Directive)",
+      "provision": "Article 23(4)",
+      "licence": "Official Journal of the European Union, reused under Commission Decision 2011/833/EU on the reuse of Commission documents (Article 4: all documents shall be available for reuse). Source acknowledged.",
+      "stages": [
+        {
+          "id": "early-warning",
+          "name": "Early warning",
+          "limits": [
+            {
+              "after": 24,
+              "unit": "hours",
+              "from": "aware"
+            }
+          ],
+          "phrase": "in any event within 24 hours of becoming aware of the significant incident, an early warning"
+        },
+        {
+          "id": "incident-notification",
+          "name": "Incident notification",
+          "limits": [
+            {
+              "after": 72,
+              "unit": "hours",
+              "from": "aware"
+            }
+          ],
+          "phrase": "in any event within 72 hours of becoming aware of the significant incident, an incident notification"
+        },
+        {
+          "id": "final-report",
+          "name": "Final report",
+          "limits": [
+            {
+              "after": 1,
+              "unit": "months",
+              "from": "stage:incident-notification"
+            }
+          ],
+          "phrase": "a final report not later than one month after the submission of the incident notification"
+        }
+      ],
+      "notes": [
+        "A directive: the text is addressed to Member States ('Member States shall ensure'), so the deadline that binds an entity is in its Member State's law.",
+        "A trust service provider has 24 hours, not 72, for the incident notification on incidents affecting its trust services.",
+        "Where the incident is ongoing at the final report, a progress report is due then and a final report within one month of handling the incident."
+      ],
+      "note_phrases": [
+        "Member States shall ensure",
+        "a trust service provider shall",
+        "provide a progress report at that time and a final report within one month of their handling of the incident"
+      ],
+      "source_url": "https://publications.europa.eu/resource/celex/32022L2555",
+      "resolved_url": "http://publications.europa.eu/resource/cellar/9b84d482-85bd-11ed-9887-01aa75ed71a1.0006.03/DOC_1",
+      "read": "2026-12-20",
+      "text": "4. Member States shall ensure that, for the purpose of notification under paragraph 1, the entities concerned submit to the CSIRT or, where applicable, the competent authority: (a) without undue delay and in any event within 24 hours of becoming aware of the significant incident, an early warning, which, where applicable, shall indicate whether the significant incident is suspected of being caused by unlawful or malicious acts or could have a cross-border impact; (b) without undue delay and in any event within 72 hours of becoming aware of the significant incident, an incident notification, which, where applicable, shall update the information referred to in point (a) and indicate an initial assessment of the significant incident, including its severity and impact, as well as, where available, the indicators of compromise; (c) upon the request of a CSIRT or, where applicable, the competent authority, an intermediate report on relevant status updates; (d) a final report not later than one month after the submission of the incident notification under point (b), including the following: (i) a detailed description of the incident, including its severity and impact; (ii) the type of threat or root cause that is likely to have triggered the incident; (iii) applied and ongoing mitigation measures; (iv) where applicable, the cross-border impact of the incident; (e) in the event of an ongoing incident at the time of the submission of the final report referred to in point (d), Member States shall ensure that entities concerned provide a progress report at that time and a final report within one month of their handling of the incident. By way of derogation from the first subparagraph, point (b), a trust service provider shall, with regard to significant incidents that have an impact on the provision of its trust services, notify the CSIRT or, where applicable, the competent authority, without undue delay and in any event within 24 hours of becoming aware of the significant incident."
+    },
+    {
+      "id": "dora",
+      "name": "DORA: major ICT-related incident reported by a financial entity",
+      "instrument": "Commission Delegated Regulation (EU) 2025/301, supplementing Regulation (EU) 2022/2554 (Digital Operational Resilience Act)",
+      "provision": "Article 5",
+      "licence": "Official Journal of the European Union, reused under Commission Decision 2011/833/EU on the reuse of Commission documents (Article 4: all documents shall be available for reuse). Source acknowledged.",
+      "stages": [
+        {
+          "id": "initial-notification",
+          "name": "Initial notification",
+          "limits": [
+            {
+              "after": 4,
+              "unit": "hours",
+              "from": "classified"
+            },
+            {
+              "after": 24,
+              "unit": "hours",
+              "from": "aware"
+            }
+          ],
+          "phrase": "within four hours from the classification of the ICT-related incident as a major ICT-related incident and no later than 24 hours from the moment the financial entity has become aware of the ICT-related incident"
+        },
+        {
+          "id": "intermediate-report",
+          "name": "Intermediate report",
+          "limits": [
+            {
+              "after": 72,
+              "unit": "hours",
+              "from": "stage:initial-notification"
+            }
+          ],
+          "phrase": "at the latest within 72 hours from the submission of the initial notification"
+        },
+        {
+          "id": "final-report",
+          "name": "Final report",
+          "limits": [
+            {
+              "after": 1,
+              "unit": "months",
+              "from": "stage:intermediate-report"
+            }
+          ],
+          "phrase": "no later than one month after either the submission of the intermediate report"
+        }
+      ],
+      "notes": [
+        "Article 5(2): an incident classified as major more than 24 hours after awareness has four hours from classification for the initial notification.",
+        "Article 5(4): a deadline on a weekend day or bank holiday may move to noon of the next working day, except for the entities in Article 5(5) and any a competent authority names under Article 5(6). This script does not apply that rule.",
+        "The final report runs from the latest updated intermediate report, where there is one."
+      ],
+      "note_phrases": [
+        "classifies that ICT-related incident as major at a later stage",
+        "by noon of the next working day",
+        "after the latest updated intermediate report"
+      ],
+      "source_url": "https://publications.europa.eu/resource/celex/32025R0301",
+      "resolved_url": "http://publications.europa.eu/resource/cellar/36795cde-ef2b-11ef-981b-01aa75ed71a1.0006.03/DOC_1",
+      "read": "2026-12-20",
+      "text": "Article 5 Time limits for the initial notification, and for the intermediate and final reports 1. Financial entities shall submit the initial notification and the intermediate and final reports as referred to in Article 19(4), points (a), (b) and (c), of Regulation (EU) 2022/2554 within the following time limits: (a) for the initial report: as early as possible, but in any case, within four hours from the classification of the ICT-related incident as a major ICT-related incident and no later than 24 hours from the moment the financial entity has become aware of the ICT-related incident; (b) for the intermediate report: at the latest within 72 hours from the submission of the initial notification, even where the status or the handling of the incident have not changed as referred to in Article 19(4), point (b), of Regulation (EU) 2022/2554. Financial entities shall submit an updated intermediate report without undue delay, and in any case when the regular activities have been recovered; (c) for the final report: no later than one month after either the submission of the intermediate report, or, where applicable, after the latest updated intermediate report. 2. Where the financial entity has not classified an ICT-related incident as major within 24 hours from the moment the financial entity has become aware of the ITC-related incident but classifies that ICT-related incident as major at a later stage, the financial entity shall submit the initial notification within four hours from the classification of the ICT-related incident as a major incident. 3. Financial entities that are unable to submit the initial notification, intermediate report, or final report within the time limits set out in paragraph 1, shall inform the competent authority thereof without undue delay, but no later than the respective time limits for the submission of the notification or report, and shall explain the reasons for the delay. 4. Where the time limit for the submission of an initial notification, intermediate report, or a final report falls on a weekend day or a bank holiday in the Member State of the reporting financial entity, the financial entity may submit the initial notification, intermediate or final reports by noon of the next working day. 5. Paragraph 4 shall not apply for the submission of an initial notification or an intermediate report by credit institutions, central counterparties, operators of trading venues, and other financial entities identified as essential or important entities pursuant to Article 3 of Directive (EU) 2022/2555. 6. Competent authorities may decide that paragraph 4 shall not apply for the submission of an initial notification or an intermediate report by financial entities, other than those referred to in paragraph 5, which are significant or have a systemic character for the financial sector at national or Union level. Competent authorities shall notify their decision to the identified financial entities. The decision of the competent authority shall only apply in respect of incidents reported after the date of notification of the decision by the competent authority to the identified financial entities."
+    },
+    {
+      "id": "hipaa",
+      "name": "HIPAA: breach of unsecured protected health information notified to individuals",
+      "instrument": "45 CFR Part 164, Subpart D",
+      "provision": "45 CFR 164.404(a)(2) and (b)",
+      "licence": "A work of the United States Government, in the public domain.",
+      "stages": [
+        {
+          "id": "individuals",
+          "name": "Notify affected individuals",
+          "limits": [
+            {
+              "after": 60,
+              "unit": "days",
+              "from": "aware"
+            }
+          ],
+          "phrase": "in no case later than 60 calendar days after discovery of a breach"
+        }
+      ],
+      "notes": [
+        "Discovery is the first day the breach is known, or by exercising reasonable diligence would have been known: give that time as --aware.",
+        "The limit applies 'except as provided in 164.412'. Other notices in Subpart D are not counted here."
+      ],
+      "note_phrases": [
+        "as of the first day on which such breach is known to the covered entity",
+        "Except as provided in § 164.412"
+      ],
+      "source_url": "https://www.govinfo.gov/link/cfr/45/164?sectionnum=404&year=mostrecent&link-type=xml",
+      "resolved_url": "https://www.govinfo.gov/content/pkg/CFR-2025-title45-vol2/xml/CFR-2025-title45-vol2-sec164-404.xml",
+      "read": "2026-12-20",
+      "text": "(2) Breaches treated as discovered. For purposes of paragraph (a)(1) of this section, §§ 164.406(a), and 164.408(a), a breach shall be treated as discovered by a covered entity as of the first day on which such breach is known to the covered entity, or, by exercising reasonable diligence would have been known to the covered entity. A covered entity shall be deemed to have knowledge of a breach if such breach is known, or by exercising reasonable diligence would have been known, to any person, other than the person committing the breach, who is a workforce member or agent of the covered entity (determined in accordance with the federal common law of agency). (b) Implementation specification: Timeliness of notification. Except as provided in § 164.412, a covered entity shall provide the notification required by paragraph (a) of this section without unreasonable delay and in no case later than 60 calendar days after discovery of a breach."
+    },
+    {
+      "id": "sec-8k-1.05",
+      "name": "SEC Form 8-K Item 1.05: material cybersecurity incident disclosed by a registrant",
+      "instrument": "Form 8-K, General Instruction B.1, as amended by SEC Release 33-11216 (88 FR 51896, 4 August 2023)",
+      "provision": "General Instruction B.1",
+      "licence": "A work of the United States Government, in the public domain.",
+      "stages": [
+        {
+          "id": "form-8k",
+          "name": "File Form 8-K under Item 1.05",
+          "limits": [
+            {
+              "after": 4,
+              "unit": "business_days",
+              "from": "determined"
+            }
+          ],
+          "phrase": "A report pursuant to Item 1.05 is to be filed within four business days after the registrant determines that it has experienced a material cybersecurity incident"
+        }
+      ],
+      "notes": [
+        "The clock runs from the materiality determination, not from detection: give it as --determined.",
+        "If the event falls on a Saturday, Sunday or holiday on which the Commission is not open for business, the period begins on, and includes, the first business day after. Pass those holidays with --holiday: the script knows only weekends.",
+        "Item 1.05(c) and (d) allow delays in stated circumstances; this script does not apply them."
+      ],
+      "note_phrases": [
+        "the four business day period shall begin to run on, and include, the first business day thereafter"
+      ],
+      "source_url": "https://www.federalregister.gov/documents/full_text/text/2023/08/04/2023-16194.txt",
+      "resolved_url": "https://www.federalregister.gov/documents/full_text/text/2023/08/04/2023-16194.txt",
+      "read": "2026-12-20",
+      "text": "B. Events To Be Reported and Time for Filing of Reports 1. A report on this form is required to be filed or furnished, as applicable, upon the occurrence of any one or more of the events specified in the items in Sections 1 through 6 and 9 of this form. Unless otherwise specified, a report is to be filed or furnished within four business days after occurrence of the event. If the event occurs on a Saturday, Sunday or holiday on which the Commission is not open for business, then the four business day period shall begin to run on, and include, the first business day thereafter. A registrant either furnishing a report on this form under Item 7.01 (Regulation FD Disclosure) or electing to file a report on this form under Item 8.01 (Other Events) solely to satisfy its obligations under Regulation FD (17 CFR 243.100 and 243.101) must furnish such report or make such filing, as applicable, in accordance with the requirements of Rule 100(a) of Regulation FD (17 CFR 243.100(a)), including the deadline for furnishing or filing such report. A report pursuant to Item 5.08 is to be filed within four business days after the registrant determines the anticipated meeting date. A report pursuant to Item 1.05 is to be filed within four business days after the registrant determines that it has experienced a material cybersecurity incident."
+    }
+  ]
+}

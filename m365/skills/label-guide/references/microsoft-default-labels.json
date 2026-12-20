@@ -1,0 +1,82 @@
+{
+  "about": "Names and order of Microsoft Purview's default sensitivity labels, written by extract/build_default_labels.py. Never edit by hand.",
+  "source_url": "https://learn.microsoft.com/en-us/purview/default-sensitivity-labels-policies",
+  "read": "2026-12-20",
+  "licence": "Microsoft Learn content, (c) Microsoft, under the Microsoft Learn terms of use (https://learn.microsoft.com/en-us/legal/termsofuse). No open licence was found for this page, so only label names, their order and counts are recorded, as facts about the product, and none of the page's text.",
+  "page_updated": "2026-12-08",
+  "labels": [
+    {
+      "name": "Personal",
+      "parent": null,
+      "table_row": 1
+    },
+    {
+      "name": "Public",
+      "parent": null,
+      "table_row": 2
+    },
+    {
+      "name": "General",
+      "parent": null,
+      "table_row": 3
+    },
+    {
+      "name": "General \\ Anyone (unrestricted)",
+      "parent": "General",
+      "table_row": 4
+    },
+    {
+      "name": "General \\ All Employees (unrestricted)",
+      "parent": "General",
+      "table_row": 5
+    },
+    {
+      "name": "Confidential",
+      "parent": null,
+      "table_row": 6
+    },
+    {
+      "name": "Confidential \\ Anyone (unrestricted)",
+      "parent": "Confidential",
+      "table_row": 7
+    },
+    {
+      "name": "Confidential \\ All Employees",
+      "parent": "Confidential",
+      "table_row": 8
+    },
+    {
+      "name": "Confidential \\ Trusted People",
+      "parent": "Confidential",
+      "table_row": 9
+    },
+    {
+      "name": "Highly Confidential",
+      "parent": null,
+      "table_row": 10
+    },
+    {
+      "name": "Highly Confidential \\ All Employees",
+      "parent": "Highly Confidential",
+      "table_row": 11
+    },
+    {
+      "name": "Highly Confidential \\ Specific People",
+      "parent": "Highly Confidential",
+      "table_row": 12
+    }
+  ],
+  "default_label": "General \\ All Employees (unrestricted)",
+  "payment_card_recommendation": [
+    {
+      "from": 1,
+      "to": 9,
+      "label": "Confidential \\ Anyone (unrestricted)"
+    },
+    {
+      "from": 10,
+      "to": null,
+      "label": "Confidential \\ All Employees"
+    }
+  ]
+}

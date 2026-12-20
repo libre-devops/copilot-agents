@@ -1,0 +1,50 @@
+# Lure phrases: house heuristics, not a published list. One phrase per line under a [category]
+# heading, matched case-insensitively against the subject and the body. A match is a CHECK, never
+# a verdict: ordinary mail uses these words too. Add your organisation's own under a new heading.
+
+[credential]
+verify your account
+confirm your password
+password expires
+password will expire
+reset your password
+validate your mailbox
+mailbox is full
+sign in to continue
+re-enter your credentials
+unusual sign-in activity
+your account will be suspended
+your account has been locked
+
+[urgency]
+urgent
+immediately
+within 24 hours
+final notice
+action required
+respond today
+last warning
+avoid suspension
+
+[payment]
+change of bank details
+new bank account
+updated payment details
+outstanding invoice
+wire transfer
+payment overdue
+remittance advice
+
+[gift-card]
+gift card
+gift cards
+scratch the back
+send me the codes
+
+[secrecy]
+keep this confidential
+do not tell anyone
+between us
+i am in a meeting
+can you do me a favour
+can you do me a favor
