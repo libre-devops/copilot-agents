@@ -26,6 +26,11 @@ import sys
 from pathlib import Path
 
 KEYS = ("Actions", "NotActions", "DataActions", "NotDataActions")
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from safe_io import InputError, load_json, q  # noqa: E402 (path set above)
+
 TF_KEYS = {"Actions": "actions", "NotActions": "not_actions", "DataActions": "data_actions",
            "NotDataActions": "not_data_actions"}
 
@@ -52,7 +57,8 @@ def first(mapping: dict, *keys: str, default=None):
     return default
 
 
-def read_role(document) -> dict:
+def read_role(document, report: Report) -> dict:
+    """The role in the CLI shape. A value of the wrong type is a FAIL, never dropped in silence."""
     if isinstance(document, list):
         if len(document) != 1:
             raise ValueError(f"the file holds {len(document)} roles; render one at a time")
@@ -60,27 +66,48 @@ def read_role(document) -> dict:
     if not isinstance(document, dict):
         raise ValueError("the file must hold one role definition object")
     body = first(document, "properties", default=None) or document
-    role = {
-        "Name": first(body, "roleName", "Name", default=""),
-        "Description": first(body, "description", default=""),
-        "AssignableScopes": list(first(body, "assignableScopes", default=[]) or []),
-    }
+    if not isinstance(body, dict):
+        raise ValueError("properties must be an object")
+    role: dict = {}
+    for key, names in (("Name", ("roleName", "Name")), ("Description", ("description",))):
+        value = first(body, *names, default="")
+        if not isinstance(value, str):
+            report.fails.append(f"{key}: must be a string")
+            value = ""
+        role[key] = value
+    raw: dict[str, object] = {"AssignableScopes": first(body, "assignableScopes", default=[])}
     permissions = first(body, "permissions", default=None)
     if permissions is not None:
         if isinstance(permissions, dict):
             permissions = [permissions]
+        if not isinstance(permissions, list) or not all(isinstance(b, dict) for b in permissions):
+            raise ValueError("permissions must be a list of objects")
         for key in KEYS:
-            role[key] = [i for block in permissions for i in (first(block, key, default=[]) or [])]
+            parts = [first(block, key, default=[]) for block in permissions]
+            bad = next((part for part in parts if not isinstance(part, list)), None)
+            raw[key] = bad if bad is not None else [item for part in parts for item in part]
     else:
         for key in KEYS:
-            role[key] = list(first(body, key, default=[]) or [])
-    for key in KEYS:
-        role[key] = list(dict.fromkeys(s.strip() for s in role[key] if isinstance(s, str) and s.strip()))
+            raw[key] = first(body, key, default=[])
+    for key in ("AssignableScopes", *KEYS):
+        values = raw[key] if raw[key] is not None else []
+        if not isinstance(values, list):
+            report.fails.append(f"{key}: must be a list of strings")
+            values = []
+        kept = []
+        for value in values:
+            if not isinstance(value, str) or not value.strip():
+                report.fails.append(f"{key}: {q(value)} is not a string with text in it")
+            elif value.strip() not in kept:
+                kept.append(value.strip())
+        role[key] = kept
     return role
 
 
 def hcl(value: str) -> str:
-    return json.dumps(value)
+    """A quoted HCL string. JSON escapes quotes, backslashes and control characters; HCL also reads
+    ${ and %{ as template sequences, so they are written as $${ and %%{ to stay literal."""
+    return json.dumps(value).replace("${", "$${").replace("%{", "%%{")
 
 
 def hcl_list(values: list[str], indent: int) -> str:
@@ -158,13 +185,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--module-version", help="the module's version, for --format module")
     args = parser.parse_args(argv)
 
+    report = Report()
     try:
-        role = read_role(json.loads(Path(args.role).read_text(encoding="utf-8")))
-    except (OSError, json.JSONDecodeError, ValueError, AttributeError) as exc:
+        role = read_role(load_json(args.role), report)
+    except (InputError, ValueError) as exc:
         print(f"FAIL file: cannot read a role definition from it: {exc}")
         print("Passes: none")
         return 2
-    report = Report()
     if not str(role["Name"]).strip():
         report.fails.append("name: missing")
     if not str(role["Description"]).strip():

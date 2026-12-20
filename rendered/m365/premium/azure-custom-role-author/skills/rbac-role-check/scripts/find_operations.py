@@ -19,6 +19,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from rbac_ops import PLANES, REFS, Operations  # noqa: E402 (path set above)
+from safe_io import q  # noqa: E402 (path set above)
+
+MAX_WORD = 200
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,6 +38,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL data: cannot read the reference data: {exc}")
         print("Passes: none")
         return 2
+    if any(len(w) > MAX_WORD for w in args.words) or (args.provider and len(args.provider) > MAX_WORD):
+        print(f"FAIL input: a word is longer than {MAX_WORD} characters")
+        print("Passes: none")
+        return 1
     words = [w.lower() for w in args.words]
     provider = args.provider.lower() if args.provider else None
     hits = []
@@ -52,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"| `{operation}` | {plane} | {description} |")
     print()
     more = f"; the first {args.limit} are shown, narrow with --provider or more words" if len(hits) > args.limit else ""
-    print(f"INFO {len(hits)} operation(s) match {' and '.join(words)}{more}")
+    print(f"INFO {len(hits)} operation(s) match {' and '.join(q(w) for w in words)}{more}")
     print(f"INFO data: {ops.source['repository']} at {ops.source['commit'][:12]}, read {ops.source['read']}")
     print("Passes: " + ("operation search" if hits else "none"))
     return 0 if hits else 1

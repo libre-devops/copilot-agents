@@ -16,13 +16,19 @@ Exit codes: 0 no FAIL, 1 any FAIL, 2 input cannot be read.
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import sys
 from pathlib import Path
 
-REFS = Path(__file__).resolve().parent.parent / "references"
+HERE = Path(__file__).resolve().parent
+REFS = HERE.parent / "references"
 MARK = "\u0000"
+MAX_STRING = 1024
+MAX_STRINGS = 5000
+KEYS = ("actions", "notActions", "dataActions", "notDataActions")
+sys.path.insert(0, str(HERE))
+
+from safe_io import InputError, cell, load_json, q  # noqa: E402 (path set above)
 
 
 class Report:
@@ -67,47 +73,94 @@ def first(mapping: dict, *keys: str, default=None):
     return default
 
 
-def read_role(document) -> tuple[list[str], list[str], str | None]:
+def read_role(document) -> tuple[dict[str, object], object]:
+    """The four permission lists as given (validated later) and the name."""
     if isinstance(document, list):
         if len(document) != 1:
             raise ValueError(f"the file holds {len(document)} roles; compare one at a time")
         document = document[0]
+    if not isinstance(document, dict):
+        raise ValueError("the file must hold one role definition object")
     body = first(document, "properties", default=None) or document
+    if not isinstance(body, dict):
+        raise ValueError("properties must be an object")
     permissions = first(body, "permissions", default=None)
+    lists: dict[str, object] = {}
     if permissions is not None:
         if isinstance(permissions, dict):
             permissions = [permissions]
-        actions = [a for block in permissions for a in first(block, "actions", default=[]) or []]
-        data = [a for block in permissions for a in first(block, "dataActions", default=[]) or []]
+        if not isinstance(permissions, list) or not all(isinstance(b, dict) for b in permissions):
+            raise ValueError("permissions must be a list of objects")
+        for key in KEYS:
+            parts = [first(block, key, default=[]) for block in permissions]
+            bad = next((part for part in parts if not isinstance(part, list)), None)
+            lists[key] = bad if bad is not None else [item for part in parts for item in part]
     else:
-        actions = first(body, "Actions", default=[]) or []
-        data = first(body, "DataActions", default=[]) or []
-    return actions, data, first(body, "roleName", "Name", default=None)
+        for key in KEYS:
+            lists[key] = first(body, key, default=[])
+    return lists, first(body, "roleName", "Name", default=None)
 
 
-def assess(role: dict, actions: list[str], data: list[str]) -> tuple[int, list[str]]:
+def clean_list(values: object, label: str, report: Report) -> list[str]:
+    """The valid strings of one list. Anything else is a FAIL, never passed over."""
+    if values is None:
+        return []
+    if not isinstance(values, list):
+        report.fails.append(f"{label}: must be a list of strings")
+        return []
+    if len(values) > MAX_STRINGS:
+        report.fails.append(f"{label}: {len(values)} strings, this comparison reads at most {MAX_STRINGS}")
+        return []
+    out: list[str] = []
+    for value in values:
+        if not isinstance(value, str) or not value.strip():
+            report.fails.append(f"{label}: {q(value)} is not an operation string")
+        elif len(value) > MAX_STRING:
+            report.fails.append(f"{label}: {q(value)} is longer than {MAX_STRING} characters")
+        elif value.count("*") > 1:
+            report.fails.append(f"{label}: {q(value)} has more than one wildcard; run rbac-role-check")
+        elif value.strip() not in out:
+            out.append(value.strip())
+    return out
+
+
+def excused(excluded: str, request_not: list[str]) -> bool:
+    """True when the request itself leaves out everything the built-in role's NotActions string
+    removes, so that exclusion costs the request nothing."""
+    return any(covers(own, excluded) for own in request_not)
+
+
+def assess(role: dict, request: dict[str, list[str]]) -> tuple[int, list[str]]:
+    """How many requested strings the role grants in full, after both sides' NotActions."""
     covered = 0
     missing = []
-    for wanted, grants, excludes in (
-        *((a, role["actions"], role["notActions"]) for a in actions),
-        *((d, role["dataActions"], role["notDataActions"]) for d in data),
+    for grant_key, not_key, want_key, own_not_key in (
+        ("actions", "notActions", "actions", "notActions"),
+        ("dataActions", "notDataActions", "dataActions", "notDataActions"),
     ):
-        if any(covers(g, wanted) for g in grants) and not any(overlaps(n, wanted) for n in excludes):
-            covered += 1
-        else:
-            missing.append(wanted)
+        for wanted in request[want_key]:
+            granted = any(covers(g, wanted) for g in role[grant_key])
+            removed = [
+                n for n in role[not_key]
+                if overlaps(n, wanted) and not excused(n, request[own_not_key])
+            ]
+            if granted and not removed:
+                covered += 1
+            else:
+                missing.append(wanted)
     return covered, missing
 
 
-def combination(builtin: list[dict], actions: list[str], data: list[str], size: int = 3) -> list[dict]:
+def combination(builtin: list[dict], request: dict[str, list[str]], size: int = 3) -> list[dict]:
     """A few non-privileged roles that together cover everything, chosen greedily: most still
     uncovered first, then the fewest operations granted in total. Empty when none does."""
+    actions, data = request["actions"], request["dataActions"]
     wanted = set(actions) | {"data:" + d for d in data}
     cover: dict[str, set[str]] = {}
     for role in builtin:
         if role["privileged"]:
             continue
-        _, missing = assess(role, actions, data)
+        _, missing = assess(role, request)
         got = {a for a in actions if a not in missing} | {"data:" + d for d in data if d not in missing}
         if got:
             cover[role["name"]] = got
@@ -137,35 +190,46 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        builtin = json.loads((Path(args.refs) / "builtin-roles.json").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        builtin = load_json(Path(args.refs) / "builtin-roles.json", max_bytes=50 * 1024 * 1024)
+        if not isinstance(builtin, dict) or not isinstance(builtin.get("roles"), list):
+            raise InputError("not the built-in roles file")
+    except InputError as exc:
         print(f"FAIL data: cannot read the reference data: {exc}")
         print("Passes: none")
         return 2
-    actions, data, name = list(args.action), list(args.data_action), None
+    report = Report()
+    given: dict[str, object] = {"actions": list(args.action), "dataActions": list(args.data_action)}
+    name = None
     if args.role:
         try:
-            more_actions, more_data, name = read_role(json.loads(Path(args.role).read_text(encoding="utf-8")))
-        except (OSError, json.JSONDecodeError, ValueError, AttributeError) as exc:
+            lists, name = read_role(load_json(args.role))
+        except (InputError, ValueError) as exc:
             print(f"FAIL file: cannot read a role definition from it: {exc}")
             print("Passes: none")
             return 2
-        actions += more_actions
-        data += more_data
-    actions = list(dict.fromkeys(a.strip() for a in actions if a.strip()))
-    data = list(dict.fromkeys(d.strip() for d in data if d.strip()))
-    report = Report()
+        for key in KEYS:
+            if isinstance(lists[key], list) and isinstance(given.get(key, []), list):
+                given[key] = list(given.get(key, [])) + list(lists[key])
+            else:
+                given[key] = lists[key]
+    labels = {"actions": "Actions", "notActions": "NotActions", "dataActions": "DataActions",
+              "notDataActions": "NotDataActions"}
+    request = {key: clean_list(given.get(key, []), labels[key], report) for key in KEYS}
+    actions, data = request["actions"], request["dataActions"]
+    if name is not None and not isinstance(name, str):
+        report.fails.append("name: must be a string")
+        name = None
     total = len(actions) + len(data)
     if not total:
-        print("FAIL input: no Actions or DataActions to compare")
-        print("Passes: none")
+        report.fails.append("input: no valid Actions or DataActions to compare")
+        report.print()
         return 1
 
     ranked = []
     for role in builtin["roles"]:
-        if name and role["name"].lower() == name.lower():
-            report.fails.append(f"name: {name} is the name of a built-in role; a custom role needs its own name")
-        covered, missing = assess(role, actions, data)
+        if name and role["name"].lower() == name.strip().lower():
+            report.fails.append(f"name: {q(name)} is the name of a built-in role; a custom role needs its own name")
+        covered, missing = assess(role, request)
         if covered:
             ranked.append((covered, role, missing))
     ranked.sort(key=lambda item: (-item[0], item[1]["privileged"], sum(item[1]["grants"]), item[1]["name"]))
@@ -174,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     print("| Built-in role | Category | Covers | Grants in total (control, data) | Privileged | Not covered |")
     print("|---|---|---|---|---|---|")
     for covered, role, missing in ranked[: args.top]:
-        not_covered = ", ".join(missing[:4]) + (" and more" if len(missing) > 4 else "")
+        not_covered = ", ".join(cell(m) for m in missing[:4]) + (" and more" if len(missing) > 4 else "")
         print(
             f"| {role['name']} (`{role['id']}`) | {role['category']} | {covered} of {total} | "
             f"{role['grants'][0]}, {role['grants'][1]} | {'yes' if role['privileged'] else 'no'} | "
@@ -182,27 +246,30 @@ def main(argv: list[str] | None = None) -> int:
         )
     print()
     unprivileged = [item for item in full if not item[1]["privileged"]]
-    if full and not unprivileged:
+
+    def same(role: dict) -> bool:
+        return all(sorted(x.lower() for x in role[key]) == sorted(x.lower() for x in request[key]) for key in KEYS)
+
+    exact = [item[1] for item in full if same(item[1])]
+    if exact:
+        report.checks.append(
+            "the request is exactly the built-in role "
+            + " or ".join(r["name"] + (" (a privileged administrator role)" if r["privileged"] else "") for r in exact)
+            + ": assign that instead"
+        )
+    if request["notActions"] or request["notDataActions"]:
+        report.infos.append(
+            "the request's own NotActions and NotDataActions were applied: a built-in role's exclusion counts "
+            "against it only where the request does not exclude the same"
+        )
+    if full and not unprivileged and not exact:
         report.infos.append(
             f"only privileged administrator roles cover everything ({', '.join(i[1]['name'] for i in full[:3])}); "
             "a custom role is justified"
         )
     if unprivileged:
         best = unprivileged[0][1]
-
-        def same(role: dict) -> bool:
-            return (
-                sorted(x.lower() for x in role["actions"]) == sorted(x.lower() for x in actions)
-                and sorted(x.lower() for x in role["dataActions"]) == sorted(x.lower() for x in data)
-                and not role["notActions"] and not role["notDataActions"]
-            )
-
-        exact = [item[1]["name"] for item in unprivileged if same(item[1])]
-        if exact:
-            report.checks.append(
-                f"the request is exactly the built-in role {' or '.join(exact)}: assign that instead"
-            )
-        else:
+        if not exact:
             report.infos.append(
                 f"{best['name']} covers everything requested and grants {best['grants'][0]} control plane and "
                 f"{best['grants'][1]} data plane operations in total. Prefer it to a custom role if what it adds "
@@ -220,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         report.infos.append("no built-in role grants any of the requested operations")
     if total > 1:
-        combo = combination(builtin["roles"], actions, data)
+        combo = combination(builtin["roles"], request)
         if len(combo) > 1:
             report.infos.append(
                 "these built-in roles together cover everything, none privileged: "

@@ -6,7 +6,7 @@ description: >-
   (azuread_application with required_resource_access), or a call to a service principal module
   that takes Graph permissions by name. Checks every name and scheme first. Use when the
   permissions are agreed and someone needs the manifest block or the Terraform. Skill version 1.0.
-license: MIT
+license: MIT; data MIT and CC BY 4.0, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 

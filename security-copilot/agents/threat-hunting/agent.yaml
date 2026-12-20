@@ -1,5 +1,7 @@
-# Threat hunting, an interactive agent: a tested hunt pack over Defender telemetry, Threat
-# Intelligence enrichment, and a proposed next pivot at every step.
+# Threat hunting, an interactive agent: a tested hunt pack over Defender telemetry, DNS
+# resolutions from Microsoft Threat Intelligence, and a proposed next pivot at every step.
+# ThreatIntelligence.DTI and GetDnsResolutionsByIndicators are the names in the agent manifest
+# reference sample: https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest
 # Interactive shape: https://learn.microsoft.com/en-us/copilot/security/developer/build-interactive-agents
 # scripts/import_xdr_hunts.py adds hunts from an xdr-detections checkout between the markers below.
 version: 1.0.0
@@ -9,8 +11,8 @@ Descriptor:
   DisplayName: Threat Hunting
   Description: >-
     Hunts with an analyst: turns a hypothesis into hunts from a tested pack, reads the hits,
-    enriches indicators through Microsoft Threat Intelligence, and proposes the next pivot. Each
-    hunt is bounded and carries its own test cases. It reads only.
+    looks up where hostnames resolve through Microsoft Threat Intelligence, and proposes the next
+    pivot. Each hunt is bounded and carries its own test cases. It reads only.
 
 SkillGroups:
   - Format: KQL
@@ -135,7 +137,7 @@ SkillGroups:
               - 1
             IsStarterAgent: true
           - Prompt: Which alerts mention the addresses behind those hits?
-          - Prompt: Check the reputation of those indicators
+          - Prompt: Which addresses have those hostnames resolved to?
           - Prompt: Widen that hunt to seven days
         Settings:
           OrchestratorSkill: DefaultAgentOrchestrator
@@ -146,6 +148,7 @@ SkillGroups:
           - HuntPasswordSpray
           - HuntClicksOnNewSenderLinks
           - GetIndicatorSightings
+          - GetDnsResolutionsByIndicators
           # BEGIN imported hunts
           # END imported hunts
 
@@ -153,8 +156,8 @@ AgentDefinitions:
   - Name: ThreatHuntingAgent
     DisplayName: Threat Hunting
     Description: >-
-      Hunts with an analyst from a tested pack over Defender telemetry, with Threat Intelligence
-      enrichment, honest confidence and a proposed next pivot. Proposals only.
+      Hunts with an analyst from a tested pack over Defender telemetry, with DNS resolutions from
+      Microsoft Threat Intelligence, honest confidence and a proposed next pivot. Proposals only.
     Publisher: "{{profile.security_copilot.publisher}}"
     Product: "{{profile.security_copilot.product}}"
     RequiredSkillsets:

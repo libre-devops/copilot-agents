@@ -19,13 +19,18 @@ from __future__ import annotations
 
 import argparse
 import difflib
-import json
 import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REFS = HERE.parent / "references"
+sys.path.insert(0, str(HERE))
+
+from safe_io import InputError, load_json, parse_json, q, read_text  # noqa: E402 (path set above)
+
+MAX_REQUESTED = 2000
+NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,127}$")
 GRAPH_APP_ID = "00000003-0000-0000-c000-000000000000"
 LABEL = {"A": "Application", "D": "Delegated"}
 SCHEME_WORDS = {
@@ -49,7 +54,10 @@ class Report:
 
 
 def load(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+    value = load_json(path, max_bytes=50 * 1024 * 1024)
+    if not isinstance(value, dict):
+        raise InputError(f"{path.name} is not a JSON object")
+    return value
 
 
 class Data:
@@ -76,55 +84,120 @@ class Data:
         return entry.get("D") or entry.get("P")
 
 
-def parse_text(text: str, default: str | None) -> tuple[list[tuple[str, str | None]], list[str]]:
-    requested, problems = [], []
-    for raw in text.splitlines():
+def parse_text(
+    text: str, default: str | None, report: Report
+) -> list[tuple[str, str | None]]:
+    """Every permission on every line. A line with no name is a FAIL; a word that is neither a
+    name nor a scheme is a CHECK, so nothing is passed over in silence."""
+    requested = []
+    for number, raw in enumerate(text.splitlines(), start=1):
         line = raw.split("#", 1)[0].strip().strip("-*").strip()
         if not line:
             continue
-        tokens = [t for t in re.split(r"[\s,:;()|`]+", line) if t]
-        name = next((t for t in tokens if "." in t or t[:1].isupper() and t.lower() not in SCHEME_WORDS), None)
+        tokens = [t for t in re.split(r"[\s,:;()|`'\"]+", line) if t]
         codes = {SCHEME_WORDS[t.lower()] for t in tokens if t.lower() in SCHEME_WORDS}
-        if not name:
-            problems.append(line)
+        names = [t for t in tokens if t.lower() not in SCHEME_WORDS and ("." in t or t[:1].isupper())]
+        others = [t for t in tokens if t.lower() not in SCHEME_WORDS and t not in names]
+        if not names:
+            report.fails.append(f"line {number} {q(line)}: no permission name found")
             continue
-        if len(codes) > 1:
-            requested += [(name, "A"), (name, "D")]
-        else:
-            requested.append((name, codes.pop() if codes else default))
-    return requested, problems
+        if others:
+            report.checks.append(
+                f"line {number}: {', '.join(q(t) for t in others)} not read; write a scheme as "
+                "Application or Delegated"
+            )
+        for name in names:
+            if len(codes) > 1:
+                requested += [(name, "A"), (name, "D")]
+            else:
+                requested.append((name, next(iter(codes)) if codes else default))
+    return requested
 
 
 def parse_manifest(document, data: Data, report: Report) -> list[tuple[str, str | None]]:
+    """requiredResourceAccess from an app manifest, an application object, or the bare list."""
     if isinstance(document, dict):
-        entries = document.get("requiredResourceAccess") or document.get("required_resource_access") or []
+        entries = document.get("requiredResourceAccess", document.get("required_resource_access"))
+        if entries is None:
+            report.fails.append("manifest: no requiredResourceAccess in it")
+            return []
     else:
         entries = document
+    if not isinstance(entries, list):
+        report.fails.append("requiredResourceAccess: must be a list")
+        return []
     requested = []
-    for entry in entries:
-        app_id = str(entry.get("resourceAppId", entry.get("resource_app_id", ""))).lower()
+    for number, entry in enumerate(entries, start=1):
+        if not isinstance(entry, dict):
+            report.fails.append(f"requiredResourceAccess entry {number}: must be an object")
+            continue
+        app_id = entry.get("resourceAppId", entry.get("resource_app_id", ""))
         access = entry.get("resourceAccess", entry.get("resource_access", []))
-        if app_id != GRAPH_APP_ID:
+        if not isinstance(app_id, str) or not isinstance(access, list):
+            report.fails.append(
+                f"requiredResourceAccess entry {number}: resourceAppId must be a string and resourceAccess a list"
+            )
+            continue
+        if app_id.lower() != GRAPH_APP_ID:
             report.checks.append(
-                f"resourceAppId {app_id}: not Microsoft Graph, {len(access)} permission(s) not assessed"
+                f"resourceAppId {q(app_id)}: not Microsoft Graph, {len(access)} permission(s) not assessed"
             )
             continue
         for item in access:
-            perm_id = str(item.get("id", "")).lower()
-            kind = str(item.get("type", ""))
+            if not isinstance(item, dict) or not isinstance(item.get("id"), str) \
+                    or not isinstance(item.get("type"), str):
+                report.fails.append(f"resourceAccess item {q(item)}: needs a string id and a string type")
+                continue
+            perm_id = item["id"].lower()
+            kind = item["type"]
             code = {"Role": "A", "Scope": "D"}.get(kind)
             found = data.by_id.get(perm_id)
             if code is None:
-                report.fails.append(f"id {perm_id}: type {kind!r} must be Role (application) or Scope (delegated)")
+                report.fails.append(f"id {q(perm_id)}: type {q(kind)} must be Role (application) or Scope (delegated)")
             elif not found:
-                report.fails.append(f"id {perm_id} ({kind}): not a Microsoft Graph permission in the reference")
+                report.fails.append(f"id {q(perm_id)} ({kind}): not a Microsoft Graph permission in the reference")
             elif found[1] != code:
                 report.fails.append(
-                    f"id {perm_id}: is the {LABEL[found[1]].lower()} id of {found[0]}, but the type says {kind}"
+                    f"id {q(perm_id)}: is the {LABEL[found[1]].lower()} id of {found[0]}, but the type says {kind}"
                 )
             else:
                 requested.append((found[0], code))
     return requested
+
+
+def read_calls(path: Path, report: Report) -> list[dict]:
+    """The lookup skill's JSON, checked shape by shape: a malformed call is a FAIL, never skipped."""
+    document = load_json(path)
+    calls = document.get("calls") if isinstance(document, dict) else None
+    if not isinstance(calls, list):
+        raise InputError("no calls list in it: pass the file the lookup skill wrote with --json")
+    good = []
+    for number, call in enumerate(calls, start=1):
+        schemes = call.get("schemes") if isinstance(call, dict) else None
+        if not isinstance(call, dict) or not isinstance(call.get("call"), str) or not isinstance(schemes, dict):
+            report.fails.append(f"calls entry {number}: not a lookup result, not read")
+            continue
+        if not all(code in ("A", "D", "P") and scheme_ok(scheme) for code, scheme in schemes.items()):
+            report.fails.append(
+                f"calls entry {number} {q(call['call'])}: its schemes are not a lookup result, not read"
+            )
+            continue
+        good.append(call)
+    return good
+
+
+def scheme_ok(scheme: object) -> bool:
+    """One scheme as the lookup writes it: a least name and lists of names."""
+    if not isinstance(scheme, dict) or not isinstance(scheme.get("least"), str):
+        return False
+    lists = [scheme.get(k, []) for k in ("tied", "unranked_least", "higher")]
+    return all(isinstance(x, list) and all(isinstance(n, str) for n in x) for x in lists)
+
+
+def writes(name: str) -> bool:
+    """The operation part writes. Graph names are {resource}.{operation}.{constraint}."""
+    parts = name.split(".")
+    return len(parts) > 1 and "Write" in parts[1]
 
 
 def risk_reasons(name: str, code: str, value: list, data: Data) -> list[str]:
@@ -137,8 +210,15 @@ def risk_reasons(name: str, code: str, value: list, data: Data) -> list[str]:
     level = value[0]
     if isinstance(level, int) and level >= data.risk["high_privilege_level"]:
         reasons.append(f"privilege level {level} of 5 in Microsoft's permission data")
+    description = (value[2] or "").lower()
+    access = [p for p in data.risk.get("access_control_phrases", []) if p in description]
+    if access and writes(name):
+        reasons.append(
+            f"it changes access: its description mentions {', '.join(repr(p) for p in access)}. Role management "
+            "is the grant admin consent page's first example of a highly privileged operation"
+            + ("; delegated, it is limited to what the signed-in user may do" if code == "D" else "")
+        )
     if code == "A":
-        description = value[2].lower()
         hits = [p for p in data.risk["tenant_wide_phrases"] if p in description]
         if hits:
             reasons.append(
@@ -174,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         data = Data(Path(args.refs))
-    except (OSError, json.JSONDecodeError, KeyError) as exc:
+    except (InputError, KeyError, TypeError, AttributeError) as exc:
         print(f"FAIL data: cannot read the reference data: {exc}")
         print("Passes: none")
         return 2
@@ -183,20 +263,20 @@ def main(argv: list[str] | None = None) -> int:
     requested: list[tuple[str, str | None]] = []
     if args.requested:
         try:
-            text = Path(args.requested).read_text(encoding="utf-8")
-        except OSError as exc:
+            text = read_text(args.requested)
+            if text.lstrip()[:1] in ("{", "["):
+                requested += parse_manifest(parse_json(text), data, report)
+            else:
+                requested += parse_text(text, default, report)
+        except InputError as exc:
             print(f"FAIL file: cannot read it: {exc}")
             print("Passes: none")
             return 2
-        try:
-            requested += parse_manifest(json.loads(text), data, report)
-        except json.JSONDecodeError:
-            items, problems = parse_text(text, default)
-            requested += items
-            for line in problems:
-                report.fails.append(f"line {line!r}: no permission name found")
-    items, problems = parse_text("\n".join(args.permission), default)
-    requested += items
+    requested += parse_text("\n".join(args.permission), default, report)
+    if len(requested) > MAX_REQUESTED:
+        print(f"FAIL input: {len(requested)} permissions, this review reads at most {MAX_REQUESTED}")
+        print("Passes: none")
+        return 1
     if not requested and not report.fails:
         print("FAIL input: no permissions given")
         print("Passes: none")
@@ -207,14 +287,14 @@ def main(argv: list[str] | None = None) -> int:
     for name, code in requested:
         canonical = data.lower.get(name.lower())
         if not canonical:
-            close = difflib.get_close_matches(name, list(data.by_name), n=3, cutoff=0.75)
+            close = difflib.get_close_matches(name, list(data.by_name), n=3, cutoff=0.75) if NAME_RE.match(name) else []
             report.fails.append(
-                f"{name}: not a Microsoft Graph permission in the data"
+                f"{q(name)}: not a Microsoft Graph permission in the data"
                 + (f"; did you mean {', '.join(close)}?" if close else "")
             )
             continue
         if canonical != name:
-            report.checks.append(f"{name}: the published name is {canonical}")
+            report.checks.append(f"{q(name)}: the published name is {canonical}")
         codes = [code] if code else [c for c in ("A", "D") if data.scheme(canonical, c)]
         if not code:
             report.checks.append(
@@ -234,8 +314,8 @@ def main(argv: list[str] | None = None) -> int:
     needed_by: dict[tuple[str, str], list[str]] = {}
     if args.calls:
         try:
-            calls = load(Path(args.calls))["calls"]
-        except (OSError, json.JSONDecodeError, KeyError) as exc:
+            calls = read_calls(Path(args.calls), report)
+        except InputError as exc:
             print(f"FAIL calls: cannot read the lookup JSON: {exc}")
             print("Passes: none")
             return 2
@@ -253,20 +333,20 @@ def main(argv: list[str] | None = None) -> int:
                 scheme = call["schemes"].get(code)
                 if not scheme:
                     if call["schemes"]:
-                        report.checks.append(f"{call['call']}: has no {LABEL[code].lower()} permission in the data")
+                        report.checks.append(f"{q(call['call'])}: has no {LABEL[code].lower()} permission in the data")
                     continue
                 acceptable = [scheme["least"], *scheme.get("tied", []), *scheme.get("unranked_least", []),
                               *scheme.get("higher", [])]
                 have = [p for p in acceptable if (p, code) in held]
                 if not have:
                     report.fails.append(
-                        f"missing: {call['call']} needs {scheme['least']} ({LABEL[code]}), and no requested "
+                        f"missing: {q(call['call'])} needs {q(scheme['least'])} ({LABEL[code]}), and no requested "
                         "permission covers it"
                     )
                     continue
                 for p in have:
                     least = p in (scheme["least"], *scheme.get("tied", []), *scheme.get("unranked_least", []))
-                    needed_by.setdefault((p, code), []).append(call["call"] + ("" if least else " (higher)"))
+                    needed_by.setdefault((p, code), []).append(q(call["call"]) + ("" if least else " (higher)"))
         for name, code in resolved:
             uses = needed_by.get((name, code), [])
             if not uses:
@@ -276,15 +356,19 @@ def main(argv: list[str] | None = None) -> int:
                     f"excessive: {name} ({LABEL[code]}) is higher than any listed call needs: "
                     f"{', '.join(u.removesuffix(' (higher)') for u in uses)}"
                 )
-        if not any(f.startswith("missing") for f in report.fails):
+        unread = any(f.startswith("calls entry") for f in report.fails)
+        if not unread and not any(f.startswith("missing") for f in report.fails):
             report.clean.append("every listed call is covered")
-        if not any(c.startswith("excessive") for c in report.checks):
+        if not unread and not any(c.startswith("excessive") for c in report.checks):
             report.clean.append("nothing excessive")
     else:
         report.infos.append("no --calls given: excessive and missing permissions are not assessed")
 
     # The table and risk.
-    rows = ["| Permission | Scheme | Admin consent | Level | Who can grant | High risk because |", "|---|---|---|---|---|---|"]
+    rows = [
+        "| Permission | Scheme | Admin consent | Level | Who can grant | High risk because |",
+        "|---|---|---|---|---|---|",
+    ]
     high = 0
     for name, code in resolved:
         value = data.scheme(name, code)
@@ -312,7 +396,7 @@ def main(argv: list[str] | None = None) -> int:
     # Limits.
     limit = next((r for r in data.limits["limits"] if r["sign_in_audience"] == args.audience), None)
     if limit is None:
-        report.checks.append(f"audience {args.audience}: not in the limits table, limits not assessed")
+        report.checks.append(f"audience {q(args.audience)}: not in the limits table, limits not assessed")
     elif len(resolved) > limit["max_graph_permissions"]:
         report.fails.append(
             f"limits: {len(resolved)} Microsoft Graph permissions, {args.audience} allows "

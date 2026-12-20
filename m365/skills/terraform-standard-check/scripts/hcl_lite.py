@@ -5,6 +5,7 @@ the comment lines just above each item and whether a blank line separates it fro
 Expressions are kept as text: this is enough to check layout and style, not to evaluate anything.
 Handles strings with ${ } and %{ } templates, heredocs, and #, // and /* */ comments.
 """
+
 from __future__ import annotations
 
 import re
@@ -220,7 +221,7 @@ class _Reader:
                 while j < self.n and s[j] != "{":
                     if s[j] == '"':
                         end = self.string(j)
-                        labels.append(s[j + 1:end - 1])
+                        labels.append(s[j + 1 : end - 1])
                         j = end
                     elif s[j] in " \t":
                         j += 1
@@ -250,8 +251,12 @@ def parse(text: str, file: str = "") -> list:
 
 
 def walk(items: list):
-    """Every block in the tree, depth first."""
-    for item in items:
-        if isinstance(item, Block):
+    """Every block in the tree, depth first, without recursion."""
+    stack = [iter(items)]
+    while stack:
+        item = next(stack[-1], None)
+        if item is None:
+            stack.pop()
+        elif isinstance(item, Block):
             yield item
-            yield from walk(item.body)
+            stack.append(iter(item.body))

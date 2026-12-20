@@ -6,6 +6,10 @@ Defender Antivirus exclusion requests, and audits exclusion lists that already e
 It is a reviewer, not an operator. It never applies, removes or deploys an exclusion, and the
 manifest carries a disclaimer saying so: a named human owns every exclusion decision.
 
+> **Not yet run live.** Nothing here has been run in a Microsoft 365 tenant, and the skill
+> scripts have not run in Copilot's sandbox. They pass their tests locally (`just test`); treat
+> the agent as untested until you have tried it in your own tenant.
+
 ## What it is for
 
 An exclusion is a deliberate hole in a control you are paying for, and the request to add one
@@ -80,7 +84,9 @@ reviewer that cannot see the authoritative list is a reviewer with an opinion:
 | `mde-exclusions-reference.txt` | the configuration reference |
 | `asr-rules-reference.txt` | the ASR rules a process exclusion stops enforcing |
 
-Refresh them with `just update-knowledge`.
+They are frozen copies, fetched on 24 August 2026 from MicrosoftDocs/defender-docs (CC BY 4.0)
+before that repository went offline, and are never refreshed. See
+[docs/knowledge.md](../../../../docs/knowledge.md).
 
 ## Scoped web search
 

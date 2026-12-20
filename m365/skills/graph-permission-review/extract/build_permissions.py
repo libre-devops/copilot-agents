@@ -60,6 +60,24 @@ CAUTION_HEADING = "### Permissions to use with caution"
 # the examples of highly privileged operations on the grant admin consent page. Matched against
 # each permission's own admin description.
 TENANT_WIDE_PHRASES = ["in all mailboxes", "all site collections", "as any user"]
+# Role management is the first example the grant admin consent page gives of a highly privileged
+# operation (ROLE_MANAGEMENT_SENTENCE). These phrases find, in Microsoft's own admin descriptions,
+# the write permissions that change access: directory and Intune RBAC, PIM schedules and
+# elevation, app role assignments and permission grants, and the authorization policy. Each phrase
+# must match at least one write permission, or the build stops.
+ACCESS_CONTROL_PHRASES = [
+    "role-based access control",
+    "role assignments",
+    "permission grants",
+    "elevation",
+    "assignment schedules",
+    "eligibility schedules",
+    "authorization policy",
+]
+ROLE_MANAGEMENT_SENTENCE = (
+    "Examples of such operations might be role management, full access to all mailboxes or all sites, "
+    "and full user impersonation."
+)
 
 
 def fetch(repo: tuple[str, str], path: str) -> bytes:
@@ -185,6 +203,21 @@ def main() -> int:
         "permissions": permissions,
     }, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
 
+    consent_words = " ".join(consent_page.decode("utf-8").split())
+    if ROLE_MANAGEMENT_SENTENCE not in consent_words:
+        print("the role management sentence is no longer on the consent page: review it, nothing written")
+        return 1
+    write_descriptions = [
+        (entry[code][2] or "").lower()
+        for name, entry in permissions.items()
+        if len(name.split(".")) > 1 and "Write" in name.split(".")[1]
+        for code in ("A", "D", "P")
+        if entry.get(code)
+    ]
+    for phrase in ACCESS_CONTROL_PHRASES:
+        if not any(phrase in description for description in write_descriptions):
+            print(f"access control phrase {phrase!r} matches no write permission: review it, nothing written")
+            return 1
     blocked = blocked_for_agents(agents.decode("utf-8"))
     caution = caution_names(overview.decode("utf-8"))
     if not blocked or not caution:
@@ -203,6 +236,10 @@ def main() -> int:
         "blocked_for_agents": blocked,
         "use_with_caution": caution,
         "tenant_wide_phrases": TENANT_WIDE_PHRASES,
+        "access_control_phrases": ACCESS_CONTROL_PHRASES,
+        "access_control_basis": "Role management is the grant admin consent page's first example of a highly "
+                                "privileged operation; the phrases find write permissions whose admin "
+                                "description says they change access.",
         "high_privilege_level": 4,
     }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 

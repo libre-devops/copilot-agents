@@ -8,7 +8,7 @@ description: >-
   command and deployment scripts) and checks AssignableScopes and the custom role limits. Also
   finds operation strings by words. Use when writing, reviewing or narrowing a custom role.
   Skill version 1.0.
-license: MIT
+license: MIT; data CC BY 4.0, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 

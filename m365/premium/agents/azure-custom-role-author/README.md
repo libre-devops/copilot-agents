@@ -5,6 +5,9 @@ custom role** definitions, and uses a built-in role whenever one fits.
 
 **For** platform engineers, cloud security teams and anyone who approves Azure access.
 
+**Not yet run.** Nothing here was run in a tenant, and the skill scripts have not run in Copilot's
+sandbox. Their tests pass locally on the published data only.
+
 ## What it does
 
 - Checks every `Actions`, `NotActions`, `DataActions` and `NotDataActions` string against the

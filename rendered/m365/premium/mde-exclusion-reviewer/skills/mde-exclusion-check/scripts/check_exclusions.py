@@ -29,6 +29,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from inputs import InputError, emit, load_json, read_text  # noqa: E402
+
 REFS = Path(__file__).resolve().parent.parent / "references"
 RULES = json.loads((REFS / "exclusion-rules.json").read_text(encoding="utf-8"))
 CITED = RULES["rules"]
@@ -80,9 +83,9 @@ class Report:
     def emit(self) -> int:
         for level in ("FAIL", "CHECK", "INFO"):
             for line in self.lines[level]:
-                print(line)
+                emit(line)
         clean = [g for g in GROUPS if g not in self.dirty]
-        print("Passes: " + (", ".join(clean) if clean else "none"))
+        emit("Passes: " + (", ".join(clean) if clean else "none"))
         return 1 if self.lines["FAIL"] else 0
 
 
@@ -105,14 +108,21 @@ class Exclusion:
 # ---------------------------------------------------------------- reading
 
 
-def read(path: Path, platform: str | None) -> tuple[list[Exclusion], bool]:
-    """The exclusions, and whether the input carries record fields."""
-    text = path.read_text(encoding="utf-8-sig")
+MAX_ROWS = 10_000
+MAX_VALUE = 4_096
+
+
+def read(path: Path, platform: str | None, report: Report) -> tuple[list[Exclusion], bool]:
+    """The exclusions, and whether the input carries record fields. What cannot be read is a FAIL or
+    a CHECK, never dropped in silence; InputError when the file as a whole cannot be read."""
+    text = read_text(path)
     stripped = text.lstrip()
-    rows: list[dict] = []
+    rows: list = []
     structured = False
-    if stripped.startswith("["):
-        rows = json.loads(text)
+    if stripped.startswith(("[", "{")):
+        rows = load_json(text)
+        if not isinstance(rows, list):
+            raise InputError("JSON input must be a list of exclusions, one object each")
         structured = True
     elif re.match(r"(?i)\s*\"?type\"?\s*,", stripped):
         rows = list(csv.DictReader(io.StringIO(stripped)))
@@ -120,20 +130,55 @@ def read(path: Path, platform: str | None) -> tuple[list[Exclusion], bool]:
     elif re.search(r"(?im)^\s*Exclusion(Path|Extension|Process)\s*:", text):
         for m in re.finditer(r"(?im)^\s*(Exclusion(?:Path|Extension|Process))\s*:\s*\{?(.*?)\}?\s*$", text):
             for value in (v.strip() for v in m.group(2).split(",")):
-                if value and value != "...":
+                if value.endswith("...") or value == "\u2026":
+                    report.add(
+                        "CHECK",
+                        "record",
+                        m.group(1),
+                        f"the list is cut short (...): print it whole with (Get-MpPreference).{m.group(1)}",
+                    )
+                elif value:
                     rows.append({"type": m.group(1), "value": value})
     else:
         for line in text.splitlines():
             if line.strip() and not line.lstrip().startswith("#"):
                 kind, _, value = line.strip().partition(" ")
                 rows.append({"type": kind, "value": value.strip()})
+    if len(rows) > MAX_ROWS:
+        raise InputError(f"it holds {len(rows)} exclusions, more than {MAX_ROWS}: split the list")
     found = []
     for n, row in enumerate(rows, 1):
-        row = {str(k).strip().lower(): (str(v).strip() if v is not None else "") for k, v in row.items()}
-        kind = TYPES.get(row.get("type", "").lower())
+        if not isinstance(row, dict):
+            report.add("FAIL", "record", f"{n}", "not an exclusion: each entry needs a type and a value")
+            continue
+        row = {
+            str(k).strip().lower(): (v.strip() if isinstance(v, str) else "" if v is None else repr(v))
+            for k, v in row.items()
+        }
+        given = row.get("type", "")
+        kind = TYPES.get(given.lower())
         value = row.get("value", "")
+        if not value:
+            report.add("FAIL", "record", f"{n} {given or 'exclusion'}", "no value")
+            continue
+        if len(value) > MAX_VALUE:
+            report.add(
+                "FAIL",
+                "record",
+                f"{n} {given or 'exclusion'}",
+                f"the value is longer than {MAX_VALUE} characters, so it was not checked",
+            )
+            continue
         if not kind:
             kind = "extension" if re.fullmatch(r"\.?[\w.]+", value) and "." in value else "path"
+            if given:
+                report.add(
+                    "CHECK",
+                    "record",
+                    f"{n} {given} {value}",
+                    f"type {given!r} is not one the check "
+                    f"knows (path, file, folder, extension, process, contextual): read as {kind}",
+                )
         if "\\:{" in value or re.search(r":\{[^}]*\}$", value):
             kind = "contextual"
         found.append(
@@ -179,29 +224,39 @@ def normalise(value: str, windows: bool) -> list[str]:
     return SEP.split(v) if v else [""]
 
 
-def pattern(segments: list[str], placeholders: bool = True) -> re.Pattern:
-    """A regex for a path. Placeholders (`<version>`, Contoso) stand for any name in Microsoft's
-    entries only, never in the exclusion under review."""
-    parts = []
-    for seg in segments:
-        out = ""
-        i = 0
-        while i < len(seg):
-            m = PLACEHOLDER.match(seg, i) if placeholders else None
-            if m:
-                out += r"[^\\/]+"
-                i = m.end()
-            elif seg[i] == "*":
-                out += r"[^\\/]*"
-                i += 1
-            elif seg[i] == "?":
-                out += r"[^\\/]"
-                i += 1
-            else:
-                out += re.escape(seg[i])
-                i += 1
-        parts.append(out)
-    return re.compile(r"[\\/]".join(parts), re.I)
+def glob(pattern_text: str, text: str) -> bool:
+    """Whether a wildcard pattern (* and ? within one folder name) matches the whole of text.
+    Greedy with one resume point: no regex, so no input can make it backtrack without end."""
+    p = t = 0
+    star, mark = -1, 0
+    while t < len(text):
+        if p < len(pattern_text) and pattern_text[p] in ("?", text[t]):
+            p += 1
+            t += 1
+        elif p < len(pattern_text) and pattern_text[p] == "*":
+            star, mark = p, t
+            p += 1
+        elif star != -1:
+            p, mark = star + 1, mark + 1
+            t = mark
+        else:
+            return False
+    while p < len(pattern_text) and pattern_text[p] == "*":
+        p += 1
+    return p == len(pattern_text)
+
+
+def as_glob(segment: str, placeholders: bool) -> str:
+    """A path segment as a wildcard pattern, lower case. Placeholders (`<version>`, Contoso) stand for
+    any name in Microsoft's entries only, never in the exclusion under review."""
+    segment = segment.lower()
+    return PLACEHOLDER.sub("*", segment) if placeholders else segment
+
+
+def segments_match(patterns: list[str], texts: list[str], placeholders: bool) -> bool:
+    return len(patterns) == len(texts) and all(
+        glob(as_glob(p, placeholders), t.lower()) for p, t in zip(patterns, texts, strict=True)
+    )
 
 
 def sample(segments: list[str]) -> list[str]:
@@ -210,13 +265,12 @@ def sample(segments: list[str]) -> list[str]:
 
 def relation(value: list[str], entry: list[str]) -> str | None:
     """'is', 'covers' or 'inside': how an exclusion path relates to a never-exclude folder."""
-    v_rx, e_rx = pattern(value, placeholders=False), pattern(entry)
     target = sample(entry)
-    if e_rx.fullmatch("\\".join(value)) or v_rx.fullmatch("\\".join(target)):
+    if segments_match(entry, value, True) or segments_match(value, target, False):
         return "is"
-    if any(v_rx.fullmatch("\\".join(target[:k])) for k in range(1, len(target))):
+    if len(value) < len(target) and segments_match(value, target[: len(value)], False):
         return "covers"
-    if len(entry) > 1 and any(e_rx.fullmatch("\\".join(value[:k])) for k in range(1, len(value))):
+    if 1 < len(entry) < len(value) and segments_match(entry, value[: len(entry)], True):
         return "inside"
     return None
 
@@ -280,7 +334,20 @@ def check_folders(ex: Exclusion, path: str, platform: str, report: Report) -> No
 
 
 def check_extension(ex: Exclusion, report: Report) -> None:
-    ext = "." + ex.value.lower().lstrip(".")
+    ext = "." + re.sub(r"^\*?\.?", "", ex.value.lower())
+    if re.fullmatch(r"\.[*?.]*", ext):
+        report.add(
+            "FAIL",
+            "form and scope",
+            ex.where,
+            "every file extension: this switches scanning off for every file on the device"
+            + cite("extension-anywhere"),
+        )
+        return
+    if re.search(r"[*?]", ext):
+        report.add(
+            "CHECK", "form and scope", ex.where, "a wildcard in an extension: give the exact extension"
+        )
     never = {e.lower() for e in RULES["never_extensions"]}
     if ext in {e.lower() for e in RULES["image_extensions"]}:
         report.add(
@@ -334,7 +401,44 @@ def check_process(ex: Exclusion, platform: str | None, report: Report) -> None:
         check_folders(ex, ex.value, platform, report)
 
 
+def check_everything(ex: Exclusion, path: str, report: Report) -> bool:
+    """A path made only of wildcards, or wildcard folders with *.ext, reaches every file (of that
+    type) on the device or the drive. True when it does."""
+    drive = re.match(r"[A-Za-z]:", path)
+    rest = path[drive.end() :] if drive else path
+    where_to = f"on drive {drive.group(0)[0].upper()}" if drive else "on the device"
+    folders, _, last = rest.replace("/", "\\").rpartition("\\")
+    if re.fullmatch(r"[*?.\\/]*", rest):
+        report.add(
+            "FAIL",
+            "form and scope",
+            ex.where,
+            f"matches every file and folder {where_to}" + cite("folder-subfolders"),
+        )
+        return True
+    m = re.fullmatch(r"\*(\.[^*?\\/]+)", last)
+    if m and re.fullmatch(r"[*?.\\/]*", folders):
+        listed = m.group(1).lower() in {e.lower() for e in RULES["never_extensions"]}
+        report.add(
+            "FAIL",
+            "never-exclude lists" if listed else "form and scope",
+            ex.where,
+            f"every {m.group(1)} file {where_to}"
+            + (
+                ": an extension Microsoft lists as never to exclude" + cite("never-extensions")
+                if listed
+                else cite("extension-anywhere")
+            ),
+        )
+        return True
+    return False
+
+
 def check_path(ex: Exclusion, path: str, platform: str | None, report: Report) -> None:
+    if check_everything(ex, path, report):
+        if SEP.search(path) and platform:
+            check_folders(ex, path, platform, report)
+        return
     if not SEP.search(path) and not re.match(r"%[^%]+%", path):
         if platform in (None, "windows"):
             report.add("FAIL", "form and scope", ex.where, "a file name without a path" + cite("full-path"))
@@ -541,14 +645,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     report = Report()
     try:
-        found, structured = read(Path(args.file), args.platform)
-    except (OSError, ValueError, UnicodeDecodeError) as exc:
-        print(f"FAIL file: cannot read it: {exc}")
-        print("Passes: none")
+        found, structured = read(Path(args.file), args.platform, report)
+    except (OSError, InputError, csv.Error) as exc:
+        emit(f"FAIL file: cannot read it: {exc}")
+        emit("Passes: none")
         return 2
     if not found:
-        print("FAIL file: no exclusions found")
-        print("Passes: none")
+        report.add("FAIL", "record", "file", "no exclusions found")
+        report.emit()
         return 2
     report.add(
         "INFO",

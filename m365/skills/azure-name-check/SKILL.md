@@ -8,7 +8,7 @@ description: >-
   resource, writing or reviewing Terraform, Bicep or ARM, building a naming module, answering
   "what should this be called", or when a deployment fails on an invalid or reserved name.
   Skill version 1.0.
-license: MIT
+license: MIT; data CC BY 4.0 and MIT, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -27,6 +27,7 @@ free, and it checks a name built from expressions only once you give it the reso
 | `references/microsoft-name-rules.json` | Every row of Microsoft's naming rules: scope, length, the valid characters as written, and the rules translated from them |
 | `references/reserved-words.json` | The reserved words Microsoft lists, by how they are refused |
 | `references/house-convention.json` | The house convention: prefix, construct, pattern, example and azurerm types per resource |
+| `references/sources.md` | Where each data file comes from, its licence, read date and sha256 |
 | `references/how-it-works.md` | How types are matched, every rule, and what the check cannot see |
 | `references/good-names.txt`, `references/bad-names.txt` | Names that pass, and names with the mistakes the check catches |
 | `references/names-terraform.txt` | Terraform with literal and built names |

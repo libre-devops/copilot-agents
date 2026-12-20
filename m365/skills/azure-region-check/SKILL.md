@@ -8,7 +8,7 @@ description: >-
   and that a disaster recovery pair is Azure's pair, stays in the geography and matches on zones.
   Lists regions by geography, group or zones. Use for region selection, disaster recovery design,
   data residency questions and naming region codes. Skill version 1.0.
-license: MIT
+license: MIT; data MIT, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -24,6 +24,7 @@ services: whether a service, SKU or zone-redundant option exists in a region is 
 |---|---|
 | `scripts/check_regions.py` | The check. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
 | `references/regions.json` | One record per physical region, with the source, licence, cache date and commit |
+| `references/sources.md` | Where each data file comes from, its licence, read date and sha256 |
 | `references/how-it-works.md` | Every field and check, and what the data cannot answer |
 
 ## Steps

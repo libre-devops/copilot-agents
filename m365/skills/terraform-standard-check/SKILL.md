@@ -9,7 +9,7 @@ description: >-
   without a reason, and literal secrets. Use when writing, reviewing or refactoring a Terraform
   module or workspace, converting count to for_each, or before handing Terraform to anyone.
   Skill version 1.0.
-license: MIT
+license: MIT; data MIT, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -27,6 +27,7 @@ exists, whether required arguments come before optional ones, or whether the pla
 | `scripts/check_terraform.py` | The check. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
 | `scripts/hcl_lite.py` | Reads HCL blocks, arguments, comments and blank lines with the standard library |
 | `references/standard-rules.json` | Each rule the check enforces, with the standard's own sentence, source, licence and sha256 |
+| `references/sources.md` | Where each data file comes from, its licence, read date and sha256 |
 | `references/how-it-works.md` | Every check, how it decides, and what it cannot see |
 | `references/good-module.txt` | A module that passes, as four named files |
 | `references/bad-module.txt` | A module with the mistakes the check catches |

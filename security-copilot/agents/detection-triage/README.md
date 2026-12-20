@@ -36,11 +36,19 @@ re-triages another's work. It leaves out:
   profile, 15), so Perception and the sync to Sentinel act first.
 
 Incident signals are checked per alert by `CheckHandledElsewhere`, the first thing the triage skill
-calls: an incident already classified, closed, carrying `perception.agent_tag` (profile, default
-`Agent`), or owned by a name in the `perception_agent_owners` list ends the run with a short
-"Handled elsewhere" report. It is a separate skill because incidents come from Sentinel and alerts
-from Defender by default, and one KQL skill runs on one target. That check spends a little; the
-fetch skill's checks spend nothing.
+calls. It always gives a Decision, and the agent triages only on "go ahead":
+
+- "handled elsewhere": an incident holding the alert is classified, closed, carries
+  `perception.agent_tag` (profile, default `Agent`), or is owned by a name in the
+  `perception_agent_owners` list. The run ends with a short "Handled elsewhere" report.
+- "not assessed": no incident holds the alert id. The run ends NOT ASSESSED, never triaged.
+- "go ahead": an incident holds the alert and none of the above apply.
+
+Alert ids match only when alerts and incidents come from the same source. The default profile reads
+alerts from Defender and incidents from Sentinel, so the gate finds no incident and every run ends
+NOT ASSESSED. To triage, map `alerts` and `alert_entities` to the backend `incidents` uses
+(`sentinel`) in the profile's `datasets`. The gate is a separate skill because one KQL skill runs
+on one target. That check spends a little; the fetch skill's checks spend nothing.
 
 ## Datasets it reads
 
@@ -48,7 +56,7 @@ fetch skill's checks spend nothing.
 |---|---|---|
 | `alerts`, list `perception_triage_titles` | FetchAlertsToTriage | The agent cannot run: this is the trigger. |
 | `alert_entities` | GetAlertEvidence | Evidence is not assessed; most verdicts become INCONCLUSIVE. |
-| `incidents`, list `perception_agent_owners` | CheckHandledElsewhere, GetIncidentForAlert | Whether someone else has the incident, and its status and owner, are not assessed. |
+| `incidents`, list `perception_agent_owners` | CheckHandledElsewhere, GetIncidentForAlert | The gate cannot run, so no alert is triaged: every run ends NOT ASSESSED. |
 | `identities`, lists `privileged_accounts`, `vip_users` | GetAccountContext | Account context is not assessed. |
 | `signins` | GetSigninSummary | Sign-in history is not assessed. |
 | `directory_changes` | GetDirectoryChangesForAccount | Role and consent changes are not assessed. |

@@ -50,7 +50,7 @@
         "HintText": { "type": "string" },
         "SettingType": { "enum": ["String"] },
         "Required": { "type": "boolean" },
-        "DefaultValue": {}
+        "DefaultValue": { "description": "Always a string: the renderer quotes a number or true/false.", "type": "string" }
       }
     },
     "authType": {
@@ -141,7 +141,7 @@
         "Name": { "type": "string", "pattern": "^\\S+$" },
         "Description": { "type": "string" },
         "Required": { "type": "boolean" },
-        "DefaultValue": {},
+        "DefaultValue": { "description": "Always a string: the renderer quotes a number or true/false.", "type": "string" },
         "PlaceholderValue": { "description": "Shown to the user; Description is for the orchestrator.", "type": "string" }
       }
     },
