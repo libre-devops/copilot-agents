@@ -19,6 +19,34 @@ every store-mode profile (`just store-profiles`). The org-mode `example` is rend
 packaged, but the store rules do not apply to it. Two advisory
 jobs warn when Microsoft's published schemas or the upstream knowledge documents change.
 
+### Secret scan
+
+gitleaks runs its default rules with two exceptions, and both stay narrow:
+
+- `.gitleaks.toml` allows one regex: the base64 of `not-a-key`, the fake secret in the skill test
+  fixtures.
+- `.gitleaksignore` lists fingerprints (commit, file, rule, line) of false positives already
+  published, such as sha256 values in `rendered/m365/inventory.json` flagged as `generic-api-key`.
+
+Never widen either: no new regex, path or rule allowlist. A real finding is a leaked secret: rotate
+it first. A false positive gets its own fingerprint once its commit is final, since the fingerprint
+names the commit. Any change to `azapi-provider.txt` or `azapi-resource.txt` changes their hashes in
+the inventory and needs new fingerprints.
+
+### When `just` cannot run a recipe
+
+Recipes that start with `#!/usr/bin/env bash` are written to the system temp folder and run from
+there. If that folder is mounted `noexec`, they fail with "Permission denied (os error 13)". Point
+`just` at a folder in the checkout instead:
+
+```bash
+mkdir -p .cache/just
+JUST_TEMPDIR="$PWD/.cache/just" uv run just secret-scan
+```
+
+The justfile does not `set tempdir`, because `just` refuses to run when that folder does not exist,
+which is every fresh clone and every CI run.
+
 ## What lint checks
 
 Microsoft 365, for every rendered agent:

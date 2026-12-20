@@ -1,4 +1,5 @@
 Source: https://raw.githubusercontent.com/libre-devops/terraform-azapi-logic-app-workflow/main/schema/workflowdefinition.annotated.schema.yaml
+Licence: MIT (https://github.com/libre-devops/terraform-azapi-logic-app-workflow/blob/main/LICENSE), copyright Libre DevOps. Changes: front matter, imports and page components removed; saved as plain text.
 Fetched by tools/fetch_knowledge.py. Do not edit by hand.
 
 # Azure Logic Apps workflow definition schema (2016-06-01), annotated

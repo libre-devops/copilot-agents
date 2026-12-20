@@ -70,6 +70,38 @@ every skill's `tests/`. The version in the description names the skill's zip:
 `dist/<profile>/m365/skills/<skill>-<X.Y>.zip`. A skill cannot be shared between agents once
 uploaded, so each agent's build guide lists its own skill zips.
 
+The 27 skills, by agent:
+
+| Agent | Skill | Checks or writes |
+|---|---|---|
+| `agent-reviewer` | `manifest-check` | a declarative agent and app manifest, or a whole package folder |
+| `agent-reviewer` | `skill-check` | an Agent Skills folder before it joins an agent |
+| `agent-reviewer` | `scc-check` | a Security Copilot agent manifest before upload |
+| `audit-evidence` | `evidence-plan` | the evidence a NIST SP 800-53 baseline, CSF function or control list needs |
+| `audit-evidence` | `evidence-index-check` | an evidence index CSV: unknown controls, owners, dates, stale items |
+| `azure-custom-role-author` | `rbac-role-check` | a custom role's actions against the published operations |
+| `azure-custom-role-author` | `rbac-builtin-compare` | a custom role against every built-in role |
+| `azure-custom-role-author` | `rbac-role-render` | a checked role as JSON, azurerm Terraform or a module call |
+| `azure-infra-consultant` | `azure-region-check` | region facts: zones, geography, pairs, residency |
+| `azure-infra-consultant`, `terraform-author` | `azure-name-check` | resource names against Microsoft's rules and the house convention |
+| `detection-rule-author` | `rule-check` | a Defender XDR, Sentinel or ARM detection rule file |
+| `detection-rule-author`, `kql-hunt-author` | `test-cases` | rows that must alert and lookalikes that must not |
+| `detection-rule-author`, `kql-hunt-author` | `kql-column-check` | the tables and columns a query reads, before it runs |
+| `graph-permissions-advisor` | `graph-permission-lookup` | the least privileged Graph permission for each call |
+| `graph-permissions-advisor` | `graph-permission-review` | the Graph permissions an app requests |
+| `graph-permissions-advisor` | `graph-permission-render` | a reviewed permission set as manifest JSON or azuread Terraform |
+| `incident-explainer` | `incident-brief` | a short manager brief for an incident or case |
+| `incident-explainer` | `stakeholder-messages` | staff, executive and customer messages from fixed templates |
+| `incident-explainer` | `notification-clock` | GDPR, NIS2, DORA, HIPAA and SEC notification deadlines |
+| `kql-hunt-author` | `hunt-file` | a hunting query file in the xdr-detections layout |
+| `logic-app-author` | `logic-app-workflow-check` | a workflow definition before deployment |
+| `mde-exclusion-reviewer` | `mde-exclusion-check` | Defender exclusions against the never-exclude lists and syntax rules |
+| `powershell-author` | `powershell-script-check` | scripts and modules against the approved verbs and the house standard |
+| `security-helper` | `policy-answer` | the policy clauses that answer a question, quoted |
+| `security-helper` | `message-check` | an email's phishing red flags |
+| `security-helper` | `label-guide` | the sensitivity label a document or message should carry |
+| `terraform-author` | `terraform-standard-check` | Terraform against the house standard, with no Terraform binary |
+
 ### Capabilities
 
 - A Basic agent uses only capabilities in its declared tier. A Premium agent may use any.

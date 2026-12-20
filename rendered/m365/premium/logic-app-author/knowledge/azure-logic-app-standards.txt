@@ -1,4 +1,5 @@
 Source: https://raw.githubusercontent.com/libre-devops/libredevops-dot-org/main/content/docs/documents/azure-logic-app-standards.mdx
+Licence: MIT (https://github.com/libre-devops/libredevops-dot-org/blob/main/LICENSE), copyright Libre DevOps. Changes: front matter, imports and page components removed; saved as plain text.
 Fetched by tools/fetch_knowledge.py. Do not edit by hand.
 
 # Libre DevOps Azure Logic App Standard

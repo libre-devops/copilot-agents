@@ -208,6 +208,20 @@ def profile_names() -> list[str]:
     return sorted(p.stem for p in PROFILES.glob("*.yaml"))
 
 
+def knowledge_sources() -> dict[str, dict]:
+    """m365/knowledge/sources.yaml, by file name."""
+    path = KNOWLEDGE / "sources.yaml"
+    if not path.is_file():
+        return {}
+    sources = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("sources", [])
+    return {source["name"]: source for source in sources}
+
+
+# A knowledge source whose licence is not confirmed for redistribution: fetched into the gitignored
+# m365/knowledge/local/ for an organisation's own use, never committed and never in rendered/.
+UNCONFIRMED_LICENCE = "unconfirmed"
+
+
 @functools.cache
 def scope_purposes() -> dict[str, tuple[str, ...]]:
     """The purposes under each scope kind, read from schema/profile.schema.json: the one list."""
