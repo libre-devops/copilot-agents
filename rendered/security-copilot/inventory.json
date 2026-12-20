@@ -10,7 +10,7 @@
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "9f3d77d12adf2c743d8739de1e2b41c86ae7bb51897c1fc91074647bc169854a",
+        "AgentManifest.yaml": "7e1f4613c53da7c6844c3511b43664df44cb4c038f4e91ec6d0a44ebbe5b0152",
         "BUILD-GUIDE.md": "2e9bcfde1d9d6fd3e5d5942645aac81070bff207d6400bdb853182ac2136fd2e"
       },
       "skills": [
@@ -57,7 +57,7 @@
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "175e5fe7f3f53a358a673e3c1f3d636dd1554a0ea112c253e40692a23f6ac11a",
+        "AgentManifest.yaml": "c9796de593f2fe4a394f2920962012c371915a186671bb2e4664d8101496d07e",
         "BUILD-GUIDE.md": "9e9da5443d599ea6ad46300ff1c89bff8c4e216f000164bb556589a26e6fd22e"
       },
       "skills": [
@@ -104,7 +104,7 @@
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "cb58bd689857ddfdfe0835840850bff280027813d971510397881a0e322d3a1e",
+        "AgentManifest.yaml": "09b6e3b48196b69dd0e370a51ff3fd0cfe8e64ce84e87b7043cd825857687352",
         "BUILD-GUIDE.md": "62c92087765c5265e0c31e812f6d2c069d77d699c5284e873ce6d583bbf5034e"
       },
       "skills": [
@@ -141,7 +141,7 @@
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "56f931673dee7ccb0a6bab321de8aebc385bfd35e2e6e08edb360d4f85d6d0cc",
+        "AgentManifest.yaml": "bdb85abbd6460dd0fa271e676cacc26a064cc6538035b7ca8de6efa6a63b7a78",
         "BUILD-GUIDE.md": "a15e9ee2a4294536ca9c8bb8924673c73311971cbc9ed23e19ad3fb462d4c1b0"
       },
       "skills": [
@@ -178,7 +178,7 @@
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "a7ecf1fee31bc49cd3887c0089d958e4b5fa2a887737fe99c1b41b92700e1b02",
+        "AgentManifest.yaml": "1da18aba37c5a6e205645a33e9630a93cf750f6deeec71d53a452d7879270269",
         "BUILD-GUIDE.md": "bafc906ced825fee8d5a84a0ed87702a188e608a250ed79487ee5d92cb9ff8c6"
       },
       "skills": [
@@ -218,7 +218,7 @@
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "aa9bab3476e4f34543dbf75e7357c8034e25e7de0faf37279691c9ac3b282b9a",
+        "AgentManifest.yaml": "9e950f347cdb1f2d09d92da807ade80b3d653cc8ebad2d6469a2f0afe7055b54",
         "BUILD-GUIDE.md": "619019392c7dd61b42f15029f842fe61b10406849c61540dcaa277cab6dab45e"
       },
       "skills": [
