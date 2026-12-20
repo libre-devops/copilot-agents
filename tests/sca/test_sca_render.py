@@ -465,3 +465,31 @@ def test_the_caller_profile_is_not_mutated(repo, profile):
     before = yaml.safe_dump(profile)
     render(profile, repo)
     assert yaml.safe_dump(profile) == before
+
+
+@pytest.mark.parametrize(
+    ("source", "rendered"),
+    [
+        ('"{{profile.security_copilot.max_items}}"', "'5'"),
+        ('"{{profile.flag}}"', "'true'"),
+        ('"{{profile.ratio}}"', "'0.5'"),
+        ("24", "'24'"),
+        ("false", "'false'"),
+        ("Medium", "Medium"),
+    ],
+)
+def test_every_default_value_renders_as_a_string(repo, profile, source, rendered):
+    edit_file(agent_dir(repo) / "agent.yaml", 'DefaultValue: "24"', f"DefaultValue: {source}")
+    profile["flag"], profile["ratio"] = True, 0.5
+    _, manifest, out = render(profile, repo)
+    first = skill(manifest, "GetOpenAlerts")["Inputs"][0]["DefaultValue"]
+    assert isinstance(first, str)
+    assert f"DefaultValue: {rendered}\n" in (out / AGENT / "AgentManifest.yaml").read_text(encoding="utf-8")
+
+
+def test_a_list_default_value_fails(repo, profile):
+    edit_file(agent_dir(repo) / "agent.yaml", 'DefaultValue: "24"', "DefaultValue: [24]")
+    with pytest.raises(
+        sca.ScaError, match="LookbackHours DefaultValue must be a string, number or true/false"
+    ):
+        render(profile, repo)
