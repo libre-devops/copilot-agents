@@ -54,9 +54,10 @@ otherwise), `tools/lint.py` checks them, `tools/package.py` writes `dist/<profil
   `propertyNames`, which Draft 4 ignores. The vendored copies in `schema/microsoft/` are byte for
   byte with their sha256 in its README; refresh with `just update-schema`.
 - Nothing is vendored without a licence read for it. Every `m365/knowledge/sources.yaml` entry
-  names one; Learn pages (personal, non-commercial terms) and `licence: unconfirmed` sources go to
-  the gitignored `local/` only. The Defender and CAF files are frozen copies from repositories now
-  gone: never refresh or edit them. See `docs/knowledge.md`.
+  names one. The repo links Learn pages (personal, non-commercial terms) but never fetches or
+  ships one; `licence: unconfirmed` sources go to the gitignored `local/` only. The Defender and CAF files are
+  frozen copies from repositories now gone, shipped by every profile: never refresh or edit them.
+  See `docs/knowledge.md`.
 - There is no app-only publish route on either platform. Microsoft 365 publishing is delegated
   only; Security Copilot has no create API. The toolchain ends at `dist/` and never signs in.
 

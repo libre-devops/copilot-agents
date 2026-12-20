@@ -258,11 +258,10 @@ def resolve_knowledge(
     """Where each knowledge file comes from, and the ones this render does not ship.
 
     A bare name resolves in m365/knowledge/, and "local/x.txt" in the gitignored local/ folder where
-    your own documents live. Some sources are never committed (sources.yaml): a `licence:
-    unconfirmed` source, and the `current` Learn page behind a frozen copy. `just update-knowledge`
-    saves them in local/, and a profile other than default ships them from there. The default
-    profile's render is committed, so it never does: it ships the frozen copy and holds the
-    unconfirmed source back.
+    your own documents live. A `licence: unconfirmed` source (sources.yaml) is never committed:
+    `just update-knowledge` saves it in local/, and a profile other than default ships it from
+    there. The default profile's render is committed, so it holds the source back. Every profile
+    ships the committed frozen copies.
     """
     shipped: list[tuple[str, Path]] = []
     held_back: list[str] = []
@@ -273,7 +272,7 @@ def resolve_knowledge(
         source = sources.get(name, {})
         unconfirmed = source.get("licence") == common.UNCONFIRMED_LICENCE
         local = KNOWLEDGE / "local" / name
-        if (unconfirmed or source.get("current")) and profile["id"] != DEFAULT_PROFILE and local.is_file():
+        if unconfirmed and profile["id"] != DEFAULT_PROFILE and local.is_file():
             shipped.append((name, local))
             continue
         if unconfirmed:

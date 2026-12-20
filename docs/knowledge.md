@@ -114,10 +114,8 @@ live pages are on Microsoft Learn, whose
 [terms of use](https://learn.microsoft.com/en-us/legal/termsofuse) default to personal,
 non-commercial use, so no licence to redistribute them is confirmed.
 
-**Current pages, for your own use.** `just update-knowledge` also saves the current Learn page
-behind each frozen copy in `m365/knowledge/local/`, which is gitignored. A profile other than
-`default` then ships that page in place of the frozen copy. The default profile's render is
-committed, so it always ships the frozen copy. Never commit or publish a file from `local/`.
+Every profile ships the frozen copies. The current Learn page is a reference link only, in
+`sources.yaml` (`current:`) and in each file's header: it is never fetched or shipped.
 
 **A source whose licence is not confirmed.** Mark it `licence: unconfirmed` in `sources.yaml`.
 `just update-knowledge` saves it in `m365/knowledge/local/`, never in `m365/knowledge/`, and only a

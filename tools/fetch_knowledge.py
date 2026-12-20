@@ -17,7 +17,8 @@ one grounding route that needs no connector, no admin, and no public indexing.
 Every source names its licence in sources.yaml, and the licence is written into each file's
 header and into ATTRIBUTION.md. A `frozen` copy came from a public repository that is now gone: it
 is kept as fetched and never refreshed, and only its header follows sources.yaml. Its `current`
-Learn page, and any `licence: unconfirmed` source, is saved in the gitignored local/ folder for an
+Learn page is a reference link only: never fetched, since Learn's terms are personal and
+non-commercial. A `licence: unconfirmed` source is saved in the gitignored local/ folder for an
 organisation's own use and is never committed. `format: learn` fetches a Learn page as Markdown.
 
 Usage:
@@ -124,6 +125,8 @@ def header(source: dict) -> str:
             f"Fetched on {source['frozen']} from a public repository that is now gone. "
             f"Archived copy: {source['archive']}"
         )
+    if source.get("current"):
+        lines.append(f"Current page, for reference only: {source['current']}")
     if local_only(source):
         lines.append(
             "Licence: not confirmed for redistribution. For your organisation's own use: never "
@@ -147,17 +150,6 @@ def header(source: dict) -> str:
     else:
         lines.append("Fetched by tools/fetch_knowledge.py. Do not edit by hand.")
     return "\n".join(lines) + "\n\n"
-
-
-def current_source(source: dict) -> dict:
-    """The live Learn page behind a frozen copy, fetched into local/ for your own use."""
-    return {
-        "name": source["name"],
-        "title": source["title"],
-        "url": source["current"],
-        "format": "learn",
-        "licence": UNCONFIRMED,
-    }
 
 
 def strip_front_matter(text: str) -> str:
@@ -213,25 +205,24 @@ def attribution(sources: list[dict]) -> str:
         licence = LICENCE_NAMES.get(source["licence"], source["licence"])
         where = f"[{source['title']}]({source['url']})"
         if source.get("frozen"):
-            where = (
-                f"{source['title']}, fetched {source['frozen']} from a repository now gone "
-                f"([archived copy]({source['archive']}))"
-            )
+            links = f"[archived copy]({source['archive']})"
+            if source.get("current"):
+                links += f", [current page]({source['current']})"
+            where = f"{source['title']}, fetched {source['frozen']} from a repository now gone ({links})"
         notice = f", notice in `{source['notice_file']}`" if source.get("notice_file") else ""
         lines.append(
             f"| `{source['name']}` | {where} | [{licence}]({source['licence_url']}){notice} | "
             f"{source['copyright']} |"
         )
-    local = [s for s in sources if local_only(s)] + [current_source(s) for s in sources if s.get("current")]
+    local = [s for s in sources if local_only(s)]
     if local:
         lines += [
             "",
             "## Fetched for your own use only",
             "",
-            "The current Learn pages behind the frozen copies above, and any source whose licence is",
-            "not confirmed. They are never committed. `just update-knowledge` saves them in `local/`",
-            "(gitignored) for your organisation's own use, and a profile other than `default` ships",
-            "them in place of the frozen copy. See [docs/knowledge.md](../../docs/knowledge.md).",
+            "Sources whose licence is not confirmed. They are never committed. `just update-knowledge`",
+            "saves them in `local/` (gitignored) for your organisation's own use, and only a profile",
+            "other than `default` ships them. See [docs/knowledge.md](../../docs/knowledge.md).",
             "",
         ]
         lines += [f"- `local/{s['name']}`: [{s['title']}]({s['url']})" for s in local]
@@ -278,10 +269,8 @@ def main() -> int:
 
     for source in sources:
         if source.get("frozen"):
-            if args.check or not source.get("current"):
-                continue  # never refreshed; the live page goes to local/ only
-            source = current_source(source)
-        elif args.check and local_only(source):
+            continue  # never refreshed, and the current page is never fetched
+        if args.check and local_only(source):
             continue  # never committed, so there is nothing to compare
         target = target_for(source)
         try:

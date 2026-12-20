@@ -1,5 +1,5 @@
-"""Vendored knowledge: every committed file carries a licence, frozen copies stay as fetched, and
-pages whose licence is not confirmed stay in the gitignored local/ folder."""
+"""Vendored knowledge: every committed file carries a licence, frozen copies stay as fetched and
+ship in every profile, and sources whose licence is not confirmed stay in the gitignored local/."""
 
 from __future__ import annotations
 
@@ -57,6 +57,7 @@ def test_frozen_copies_name_their_archive_and_current_page() -> None:
     for source in frozen:
         assert source["archive"].startswith("https://archive.softwareheritage.org/"), source["name"]
         assert source["current"].startswith("https://learn.microsoft.com/"), source["name"]
+        assert f"Current page, for reference only: {source['current']}" in fk.header(source)
 
 
 def test_reheader_keeps_the_frozen_body_exactly() -> None:
@@ -78,9 +79,20 @@ def test_mpl_sources_carry_the_mpl_notice() -> None:
     assert "Mozilla Public License, v. 2.0" in fk.header(source)
 
 
-def test_current_pages_go_to_local_with_a_warning() -> None:
-    source = fk.current_source(next(s for s in SOURCES if s.get("current")))
-    assert fk.target_for(source) == fk.LOCAL / source["name"]
+def test_current_pages_are_never_fetched(monkeypatch: pytest.MonkeyPatch) -> None:
+    current = {s["current"] for s in SOURCES if s.get("current")}
+    fetched: list[str] = []
+    monkeypatch.setattr(fk, "fetch", lambda url, learn=False: fetched.append(url) or "# x\n")
+    monkeypatch.setattr(fk, "write", lambda target, content: None)
+    monkeypatch.setattr("sys.argv", ["fetch_knowledge.py"])
+    assert fk.main() == 0
+    assert fetched and not current & set(fetched)
+    assert not {s["url"] for s in SOURCES if s.get("frozen")} & set(fetched)
+
+
+def test_unconfirmed_sources_go_to_local_with_a_warning() -> None:
+    source = {"name": "x.txt", "url": "https://learn.microsoft.com/x", "licence": common.UNCONFIRMED_LICENCE}
+    assert fk.target_for(source) == fk.LOCAL / "x.txt"
     assert "never commit or publish" in fk.header(source)
 
 
@@ -110,18 +122,15 @@ def pack(root: Path, profile: str) -> Path:
     return base / "m365" / "premium" / REVIEWER
 
 
-def test_own_profile_ships_the_current_page_and_default_the_frozen_copy(repo: Path) -> None:
+def test_every_profile_ships_the_frozen_copy_even_with_a_local_one(repo: Path) -> None:
     local = repo / "m365" / "knowledge" / "local"
     local.mkdir(parents=True)
     (local / FROZEN).write_text("Current Learn page.\n", encoding="utf-8")
-
-    assert run(repo, "render.py", "--profile", "example").returncode == 0
-    shipped = pack(repo, "example") / "knowledge" / FROZEN
-    assert shipped.read_text(encoding="utf-8") == "Current Learn page.\n"
-
-    assert run(repo, "render.py").returncode == 0
     frozen = (repo / "m365" / "knowledge" / FROZEN).read_text(encoding="utf-8")
-    assert (pack(repo, "default") / "knowledge" / FROZEN).read_text(encoding="utf-8") == frozen
+
+    for profile in ("default", "example"):
+        assert run(repo, "render.py", "--profile", profile).returncode == 0
+        assert (pack(repo, profile) / "knowledge" / FROZEN).read_text(encoding="utf-8") == frozen
 
 
 def add_unconfirmed_source(root: Path, name: str) -> None:

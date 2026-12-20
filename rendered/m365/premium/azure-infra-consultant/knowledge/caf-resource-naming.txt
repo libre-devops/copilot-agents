@@ -1,5 +1,6 @@
 Source: https://raw.githubusercontent.com/MicrosoftDocs/cloud-adoption-framework/main/docs/ready/azure-best-practices/resource-naming.md
 Fetched on 2026-08-24 from a public repository that is now gone. Archived copy: https://archive.softwareheritage.org/browse/revision/f403cb78cb35c9ba6ba9b023a8076c40ddcb46a3/?path=docs/ready/azure-best-practices/resource-naming.md
+Current page, for reference only: https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/azure-best-practices/resource-naming
 Licence: CC BY 4.0 (https://archive.softwareheritage.org/browse/revision/f403cb78cb35c9ba6ba9b023a8076c40ddcb46a3/?path=LICENSE), copyright Microsoft Corporation. Changes: front matter, imports and page components removed; saved as plain text.
 Frozen copy, never refreshed. Do not edit by hand.
 

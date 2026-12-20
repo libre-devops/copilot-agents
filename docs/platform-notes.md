@@ -601,6 +601,8 @@ with front matter) for `Accept: text/markdown`. The
 the Services are for your personal and non-commercial use", and permit documents only unmodified
 and "will not be copied or posted on any network computer".
 
-**Decision:** a current Learn page is fetched into `m365/knowledge/local/` (gitignored) for an
-organisation's own use and never committed. The front matter is dropped and nothing else: the MDX
-pass would remove capitalised placeholders such as `<UserProfileName>` from paths.
+**Decision:** none of this repository's sources fetches or ships a Learn page. A frozen copy links
+its current Learn page for reference only (`current:` in `sources.yaml`, and the file header).
+`format: learn` remains for a source an organisation adds itself as `licence: unconfirmed`, which
+lands in the gitignored `m365/knowledge/local/` only. It drops the front matter and nothing else:
+the MDX pass would remove capitalised placeholders such as `<UserProfileName>` from paths.

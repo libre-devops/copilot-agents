@@ -123,7 +123,7 @@ localise-knowledge *args:
     uv run tools/localise_knowledge.py {{args}}
 
 # Refresh the knowledge packs agents upload into Agent Builder, from m365/knowledge/sources.yaml.
-# Frozen copies stay as they are; current Learn pages go to the gitignored m365/knowledge/local/.
+# Frozen copies stay as they are; Learn pages are never fetched.
 update-knowledge:
     uv run tools/fetch_knowledge.py
 

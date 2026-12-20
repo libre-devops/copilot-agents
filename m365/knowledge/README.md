@@ -10,8 +10,9 @@ and the exact bytes an agent is grounded in show up in a diff.
 Licences: each file's header and [ATTRIBUTION.md](ATTRIBUTION.md) name the source, licence and
 copyright, and `licences/` holds licence texts that must travel with a copy. The Defender and CAF
 files are frozen copies from public repositories that are now gone: kept as fetched, never
-refreshed. Current Learn pages, and any source whose licence is not confirmed, go to `local/`
-(gitignored), never here. See [docs/knowledge.md](../../docs/knowledge.md#licences).
+refreshed, and each links its current Learn page for reference only. A source whose licence is
+not confirmed goes to `local/` (gitignored), never here. See
+[docs/knowledge.md](../../docs/knowledge.md#licences).
 
 Agent Builder accepts `.doc .docx .ppt .pptx .xls .xlsx .txt .pdf`, and 20 files per agent. Markdown
 and JSON are not accepted, which is why MDX is stripped to prose and code and JSON schemas are
