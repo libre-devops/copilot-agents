@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "5182cfed-0127-5f99-8b1d-d4cb5ea222b7",
+  "developer": {
+    "name": "Libre DevOps",
+    "websiteUrl": "https://libredevops.org",
+    "privacyUrl": "https://github.com/libre-devops/copilot-agents#privacy",
+    "termsOfUseUrl": "https://github.com/libre-devops/copilot-agents/blob/main/LICENSE"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "LDO Detection Rules",
+    "full": "Libre DevOps Detection Rule Author"
+  },
+  "description": {
+    "short": "Writes and reviews detection rules with test cases.",
+    "full": "Writes and reviews Microsoft Defender XDR custom detections and Microsoft Sentinel analytics rules, each with test cases: rows that must alert and lookalikes that must not. Writes Defender rules as code in the xdr-detections YAML layout, and Sentinel rules as template YAML or ARM. Checks every rule against the platform limits, every column against the published table schemas, and every case file against the test format. Turns a hunt, a tuning proposal or a Microsoft Perception detection draft into a reviewable rule kept in a repository."
+  },
+  "accentColor": "#15803D",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "detection-rule-author",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  }
+}

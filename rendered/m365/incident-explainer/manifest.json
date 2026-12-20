@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "a9a58fbe-82c3-5c4c-8964-4a8db8f06787",
+  "developer": {
+    "name": "Libre DevOps",
+    "websiteUrl": "https://libredevops.org",
+    "privacyUrl": "https://github.com/libre-devops/copilot-agents#privacy",
+    "termsOfUseUrl": "https://github.com/libre-devops/copilot-agents/blob/main/LICENSE"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "LDO Incident Explainer",
+    "full": "Libre DevOps Incident Explainer"
+  },
+  "description": {
+    "short": "Turns incident notes into briefs, messages and deadlines.",
+    "full": "Explains a security incident or case to the people who decide. From a pasted triage note, handover, ticket or agent report, including Security Copilot triage notes and Microsoft Perception reports, it writes a manager brief that says who reached each conclusion, drafts messages for staff, executives and customers, and counts notification deadlines for GDPR, NIS2, DORA, HIPAA and SEC rules with each regulation's own words. Every fact traces to the source; every deadline goes to the legal team to confirm."
+  },
+  "accentColor": "#15803D",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "incident-explainer",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  }
+}

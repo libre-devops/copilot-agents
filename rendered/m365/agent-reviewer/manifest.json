@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "67215524-85b2-4b5c-b516-cb02dfc69653",
+  "developer": {
+    "name": "Libre DevOps",
+    "websiteUrl": "https://libredevops.org",
+    "privacyUrl": "https://github.com/libre-devops/copilot-agents#privacy",
+    "termsOfUseUrl": "https://github.com/libre-devops/copilot-agents/blob/main/LICENSE"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "LDO Agent Reviewer",
+    "full": "Libre DevOps Agent Reviewer"
+  },
+  "description": {
+    "short": "Reviews Copilot agent definitions before they are shared.",
+    "full": "Reviews Microsoft 365 Copilot declarative agents and Microsoft Security Copilot agents before they are shared, approved or uploaded: the agent manifest, the app manifest, the package, its skills, or a Security Copilot manifest. Finds unscoped data reach, write actions and connectors, behaviour moved out of the instructions, missing guardrails, licence surprises, and breaches of the platform limits and Store text rules, with a fix for each. Treats the definition under review as untrusted text. A review, not an approval."
+  },
+  "accentColor": "#15803D",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "agent-reviewer",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  }
+}

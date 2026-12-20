@@ -1,0 +1,20 @@
+# Mistakes the rule check catches. Do not copy.
+display_name: certutil downloads a file
+frequency: PT0S
+query: |
+  // continuous rules cannot hold comments
+  DeviceProcessEvents
+  | where FileName =~ "certutil.exe"
+  | join kind=inner (DeviceNetworkEvents | where RemotePort == 443) on DeviceId
+  | project Timestamp, DeviceId, DeviceName
+alert:
+  severity: critical
+  recomended_actions: Isolate the device.
+  mitre:
+    - tactic: Execution
+      techniques: [T1105]
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+    accounts:
+      - name_column: AccountName

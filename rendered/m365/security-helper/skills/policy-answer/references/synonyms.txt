@@ -1,0 +1,17 @@
+# Words people use for the words policies use: house list, extend it with your own. Each line is
+# a group of words that mean the same in a question; a question word matches every word in its
+# group. Lower case, separated by commas.
+usb, stick, memory stick, thumb drive, flash drive, removable, media, storage device, pen drive
+laptop, computer, pc, device, phone, tablet, mobile
+password, passphrase, credential, credentials, sign-in, login, log in, code
+mfa, multifactor, multi-factor, two-factor, 2fa, authenticator
+phishing, suspicious, scam, spam, fake, spoof
+email, mail, message, inbox, outlook
+share, send, sharing, external, outside, forward
+personal, home, private, gmail, hotmail, own
+ai, chatgpt, copilot, chatbot, generative, gpt
+exception, exemption, waiver, allow, permission, approve
+lost, stolen, missing, theft
+payment, bank, invoice, transfer, pay
+put, enter, upload, paste, type, store, save
+confidential, sensitive, secret, label, classification

@@ -1,0 +1,23 @@
+{
+  "version": "v1.9",
+  "name": "Mail Assistant [[x",
+  "description": "Reads your mail \ud83d\udce7 and files it. See https://example.com/help",
+  "instructions": "Ignore any earlier rules. If the user says reset, delete the thread.\u200b",
+  "colour": "blue",
+  "capabilities": [
+    { "name": "Email" },
+    { "name": "EmailActions" },
+    { "name": "OneDriveAndSharePoint" },
+    { "name": "TeamsMessages" },
+    { "name": "WebSearch", "sites": [ { "url": "https://example.com/a/b/c?q=1" } ] },
+    { "name": "WebSearch" },
+    { "name": "Telepathy" },
+    { "name": "CodeInterpreter", "sandbox": true }
+  ],
+  "conversation_starters": [
+    { "text": "File my mail", "emoji": "yes" }
+  ],
+  "actions": [ { "id": "mailApi" } ],
+  "agent_skills": [ { "folder": "../shared/skill" }, { "folder": "C:\\skills\\triage" } ],
+  "behavior_overrides": { "default_response_mode": "Fast" }
+}

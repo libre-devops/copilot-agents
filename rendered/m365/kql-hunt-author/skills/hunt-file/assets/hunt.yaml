@@ -1,0 +1,23 @@
+# Copied from https://raw.githubusercontent.com/libre-devops/xdr-detections/main/templates/hunt.yaml on 2026-12-20.
+# https://github.com/libre-devops/xdr-detections, MIT licence.
+# Why this hunt exists, in a sentence or two: the technique, and why a rule cannot find it alone
+# (it needs a baseline, a count across the estate, or the order of events). Hunts are never
+# deployed: run one with `just hunt hunts/<category>/<name>.yaml`.
+title: New hunt
+question: >-
+  The question this answers, as an analyst would ask it.
+mitre:
+  - tactic: Execution
+    techniques: [T1204]
+tables: [DeviceProcessEvents]
+# Any KQL: summarise, join, comment. Say the time it reads (ago(7d)): advanced hunting keeps 30
+# days. Keep the columns an analyst needs to act on a row.
+query: |
+  DeviceProcessEvents
+  | where Timestamp > ago(7d)
+  | where FileName =~ "replace-me.exe"
+  | summarize Devices = dcount(DeviceId), Runs = count() by FileName
+triage: >-
+  What to do with each row: what makes one benign, and what makes one worth escalating.
+promote: >-
+  Whether this could become a rule, and how, or why it stays a hunt.

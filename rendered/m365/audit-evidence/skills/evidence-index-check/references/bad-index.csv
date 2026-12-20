@@ -1,0 +1,8 @@
+control_id,evidence_item,owner,location,collected,method,collect,source,notes
+AC-2,"Entra user accounts with enabled state, type and last sign-in",,evidence/AC-2/users.json,2026-12-01,graph,GET /users,,
+AC-2,"Entra user accounts with enabled state,  type and last sign-in",Identity team,,2026-12-01,graph,GET /users,,
+ZZ-1,Firewall rule export,Network team,evidence/ZZ-1/rules.json,2026-12-01,,,,
+AC-13,Supervision and review report,Identity team,evidence/AC-13/report.pdf,2026-12-01,,,,
+IA-2,Conditional Access policies exported in full,Identity team,evidence/IA-2/ca.json,2025-06-01,graph,,,
+AU-2,Unified audit log ingestion setting,Compliance team,evidence/AU-2/audit.txt,01/12/2026,powershell,,,
+CM-6,Device compliance policies,Endpoint team,evidence/CM-6/compliance.json,2027-01-15,graph,,,

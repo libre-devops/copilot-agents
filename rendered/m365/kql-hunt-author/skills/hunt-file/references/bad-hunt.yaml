@@ -1,0 +1,13 @@
+# Mistakes the hunt check catches. Do not copy.
+title: Password spray
+question: Which addresses failed to sign in to many accounts?
+mitre:
+  - tactic: Execution
+    techniques: [T1110.003, T110]
+tables: [IdentityLogonEvent]
+query: |
+  IdentityLogonEvents
+  | where Timestamp > ago(120d) and ActionType == "LogonFailed"
+  | join kind=inner (EntraIdSignInEvents | where ErrorCode == 0) on AccountUpn
+  | summarize Accounts = dcount(AccountUpn) by IPAddress
+severity: high

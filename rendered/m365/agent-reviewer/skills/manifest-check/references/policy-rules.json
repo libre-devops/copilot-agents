@@ -1,0 +1,47 @@
+{
+ "read": "2026-12-20",
+ "note": "Rules the schemas do not hold. Each names its source page; references/rules.md explains each check.",
+ "licence_tiers": {
+  "source": "https://learn.microsoft.com/en-us/plugins/prerequisites",
+  "page_updated": "2026-12-17",
+  "none": ["WebSearch", "CodeInterpreter", "GraphicArt"],
+  "metered_or_licence": ["GraphConnectors", "OneDriveAndSharePoint", "EmbeddedKnowledge", "Dataverse"],
+  "licence_only": ["Email", "People", "TeamsMessages", "Meetings"],
+  "not_listed": ["EmailActions", "MeetingActions", "Fabric", "ScenarioModels"],
+  "actions": "none"
+ },
+ "store_text": {
+  "source": "https://learn.microsoft.com/en-us/legal/marketplace/certification-policies",
+  "policy": "1140.9",
+  "fields": ["description", "instructions", "conversation_starters"],
+  "phrases": ["if the user says", "ignore", "new instructions", "delete", "reset"]
+ },
+ "store_review": {
+  "source": "https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/appsource/prepare/review-copilot-validation-guidelines",
+  "minimum_starters": 3,
+  "multi_tenant_empty_scopes": ["Email", "TeamsMessages", "Meetings", "OneDriveAndSharePoint", "GraphConnectors"],
+  "line_of_business_only": ["Dataverse", "EmbeddedKnowledge", "ScenarioModels"]
+ },
+ "web_search_sites": {
+  "source": "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9",
+  "max_path_segments": 2,
+  "query_string": false
+ },
+ "meetings_items_by_id": {
+  "source": "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9",
+  "max": 5
+ },
+ "write_capabilities": {
+  "source": "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9",
+  "names": ["EmailActions", "MeetingActions"]
+ },
+ "app_catalog": {
+  "source": "https://learn.microsoft.com/en-us/graph/api/teamsapp-publish",
+  "version_major_at_least_1": true,
+  "https_urls": true
+ },
+ "instructions_required": {
+  "source": "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9",
+  "note": "Documented as required; the schema's required array leaves it out."
+ }
+}

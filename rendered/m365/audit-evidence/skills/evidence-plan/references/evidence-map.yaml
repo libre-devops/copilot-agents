@@ -1,0 +1,326 @@
+# Control to evidence map: where the evidence for a NIST SP 800-53 Rev 5 control lives in
+# Microsoft 365, Entra, Defender, Purview and Azure, and how to collect it.
+#
+# Written for this skill; not a NIST or Microsoft publication. The `csf` list on each control is
+# our own judgement of the NIST CSF 2.0 subcategories the same evidence speaks to (NIST's own
+# references are at family level only, in controls.json). Evidence supports an assessment; it
+# never shows on its own that a control is met.
+#
+# Each item names the page that documents the command, table or portal setting (`source`) and a
+# term that must appear on that page (`verify`). extract/verify_evidence.py fetches every source
+# and checks the term; `verified` holds the date it last passed, or UNVERIFIED.
+#
+# method: graph (Microsoft Graph REST), powershell, azcli (Azure CLI), kql (Defender advanced
+# hunting or Log Analytics), portal, or record (a document the organisation keeps).
+controls:
+  AC-2:
+    csf: [PR.AA-01, PR.AA-05]
+    evidence:
+      - item: Entra user accounts with enabled state, type and last sign-in
+        product: Microsoft Entra ID
+        method: graph
+        collect: "GET /users?$select=displayName,userPrincipalName,accountEnabled,userType,signInActivity"
+        source: https://learn.microsoft.com/en-us/graph/api/user-list?view=graph-rest-1.0
+        verify: signInActivity
+        verified: "2026-12-20"
+      - item: Guest accounts
+        product: Microsoft Entra ID
+        method: powershell
+        collect: "Get-MgUser -Filter \"userType eq 'Guest'\" -All"
+        source: https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.users/get-mguser
+        verify: Get-MgUser
+        verified: "2026-12-20"
+      - item: Account creation, change and removal events
+        product: Microsoft Entra ID (Log Analytics)
+        method: kql
+        collect: "AuditLogs | where Category == \"UserManagement\" | project TimeGenerated, OperationName, InitiatedBy, TargetResources"
+        source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs
+        verify: OperationName
+        verified: "2026-12-20"
+      - item: Access review definitions and their schedule
+        product: Microsoft Entra ID Governance
+        method: graph
+        collect: "GET /identityGovernance/accessReviews/definitions"
+        source: https://learn.microsoft.com/en-us/graph/api/accessreviewset-list-definitions?view=graph-rest-1.0
+        verify: accessReviews/definitions
+        verified: "2026-12-20"
+      - item: The account management procedure, with its owner and review date
+        product: Organisation record
+        method: record
+        collect: The current approved procedure document
+        source: https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final
+        verify: ""
+        verified: not applicable
+  AC-6:
+    csf: [PR.AA-05]
+    evidence:
+      - item: Active directory role assignments, with the principal
+        product: Microsoft Entra ID
+        method: graph
+        collect: "GET /roleManagement/directory/roleAssignments?$expand=principal"
+        source: https://learn.microsoft.com/en-us/graph/api/rbacapplication-list-roleassignments?view=graph-rest-1.0
+        verify: roleAssignments
+        verified: "2026-12-20"
+      - item: Eligible role assignments in Privileged Identity Management
+        product: Microsoft Entra ID Governance
+        method: graph
+        collect: "GET /roleManagement/directory/roleEligibilityScheduleInstances"
+        source: https://learn.microsoft.com/en-us/graph/api/rbacapplication-list-roleeligibilityscheduleinstances?view=graph-rest-1.0
+        verify: roleEligibilityScheduleInstances
+        verified: "2026-12-20"
+      - item: Azure role assignments across a subscription
+        product: Azure
+        method: azcli
+        collect: "az role assignment list --all --output json"
+        source: https://learn.microsoft.com/en-us/cli/azure/role/assignment
+        verify: az role assignment list
+        verified: "2026-12-20"
+  IA-2:
+    csf: [PR.AA-01, PR.AA-03]
+    evidence:
+      - item: Conditional Access policies, exported in full
+        product: Microsoft Entra ID
+        method: graph
+        collect: "GET /identity/conditionalAccess/policies"
+        source: https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-policies?view=graph-rest-1.0
+        verify: conditionalAccess/policies
+        verified: "2026-12-20"
+      - item: Authentication methods each user has registered
+        product: Microsoft Entra ID
+        method: graph
+        collect: "GET /reports/authenticationMethods/userRegistrationDetails"
+        source: https://learn.microsoft.com/en-us/graph/api/authenticationmethodsroot-list-userregistrationdetails?view=graph-rest-1.0
+        verify: userRegistrationDetails
+        verified: "2026-12-20"
+      - item: Sign-ins by authentication requirement (single or multifactor)
+        product: Microsoft Entra ID (Log Analytics)
+        method: kql
+        collect: "SigninLogs | summarize SignIns = count() by AuthenticationRequirement, AppDisplayName"
+        source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs
+        verify: AuthenticationRequirement
+        verified: "2026-12-20"
+  IA-5:
+    csf: [PR.AA-01]
+    evidence:
+      - item: The authentication methods policy (which methods are allowed, for whom)
+        product: Microsoft Entra ID
+        method: graph
+        collect: "GET /policies/authenticationMethodsPolicy"
+        source: https://learn.microsoft.com/en-us/graph/api/authenticationmethodspolicy-get?view=graph-rest-1.0
+        verify: authenticationMethodsPolicy
+        verified: "2026-12-20"
+  AU-2:
+    csf: [PR.PS-04]
+    evidence:
+      - item: Unified audit log ingestion is turned on
+        product: Microsoft Purview
+        method: powershell
+        collect: "Get-AdminAuditLogConfig | Format-List UnifiedAuditLogIngestionEnabled"
+        source: https://learn.microsoft.com/en-us/purview/audit-log-enable-disable
+        verify: UnifiedAuditLogIngestionEnabled
+        verified: "2026-12-20"
+      - item: Entra diagnostic settings that send logs to a workspace
+        product: Microsoft Entra ID
+        method: portal
+        collect: "Microsoft Entra admin center: Monitoring and health, Diagnostic settings"
+        source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/howto-configure-diagnostic-settings
+        verify: Diagnostic settings
+        verified: "2026-12-20"
+      - item: Subscription activity log diagnostic settings
+        product: Azure
+        method: azcli
+        collect: "az monitor diagnostic-settings subscription list"
+        source: https://learn.microsoft.com/en-us/cli/azure/monitor/diagnostic-settings/subscription
+        verify: az monitor diagnostic-settings subscription list
+        verified: "2026-12-20"
+  AU-6:
+    csf: [DE.AE-02, DE.CM-03]
+    evidence:
+      - item: Audit log searches for the review period
+        product: Microsoft Purview
+        method: powershell
+        collect: "Search-UnifiedAuditLog -StartDate <start> -EndDate <end> -ResultSize 5000"
+        source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/search-unifiedauditlog
+        verify: Search-UnifiedAuditLog
+        verified: "2026-12-20"
+      - item: Incidents raised and how each was classified at closure
+        product: Microsoft Sentinel (Log Analytics)
+        method: kql
+        collect: "SecurityIncident | summarize arg_max(TimeGenerated, *) by IncidentNumber | project IncidentNumber, Title, Severity, Status, Classification, ClosedTime"
+        source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityincident
+        verify: Classification
+        verified: "2026-12-20"
+  AU-11:
+    csf: [PR.PS-04]
+    evidence:
+      - item: Log Analytics workspace retention
+        product: Azure Monitor
+        method: azcli
+        collect: "az monitor log-analytics workspace show --resource-group <rg> --workspace-name <name> --query retentionInDays"
+        source: https://learn.microsoft.com/en-us/cli/azure/monitor/log-analytics/workspace
+        verify: az monitor log-analytics workspace show
+        verified: "2026-12-20"
+      - item: Audit log retention policies
+        product: Microsoft Purview
+        method: powershell
+        collect: "Get-UnifiedAuditLogRetentionPolicy"
+        source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-unifiedauditlogretentionpolicy
+        verify: Get-UnifiedAuditLogRetentionPolicy
+        verified: "2026-12-20"
+  CM-6:
+    csf: [PR.PS-01]
+    evidence:
+      - item: Device compliance policies
+        product: Microsoft Intune
+        method: graph
+        collect: "GET /deviceManagement/deviceCompliancePolicies"
+        source: https://learn.microsoft.com/en-us/graph/api/intune-deviceconfig-devicecompliancepolicy-list?view=graph-rest-1.0
+        verify: deviceCompliancePolicies
+        verified: "2026-12-20"
+      - item: Secure configuration assessment results per device
+        product: Microsoft Defender Vulnerability Management
+        method: kql
+        collect: "DeviceTvmSecureConfigurationAssessment | summarize Devices = dcount(DeviceId) by ConfigurationId, IsCompliant"
+        source: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsecureconfigurationassessment-table
+        verify: IsCompliant
+        verified: "2026-12-20"
+      - item: Azure Policy compliance summary
+        product: Azure Policy
+        method: azcli
+        collect: "az policy state summarize"
+        source: https://learn.microsoft.com/en-us/cli/azure/policy/state
+        verify: az policy state summarize
+        verified: "2026-12-20"
+      - item: Microsoft Secure Score and its history
+        product: Microsoft Defender XDR
+        method: graph
+        collect: "GET /security/secureScores"
+        source: https://learn.microsoft.com/en-us/graph/api/security-list-securescores?view=graph-rest-1.0
+        verify: secureScores
+        verified: "2026-12-20"
+  CM-8:
+    csf: [ID.AM-01, ID.AM-02]
+    evidence:
+      - item: Devices known to Defender for Endpoint, with onboarding status
+        product: Microsoft Defender for Endpoint
+        method: kql
+        collect: "DeviceInfo | summarize arg_max(Timestamp, *) by DeviceId | project DeviceName, OSPlatform, OnboardingStatus"
+        source: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceinfo-table
+        verify: OnboardingStatus
+        verified: "2026-12-20"
+      - item: Devices managed by Intune
+        product: Microsoft Intune
+        method: graph
+        collect: "GET /deviceManagement/managedDevices"
+        source: https://learn.microsoft.com/en-us/graph/api/intune-devices-manageddevice-list?view=graph-rest-1.0
+        verify: managedDevices
+        verified: "2026-12-20"
+      - item: Installed software per device
+        product: Microsoft Defender Vulnerability Management
+        method: kql
+        collect: "DeviceTvmSoftwareInventory | summarize Devices = dcount(DeviceId) by SoftwareVendor, SoftwareName"
+        source: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwareinventory-table
+        verify: SoftwareName
+        verified: "2026-12-20"
+  SI-4:
+    csf: [DE.CM-01, DE.CM-09]
+    evidence:
+      - item: Alerts raised across Defender products
+        product: Microsoft Defender XDR
+        method: graph
+        collect: "GET /security/alerts_v2"
+        source: https://learn.microsoft.com/en-us/graph/api/security-list-alerts_v2?view=graph-rest-1.0
+        verify: alerts_v2
+        verified: "2026-12-20"
+      - item: Health of Sentinel data connectors and analytics rules
+        product: Microsoft Sentinel (Log Analytics)
+        method: kql
+        collect: "SentinelHealth | summarize arg_max(TimeGenerated, *) by SentinelResourceName | project SentinelResourceType, SentinelResourceName, Status, Description"
+        source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/sentinelhealth
+        verify: SentinelResourceName
+        verified: "2026-12-20"
+      - item: Defender for Cloud plans turned on per subscription
+        product: Microsoft Defender for Cloud
+        method: azcli
+        collect: "az security pricing list"
+        source: https://learn.microsoft.com/en-us/cli/azure/security/pricing
+        verify: az security pricing list
+        verified: "2026-12-20"
+  IR-4:
+    csf: [RS.MA-01, RS.MA-02, RS.AN-03]
+    evidence:
+      - item: Incidents with status, classification and determination
+        product: Microsoft Defender XDR
+        method: graph
+        collect: "GET /security/incidents"
+        source: https://learn.microsoft.com/en-us/graph/api/security-list-incidents?view=graph-rest-1.0
+        verify: classification
+        verified: "2026-12-20"
+      - item: The incident response plan, with its owner and last test date
+        product: Organisation record
+        method: record
+        collect: The current approved plan and the record of its last exercise
+        source: https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final
+        verify: ""
+        verified: not applicable
+  IR-6:
+    csf: [RS.CO-02]
+    evidence:
+      - item: Notifications made to authorities and customers, with times
+        product: Organisation record
+        method: record
+        collect: The notification log for the period, with who was told and when
+        source: https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final
+        verify: ""
+        verified: not applicable
+  CP-9:
+    csf: [PR.DS-11]
+    evidence:
+      - item: Items protected by Azure Backup
+        product: Azure Backup
+        method: azcli
+        collect: "az backup item list --resource-group <rg> --vault-name <vault>"
+        source: https://learn.microsoft.com/en-us/cli/azure/backup/item
+        verify: az backup item list
+        verified: "2026-12-20"
+      - item: Backup jobs and their results for the period
+        product: Azure Backup
+        method: azcli
+        collect: "az backup job list --resource-group <rg> --vault-name <vault>"
+        source: https://learn.microsoft.com/en-us/cli/azure/backup/job
+        verify: az backup job list
+        verified: "2026-12-20"
+      - item: The record of the last restore test
+        product: Organisation record
+        method: record
+        collect: The restore test record, with what was restored and the result
+        source: https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final
+        verify: ""
+        verified: not applicable
+  RA-5:
+    csf: [ID.RA-01]
+    evidence:
+      - item: Software vulnerabilities found on devices
+        product: Microsoft Defender Vulnerability Management
+        method: kql
+        collect: "DeviceTvmSoftwareVulnerabilities | summarize Devices = dcount(DeviceId) by CveId, VulnerabilitySeverityLevel"
+        source: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table
+        verify: CveId
+        verified: "2026-12-20"
+      - item: Defender for Cloud security assessments
+        product: Microsoft Defender for Cloud
+        method: azcli
+        collect: "az security assessment list"
+        source: https://learn.microsoft.com/en-us/cli/azure/security/assessment
+        verify: az security assessment list
+        verified: "2026-12-20"
+  SI-2:
+    csf: [ID.RA-01, PR.PS-02]
+    evidence:
+      - item: Security updates each device is missing
+        product: Microsoft Defender Vulnerability Management
+        method: kql
+        collect: "DeviceTvmSoftwareVulnerabilities | where isnotempty(RecommendedSecurityUpdate) | summarize Devices = dcount(DeviceId) by RecommendedSecurityUpdate"
+        source: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table
+        verify: RecommendedSecurityUpdate
+        verified: "2026-12-20"

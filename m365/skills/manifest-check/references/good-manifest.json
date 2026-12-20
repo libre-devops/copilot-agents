@@ -1,0 +1,22 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "00000000-0000-4000-8000-000000000001",
+  "developer": {
+    "name": "Example Publisher",
+    "websiteUrl": "https://example.org",
+    "privacyUrl": "https://example.org/privacy",
+    "termsOfUseUrl": "https://example.org/terms"
+  },
+  "name": { "short": "Terraform Helper", "full": "Terraform Helper for Azure" },
+  "description": {
+    "short": "Writes and explains Terraform for Azure.",
+    "full": "Writes and explains Terraform for Azure, citing the provider documentation it used."
+  },
+  "icons": { "color": "color.png", "outline": "outline.png" },
+  "accentColor": "#2E7D32",
+  "copilotAgents": {
+    "declarativeAgents": [ { "id": "terraformHelper", "file": "good-declarativeAgent.json" } ]
+  }
+}

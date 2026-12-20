@@ -1,0 +1,26 @@
+{
+  "about": "House rules for stakeholder messages, not legal or regulatory requirements. Change them to your organisation's own. Word counts exclude headings, the subject line and the legal review marker.",
+  "audiences": {
+    "staff": {
+      "template": "staff-message.md",
+      "max_words": 200,
+      "sections": ["What happened", "What it means for you", "What you need to do", "Where to ask"],
+      "marker": null,
+      "technical_details": "allowed"
+    },
+    "executive": {
+      "template": "executive-message.md",
+      "max_words": 250,
+      "sections": ["Summary", "Impact so far", "What we are doing", "Decisions needed", "Next update"],
+      "marker": null,
+      "technical_details": "allowed"
+    },
+    "customer": {
+      "template": "customer-holding-statement.md",
+      "max_words": 150,
+      "sections": ["Statement", "Contact"],
+      "marker": "Draft for legal review",
+      "technical_details": "forbidden"
+    }
+  }
+}

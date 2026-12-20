@@ -1,0 +1,32 @@
+# A rule's test file that passes check_cases.py: the behaviour, then two lookalikes.
+cases:
+  - name: certutil encodes a file to Base64
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -10m
+          ReportId: 4001
+          DeviceId: 7c1e9a0b2d
+          DeviceName: ws-01
+          AccountName: alex
+          AccountDomain: contoso
+          AccountSid: S-1-5-21-1-2-3-1001
+          FileName: certutil.exe
+          ProcessCommandLine: certutil.exe -encode payload.bin payload.txt
+  - name: certutil checks a certificate chain
+    description: Administrators verify certificates with certutil every day; nothing is encoded.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -10m
+          ReportId: 4002
+          DeviceId: 7c1e9a0b2d
+          FileName: certutil.exe
+          ProcessCommandLine: certutil.exe -verify server.cer
+  - name: Another tool encodes a file
+    description: The rule is about certutil; other encoders are a different rule.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -5m, ReportId: 4003, DeviceId: 7c1e9a0b2d, FileName: base64.exe, ProcessCommandLine: "base64.exe -e payload.bin"}

@@ -1,0 +1,15 @@
+# Words that turn a fact into a guess: house list. In "What we know" they raise a CHECK, because a
+# guess belongs in "What we do not know yet". Matched as whole words, any case.
+probably
+likely
+possibly
+perhaps
+might
+may have
+could have
+we believe
+we think
+appears to
+seems
+suspected
+presumably

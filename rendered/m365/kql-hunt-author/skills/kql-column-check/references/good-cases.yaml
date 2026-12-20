@@ -1,0 +1,21 @@
+# Rows that fit Defender's tables: every column exists and every value has the column's type.
+cases:
+  - name: certutil encodes a file to Base64
+    expect: alert
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -10m
+          ReportId: 4001
+          DeviceId: 7c1e9a0b2d
+          DeviceName: ws-01
+          AccountName: alex
+          FileName: certutil.exe
+          ProcessCommandLine: certutil.exe -encode payload.bin payload.txt
+          ProcessId: 4242
+          AdditionalFields: '{"Note": "JSON in a text column is written as text"}'
+  - name: certutil checks a certificate chain
+    description: Administrators verify certificates with certutil every day.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: 2026-12-01T10:00:00Z, ReportId: 4002, DeviceId: 7c1e9a0b2d, FileName: certutil.exe, ProcessCommandLine: certutil.exe -verify server.cer}

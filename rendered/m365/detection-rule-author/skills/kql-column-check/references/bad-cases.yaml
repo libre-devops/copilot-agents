@@ -1,0 +1,19 @@
+# Rows that do not fit Defender's tables. Do not copy.
+cases:
+  - name: certutil encodes a file to Base64
+    expect: alert
+    rows:
+      DeviceProcessEvent:
+        - {Timestamp: -10m, ReportId: 4001}
+      DeviceProcessEvents:
+        - Timestamp: yesterday
+          ReportId: "4001"
+          DeviceId: 7c1e9a0b2d
+          ProcessCommandline: certutil.exe -encode payload.bin payload.txt
+          ProcessId: 42.5
+          AdditionalFields: {Note: a mapping in a text column}
+  - name: Removed table
+    expect: no_alert
+    rows:
+      AADSignInEventsBeta:
+        - {Timestamp: -1h, AccountUpn: alex@contoso.com}

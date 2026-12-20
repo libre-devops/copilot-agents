@@ -1,0 +1,21 @@
+{
+  "manifestVersion": "1.31",
+  "version": "0.9.0",
+  "id": "00000000-0000-4000-8000-000000000002",
+  "developer": {
+    "name": "A publisher name that runs well past the limit",
+    "websiteUrl": "http://example.org",
+    "privacyUrl": "https://example.org/privacy"
+  },
+  "name": { "short": "A short name that is far too long for the app catalog" },
+  "description": { "short": "Short.", "full": "Full." },
+  "icons": { "color": "color.png", "outline": "outline.png" },
+  "accentColor": "#FFFFFF",
+  "plugins": [],
+  "copilotAgents": {
+    "declarativeAgents": [
+      { "id": "one", "file": "one.json" },
+      { "id": "two", "file": "two.json" }
+    ]
+  }
+}

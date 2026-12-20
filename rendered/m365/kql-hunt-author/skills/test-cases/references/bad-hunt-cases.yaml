@@ -1,0 +1,11 @@
+# A hunt's test file with mistakes: no lookalike, a rule-only expectation, rows that are not a list.
+cases:
+  - name: One account signs in from two countries within an hour
+    expect: rows
+    columns: AccountObjectId
+    rows:
+      CloudAppEvents: {Timestamp: -50m, CountryCode: GB}
+  - name: Mixed kinds
+    expect: alert
+    rows:
+      CloudAppEvents: []

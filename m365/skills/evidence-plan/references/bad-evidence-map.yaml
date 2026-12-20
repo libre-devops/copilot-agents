@@ -1,0 +1,14 @@
+# An evidence map with the mistakes plan.py rejects. Do not copy it.
+controls:
+  AC-13:
+    csf: [PR.AA-99]
+    evidence:
+      - item: Supervision report
+        product: Microsoft Entra ID
+        method: email
+        collect: Ask the identity team
+        source: http://example.com/report
+        verified: yesterday
+  IA-2:
+    csf: [PR.AA-03]
+    evidence: []

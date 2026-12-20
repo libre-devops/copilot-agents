@@ -1,0 +1,10 @@
+// Mistakes the column check catches. Do not copy.
+let lookback = 1d;
+AADSignInEventsBeta
+| where TimeGenerated > ago(lookback)
+| join kind=inner (
+    DeviceProcessEvents
+    | where FileName =~ "certutil.exe" and ProcessCommandline has "-encode"
+  ) on $left.AccountObjectId == $right.AccountObjectId
+| join kind=inner (DeviceEvents | where ActionType == "UsbDriveMount") on DeviceId
+| project Timestamp, AccountUpn, DeviceName, ProcessCommandLine, ReportID

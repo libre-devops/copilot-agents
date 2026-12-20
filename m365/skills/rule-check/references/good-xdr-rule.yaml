@@ -1,0 +1,40 @@
+# certutil used to download a file: a common way to bring tools onto a device. Administrators
+# use certutil for certificates, never with -urlcache against an outside address.
+display_name: certutil downloads a file
+description: >-
+  certutil.exe was run with -urlcache and a URL, which downloads a file to the device.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceProcessEvents
+  | where FileName =~ "certutil.exe"
+  | where ProcessCommandLine has "urlcache" and ProcessCommandLine has_any ("http://", "https://")
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      ProcessCommandLine
+alert:
+  severity: medium
+  recommended_actions: >-
+    Find the downloaded file on the device and check its hash; isolate the device if it is unknown.
+  mitre:
+    - tactic: CommandAndControl
+      techniques: [T1105]
+  custom_details:
+    CommandLine: ProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+metadata:
+  owner: Detection engineering
+  review_by: "2099-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "Certificate checks run certutil without -urlcache; a script that fetches a CRL names the CA's own address."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1105/

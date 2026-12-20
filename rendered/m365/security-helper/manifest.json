@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "fc37b051-9885-5511-b94a-143e64031df1",
+  "developer": {
+    "name": "Libre DevOps",
+    "websiteUrl": "https://libredevops.org",
+    "privacyUrl": "https://github.com/libre-devops/copilot-agents#privacy",
+    "termsOfUseUrl": "https://github.com/libre-devops/copilot-agents/blob/main/LICENSE"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "LDO Security Helper",
+    "full": "Libre DevOps Security Helper"
+  },
+  "description": {
+    "short": "Answers staff security questions from policy.",
+    "full": "Answers everyday security questions for staff: what the organisation's policies say, quoted with the policy and clause; whether a pasted message shows phishing red flags, always ending with how to report it; and which sensitivity label fits a document or message, and why. Never grants an exception, never applies a label, and never calls a message safe."
+  },
+  "accentColor": "#15803D",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "security-helper",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  }
+}

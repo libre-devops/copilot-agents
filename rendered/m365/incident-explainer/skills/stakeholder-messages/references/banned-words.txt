@@ -1,0 +1,41 @@
+# Words that do not belong in a stakeholder message: house list, matched as whole words, any case.
+# [speculation] turns a guess into a statement; [blame] points at a person or team before any
+# review; [minimising] promises what nobody can know yet. Each match is a FAIL.
+
+[speculation]
+probably
+likely
+possibly
+perhaps
+presumably
+we believe
+we think
+we suspect
+it appears
+appears to
+seems
+may have
+might have
+could have
+
+[blame]
+human error
+fault
+at fault
+to blame
+blame
+negligent
+negligence
+careless
+fell for
+should have known
+failed to
+
+[minimising]
+no data was taken
+no data was accessed
+no customer data
+fully contained
+fully resolved
+nothing to worry about
+no impact

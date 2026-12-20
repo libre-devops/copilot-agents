@@ -1,0 +1,17 @@
+# A hunt's test file that passes check_cases.py.
+cases:
+  - name: One account signs in from two countries within an hour
+    expect: rows
+    count: 1
+    columns: [AccountObjectId, Countries]
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -50m, AccountObjectId: 1b6f0c2e-3d4a-4b5c-8d9e-0f1a2b3c4d5e, CountryCode: GB, ActionType: LogOn}
+        - {Timestamp: -10m, AccountObjectId: 1b6f0c2e-3d4a-4b5c-8d9e-0f1a2b3c4d5e, CountryCode: BR, ActionType: LogOn}
+  - name: Two countries a day apart
+    description: Travel over a day is ordinary; the hunt is about an hour.
+    expect: no_rows
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -2d, AccountObjectId: 1b6f0c2e-3d4a-4b5c-8d9e-0f1a2b3c4d5e, CountryCode: GB, ActionType: LogOn}
+        - {Timestamp: -10m, AccountObjectId: 1b6f0c2e-3d4a-4b5c-8d9e-0f1a2b3c4d5e, CountryCode: BR, ActionType: LogOn}

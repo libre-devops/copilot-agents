@@ -1,0 +1,32 @@
+# Attachment name endings that deliver code or hide another file: house heuristics. A match is a
+# CHECK; many are legitimate. One ending per line, matched case-insensitively.
+.htm
+.html
+.shtml
+.svg
+.exe
+.scr
+.com
+.bat
+.cmd
+.ps1
+.vbs
+.vbe
+.js
+.jse
+.wsf
+.hta
+.lnk
+.msi
+.iso
+.img
+.vhd
+.vhdx
+.one
+.docm
+.xlsm
+.pptm
+.xll
+.zip
+.7z
+.rar

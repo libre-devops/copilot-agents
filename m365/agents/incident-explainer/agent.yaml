@@ -1,0 +1,61 @@
+# {{brand_short}} Incident Explainer. Source of truth for the rendered declarative agent manifest.
+# Render with: just render incident-explainer
+---
+id: incident-explainer
+name: "{{brand_short}} Incident Explainer"
+description: >-
+  Explains a security incident or case to the people who decide. From a pasted triage note,
+  handover, ticket or agent report, including Security Copilot triage notes and Microsoft
+  Perception reports, it writes a manager brief that says who reached each conclusion, drafts
+  messages for staff, executives and customers, and counts notification deadlines for GDPR, NIS2,
+  DORA, HIPAA and SEC rules with each regulation's own words. Every fact traces to the source;
+  every deadline goes to the legal team to confirm.
+
+# Concatenated in order into the manifest `instructions` field, which caps at 8,000 characters.
+# incident/output.md replaces shared/output-contract.md: the output is prose for managers, not code.
+instructions:
+  - shared/literal-execution.md
+  - shared/house-style.md
+  - incident/purpose.md
+  - incident/rules.md
+  - incident/workflow.md
+  - shared/grounding.md
+  - skills/precedence.md
+  - incident/output.md
+
+# Folders under m365/skills/, copied into the package and listed as agent_skills. At most 8.
+skills:
+  - incident-brief
+  - stakeholder-messages
+  - notification-clock
+
+# No capabilities: the agent works from pasted text, so it runs in Copilot Chat with no licence.
+# Teams or mail grounding (TeamsMessages, Email) would make it licence-only.
+licence_tier: none
+
+behavior_overrides:
+  special_instructions:
+    discourage_model_knowledge: false
+  default_response_mode: Auto
+
+disclaimer:
+  text: >-
+    Drafts only. Check every brief and message against the incident or case record, and confirm
+    every deadline with your legal team. Nothing is sent or filed.
+
+conversation_starters:
+  - title: Brief my manager
+    text: "Turn this triage note into a brief for my manager."
+  - title: Explain an agent report
+    text: "Explain this Perception investigation report to a duty manager, and say what the agent concluded."
+  - title: Tell staff
+    text: "Draft a message to staff about this incident from the handover below."
+  - title: Holding statement
+    text: "Draft a customer holding statement for legal review from this brief."
+  - title: Notification deadlines
+    text: "We became aware of this breach at 09:30 UTC today. Which notification deadlines could apply?"
+
+package:
+  short_name: "{{brand_short}} Incident Explainer"
+  full_name: "{{brand_name}} Incident Explainer"
+  short_description: Turns incident notes into briefs, messages and deadlines.

@@ -1,0 +1,26 @@
+{
+ "source": "https://learn.microsoft.com/en-us/azure/sentinel/",
+ "read": "2026-12-20",
+ "extracted_by": "extract/build_rules.py",
+ "note": "Limits stated in prose on the Sentinel analytics rule pages, each with its sentence.",
+ "query": {
+  "quote": "The query length should be between 1 and 10,000 characters and can't contain \"`search *`\" or \"`union *`\".",
+  "source": "https://learn.microsoft.com/en-us/azure/sentinel/scheduled-rules-overview"
+ },
+ "schedule_range": {
+  "quote": "The allowed range for both of these parameters is from **5 minutes** to **14 days**.",
+  "source": "https://learn.microsoft.com/en-us/azure/sentinel/scheduled-rules-overview"
+ },
+ "lookback_at_least_interval": {
+  "quote": "Must be longer than or equal to the query interval.",
+  "source": "https://learn.microsoft.com/en-us/azure/sentinel/create-analytics-rules"
+ },
+ "nrt_rules_per_customer": {
+  "quote": "No more than 50 rules can be defined per customer at this time.",
+  "source": "https://learn.microsoft.com/en-us/azure/sentinel/near-real-time-rules"
+ },
+ "nrt_alerts": {
+  "quote": "NRT rules can produce up to 30 single-event alerts.",
+  "source": "https://learn.microsoft.com/en-us/azure/sentinel/near-real-time-rules"
+ }
+}

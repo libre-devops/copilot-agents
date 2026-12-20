@@ -1,0 +1,27 @@
+# Names that tell a reader who reached a conclusion: house list, matched case-insensitively as
+# whole words. When the source names a product or an agent, the brief's table must credit it by
+# that name, so an agent's verdict is never merged into the writer's own reading. [person] words
+# name a person's role. Add your own agents and roles.
+
+[product]
+Perception
+Security Copilot
+
+[agent]
+Triage Agent
+Attack Investigation Agent
+Threat Intelligence Agent
+Detection Authoring Agent
+Security Alert Triage Agent
+Phishing Triage Agent
+detection-triage
+shift-handover
+
+[person]
+analyst
+incident manager
+incident lead
+duty manager
+engineer
+responder
+investigator

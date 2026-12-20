@@ -1,0 +1,6 @@
+// Sentinel: high severity incidents still open, latest state of each.
+SecurityIncident
+| where TimeGenerated > ago(7d)
+| summarize arg_max(TimeGenerated, *) by IncidentNumber
+| where Severity == "High" and Status != "Closed"
+| project IncidentNumber, Title, Severity, Status, CreatedTime, Owner

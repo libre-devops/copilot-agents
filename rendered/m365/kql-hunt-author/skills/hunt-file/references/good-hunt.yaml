@@ -1,0 +1,23 @@
+# Password spray spread over several addresses: each address stays under a rule's threshold, so
+# only a count across the estate shows it.
+title: Password spray spread over several addresses
+question: >-
+  In which hours did three or more addresses each fail to sign in to several accounts, ten or
+  more accounts in all?
+mitre:
+  - tactic: CredentialAccess
+    techniques: [T1110.003]
+tables: [IdentityLogonEvents]
+query: |
+  let window = 7d;
+  IdentityLogonEvents
+  | where Timestamp > ago(window) and ActionType == "LogonFailed"
+  | summarize Accounts = dcount(AccountUpn), Addresses = dcount(IPAddress),
+      AccountList = make_set(AccountUpn, 20) by Hour = bin(Timestamp, 1h)
+  | where Addresses >= 3 and Accounts >= 10
+triage: >-
+  Benign when the addresses are the organisation's own proxies and the accounts share a stale
+  saved password; escalate when the addresses are outside the organisation or any account then
+  signs in successfully.
+promote: >-
+  Stays a hunt: the threshold depends on the estate's normal failure rate, which a rule cannot learn.

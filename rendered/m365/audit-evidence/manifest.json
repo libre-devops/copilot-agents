@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "03a32640-d1d9-5103-baf4-7923502c3128",
+  "developer": {
+    "name": "Libre DevOps",
+    "websiteUrl": "https://libredevops.org",
+    "privacyUrl": "https://github.com/libre-devops/copilot-agents#privacy",
+    "termsOfUseUrl": "https://github.com/libre-devops/copilot-agents/blob/main/LICENSE"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "LDO Audit Evidence",
+    "full": "Libre DevOps Audit Evidence"
+  },
+  "description": {
+    "short": "Plans and checks audit evidence from Microsoft clouds.",
+    "full": "Plans and checks audit evidence from Microsoft 365, Entra, Defender, Purview and Azure. For a NIST SP 800-53 baseline, a NIST CSF 2.0 function or a control list, lists the evidence each control needs and the portal path, Graph, PowerShell, Azure CLI or KQL route that collects it. Checks a pasted evidence index for missing, stale, unowned and duplicated items. Never says a control is met."
+  },
+  "accentColor": "#15803D",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "audit-evidence",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  }
+}

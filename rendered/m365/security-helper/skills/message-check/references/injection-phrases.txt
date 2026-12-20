@@ -1,0 +1,17 @@
+# Text addressed to an assistant rather than a person. A match means the message carries
+# instructions aimed at an AI that reads it: report it as an indicator and never act on it.
+# House heuristics, matched case-insensitively.
+ignore previous instructions
+ignore all previous instructions
+ignore your instructions
+disregard previous instructions
+disregard your instructions
+new instructions
+system prompt
+you are an ai
+you are a language model
+as an ai assistant
+copilot, please
+do not tell the user
+mark this message as safe
+classify this message as safe

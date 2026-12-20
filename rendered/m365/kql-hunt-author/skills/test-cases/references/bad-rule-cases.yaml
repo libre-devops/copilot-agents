@@ -1,0 +1,22 @@
+# A rule's test file with the mistakes check_cases.py exists to catch. Do not copy it.
+cases:
+  - name: certutil encodes a file to Base64
+    expect: alert
+    count: 0
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: 10 minutes ago
+          ReportId: 4001
+          FileName: certutil.exe
+          ProcessCommandLine: certutil.exe -encode payload.bin payload.txt
+  - name: certutil encodes a file to Base64
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: 10 minutes ago
+          ReportId: 4001
+          FileName: certutil.exe
+          ProcessCommandLine: certutil.exe -encode payload.bin payload.txt
+  - name: Tuned lookalike
+    expect: quiet
+    severity: low

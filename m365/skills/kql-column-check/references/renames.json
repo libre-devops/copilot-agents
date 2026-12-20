@@ -1,0 +1,227 @@
+{
+ "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes",
+ "read": "2026-12-20",
+ "extracted_by": "extract/build_tables.py",
+ "note": "Each entry was confirmed against the quoted text on the page when read.",
+ "renames": [
+  {
+   "kind": "table",
+   "old": "AADSignInEventsBeta",
+   "new": [
+    "EntraIdSignInEvents"
+   ],
+   "quote": "On December 9, 2025, `AADSignInEventsBeta`and `AADSpnSignInEventsBeta` will be removed from the schema.",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "table",
+   "old": "AADSpnSignInEventsBeta",
+   "new": [
+    "EntraIdSpnSignInEvents"
+   ],
+   "quote": "are being replaced by [`EntraIdSignInEvents`](advanced-hunting-entraidsigninevents-table) and [`EntraIdSpnSignInEvents`](advanced-hunting-entraidspnsigninevents-table), respectively.",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "table",
+   "old": "AIAgentsInfo",
+   "new": [
+    "AgentsInfo"
+   ],
+   "quote": "The `AIAgentsInfo` table remains accessible until July 1, 2026, to allow time for migration.",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "table",
+   "old": "AppFileEvents",
+   "new": [
+    "CloudAppEvents"
+   ],
+   "quote": "The `AppFileEvents` table has been deprecated.",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "table",
+   "old": "DeviceTvmSoftwareInventoryVulnerabilities",
+   "new": [
+    "DeviceTvmSoftwareInventory",
+    "DeviceTvmSoftwareVulnerabilities"
+   ],
+   "quote": "The `DeviceTvmSoftwareInventoryVulnerabilities` table has been deprecated.",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "AADSignInEventsBeta",
+   "old": "AadDeviceId",
+   "new": [
+    "EntraIdDeviceId"
+   ],
+   "quote": "the `AadDeviceId` column is being replaced with a new column, called `EntraIdDeviceId`",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "IdentityInfo",
+   "old": "SourceProvider",
+   "new": [
+    "IdentityEnvironment"
+   ],
+   "quote": "the `SourceProvider` column was replaced by the `IdentityEnvironment` column",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "DeviceInfo",
+   "old": "DeviceObjectId",
+   "new": [
+    "AadDeviceId"
+   ],
+   "quote": "the `DeviceObjectId` column was replaced by the `AadDeviceId` column",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailEvents",
+   "old": "MalwareFilterVerdict",
+   "new": [
+    "ThreatTypes"
+   ],
+   "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailEvents",
+   "old": "PhishFilterVerdict",
+   "new": [
+    "ThreatTypes"
+   ],
+   "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailAttachmentInfo",
+   "old": "MalwareFilterVerdict",
+   "new": [
+    "ThreatTypes"
+   ],
+   "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailAttachmentInfo",
+   "old": "PhishFilterVerdict",
+   "new": [
+    "ThreatTypes"
+   ],
+   "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailEvents",
+   "old": "MalwareDetectionMethod",
+   "new": [
+    "DetectionMethods"
+   ],
+   "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column.",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailEvents",
+   "old": "PhishDetectionMethod",
+   "new": [
+    "DetectionMethods"
+   ],
+   "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column.",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailAttachmentInfo",
+   "old": "MalwareDetectionMethod",
+   "new": [
+    "DetectionMethods"
+   ],
+   "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column.",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailAttachmentInfo",
+   "old": "PhishDetectionMethod",
+   "new": [
+    "DetectionMethods"
+   ],
+   "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column.",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailEvents",
+   "old": "FinalEmailAction",
+   "new": [
+    "EmailAction"
+   ],
+   "quote": "| [EmailEvents](advanced-hunting-emailevents-table) | `FinalEmailAction` | `EmailAction` |",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailEvents",
+   "old": "FinalEmailActionPolicy",
+   "new": [
+    "EmailActionPolicy"
+   ],
+   "quote": "| [EmailEvents](advanced-hunting-emailevents-table) | `FinalEmailActionPolicy` | `EmailActionPolicy` |",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "column",
+   "table": "EmailEvents",
+   "old": "FinalEmailActionPolicyGuid",
+   "new": [
+    "EmailActionPolicyGuid"
+   ],
+   "quote": "| [EmailEvents](advanced-hunting-emailevents-table) | `FinalEmailActionPolicyGuid` | `EmailActionPolicyGuid` |",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "value",
+   "table": "DeviceEvents",
+   "column": "ActionType",
+   "old": "UsbDriveMount",
+   "new": [
+    "UsbDriveMounted"
+   ],
+   "quote": "| `DeviceEvents` | `UsbDriveMount` | `UsbDriveMounted` |",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "value",
+   "table": "DeviceEvents",
+   "column": "ActionType",
+   "old": "UsbDriveUnmount",
+   "new": [
+    "UsbDriveUnmounted"
+   ],
+   "quote": "| `DeviceEvents` | `UsbDriveUnmount` | `UsbDriveUnmounted` |",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  },
+  {
+   "kind": "value",
+   "table": "DeviceEvents",
+   "column": "ActionType",
+   "old": "WriteProcessMemoryApiCall",
+   "new": [
+    "WriteToLsassProcessMemory"
+   ],
+   "quote": "| `DeviceEvents` | `WriteProcessMemoryApiCall` | `WriteToLsassProcessMemory` |",
+   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-changes"
+  }
+ ]
+}

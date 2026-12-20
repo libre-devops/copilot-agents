@@ -1,0 +1,78 @@
+# Sensitivity label taxonomy: an EXAMPLE to replace with your organisation's own.
+#
+# The label names are Microsoft Purview's default labels, as recorded in
+# microsoft-default-labels.json by extract/build_default_labels.py. The ranks, the "use when" text
+# and the markers are house rules written for this example, not Microsoft's. Replace them with
+# your organisation's labels and rules (see label-format.md).
+#
+# Markers sit under the lowest label they need. The script suggests the highest-ranked label whose
+# markers it found, which is the lowest label that covers everything found.
+
+status: EXAMPLE
+default_label: General \ All Employees (unrestricted)
+labels:
+  - name: Public
+    rank: 1
+    use_when: Approved for anyone to read, such as published web pages and released announcements.
+    markers: []
+
+  - name: General \ Anyone (unrestricted)
+    rank: 2
+    use_when: >-
+      Business information that may go to partners and customers, holding no personal or
+      sensitive details.
+    markers: []
+
+  - name: General \ All Employees (unrestricted)
+    rank: 3
+    use_when: Internal information, such as staff lists, organisation charts, internal standards and most internal mail.
+    markers:
+      - keywords: [internal only, internal use only, staff only, not for external, do not forward]
+
+  - name: Confidential \ Anyone (unrestricted)
+    rank: 4
+    use_when: >-
+      Sensitive information that may leave the organisation unencrypted with a business reason,
+      such as a contract or a record holding a few payment card numbers.
+    markers:
+      - detector: payment-card
+        at_least: 1
+      - keywords: [commercial in confidence, contract, pricing proposal, statement of work]
+
+  - name: Confidential \ All Employees
+    rank: 5
+    use_when: >-
+      Sensitive information kept inside the organisation and encrypted, such as security reports,
+      forecasts, personal data about people, bank details, or many payment card numbers.
+    markers:
+      - detector: payment-card
+        at_least: 10
+      - detector: iban
+        at_least: 1
+      - detector: email-address
+        at_least: 10
+      - keywords: [security report, vulnerability, penetration test, incident report, forecast,
+          salary, salaries, date of birth, national insurance number, home address, personal data]
+
+  - name: Confidential \ Trusted People
+    rank: 6
+    use_when: Sensitive information to share with named people inside and outside the organisation.
+    chosen_by_person: true
+    markers: []
+
+  - name: Highly Confidential \ All Employees
+    rank: 7
+    use_when: >-
+      Very sensitive information, such as passwords and keys, source code, unannounced financial
+      results, health details, and HR case records.
+    markers:
+      - detector: secret
+        at_least: 1
+      - keywords: [api key, client secret, connection string, source code, unannounced,
+          board only, merger, acquisition, diagnosis, medical, disciplinary, grievance]
+
+  - name: Highly Confidential \ Specific People
+    rank: 8
+    use_when: Very sensitive information that only people the owner names may open.
+    chosen_by_person: true
+    markers: []

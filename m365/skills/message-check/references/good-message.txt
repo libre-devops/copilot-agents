@@ -1,0 +1,14 @@
+Return-Path: <sam.taylor@example.com>
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.com; dkim=pass header.d=example.com; dmarc=pass header.from=example.com
+From: Sam Taylor <sam.taylor@example.com>
+To: Alex Morgan <alex.morgan@example.com>
+Subject: Notes from the planning session
+Date: Fri, 18 Dec 2026 10:02:00 +0000
+Message-ID: <planning-20261218@example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<p>Hi Alex,</p>
+<p>The notes from this morning are on the team site:
+<a href="https://intranet.example.com/teams/planning/notes">intranet.example.com/teams/planning/notes</a>.</p>
+<p>Thanks, Sam</p>

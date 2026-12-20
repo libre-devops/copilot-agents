@@ -1,0 +1,69 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workspace": {
+      "type": "string"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "apiVersion": "2025-09-01",
+      "name": "[concat(parameters('workspace'), '/Microsoft.SecurityInsights/6b1c2f0e-3d4a-4f5b-8c6d-7e8f9a0b1c2d')]",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Password spray from one address",
+        "description": "One IP address failed to sign in to ten or more accounts within an hour.",
+        "severity": "Critical",
+        "enabled": true,
+        "query": "SigninLogs\n| where ResultType == \"50126\"\n| summarize Accounts = dcount(UserPrincipalName) by IPAddress\n| where Accounts >= 10",
+        "queryFrequency": "1h",
+        "queryPeriod": "PT30M",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "tactics": [
+          "CredentialAccess"
+        ],
+        "techniques": [
+          "T1110"
+        ],
+        "entityMappings": [
+          {
+            "entityType": "IP",
+            "fieldMappings": [
+              {
+                "identifier": "Address",
+                "columnName": "IPAddress"
+              }
+            ]
+          },
+          {
+            "entityType": "Account",
+            "fieldMappings": [
+              {
+                "identifier": "Name",
+                "columnName": "AccountUpn"
+              }
+            ]
+          }
+        ],
+        "customDetails": {
+          "AccountCount": "Accounts"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": true,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntity"
+          }
+        },
+        "lastModifiedUtc": "2026-12-01T00:00:00Z",
+        "queryFrequncy": "PT1H"
+      }
+    }
+  ]
+}
