@@ -8,11 +8,11 @@ is crossed.
 
 | Agent | Web search | Knowledge files | Skills |
 |---|---|---|---|
-| `terraform-author` | your docs site, the HashiCorp language reference, your registry namespace, Microsoft Learn Azure | Terraform Standard, Azure Naming Convention, azapi provider and resource | none |
-| `logic-app-author` | your docs site, Microsoft Learn Azure and connectors | Logic App Standard, annotated workflow definition schema, WDL schema, triggers and actions, expression functions, azapi provider and resource | none |
-| `azure-infra-consultant` | Microsoft Learn Azure and Cloud Adoption Framework, your registry namespace, your docs site | Terraform, naming and CI/CD standards, CAF design areas, resource naming and abbreviations | none |
-| `powershell-author` | Microsoft Learn PowerShell and Azure, the PowerShell Gallery, your docs site | PowerShell Standard | none |
-| `mde-exclusion-reviewer` | Microsoft Learn Defender for Endpoint, Defender XDR and Intune, your docs site | the never-exclude lists, the exclusion references, the ASR rules reference | none |
+| `terraform-author` | your docs site, the HashiCorp language reference, your registry namespace, Microsoft Learn Azure | Terraform Standard, Azure Naming Convention, azapi provider and resource | `terraform-standard-check`, `azure-name-check` |
+| `logic-app-author` | your docs site, Microsoft Learn Azure and connectors | Logic App Standard, annotated workflow definition schema, WDL schema, triggers and actions, expression functions, azapi provider and resource | `logic-app-workflow-check` |
+| `azure-infra-consultant` | Microsoft Learn Azure and Cloud Adoption Framework, your registry namespace, your docs site | Terraform, naming and CI/CD standards, CAF design areas, resource naming and abbreviations | `azure-region-check`, `azure-name-check` |
+| `powershell-author` | Microsoft Learn PowerShell and Azure, the PowerShell Gallery, your docs site | PowerShell Standard | `powershell-script-check` |
+| `mde-exclusion-reviewer` | Microsoft Learn Defender for Endpoint, Defender XDR and Intune, your docs site | the never-exclude lists, the exclusion references, the ASR rules reference | `mde-exclusion-check` |
 | `kql-hunt-author` | Microsoft Learn Kusto, Defender XDR and Azure, your docs site | none | `kql-column-check`, `hunt-file`, `test-cases` |
 | `detection-rule-author` | Microsoft Learn Defender XDR, Azure and Kusto, your docs site | none | `rule-check`, `test-cases`, `kql-column-check` |
 | `agent-reviewer` | Microsoft Learn Microsoft 365, Copilot and legal, your docs site | none | `manifest-check`, `skill-check`, `scc-check` |
@@ -22,9 +22,10 @@ is crossed.
 | `security-helper` | none | none | `policy-answer`, `message-check`, `label-guide` |
 | `incident-explainer` | none | none | `incident-brief`, `stakeholder-messages`, `notification-clock` |
 
-The eight agents with skills carry their reference facts in the skills (`references/` in each skill
-folder), which travel in the app package, rather than in knowledge files a person uploads by hand.
-They also declare `CodeInterpreter`, so the skill scripts can run.
+Every agent carries its reference facts in its skills (`references/` in each skill folder), which
+travel in the app package, and declares `CodeInterpreter` so the skill scripts can run. The five
+engineering agents also upload knowledge files: the standards themselves, which a person adds by
+hand. See [authoring.md](authoring.md) for the skills.
 
 `WebSearch` is in the no-licence tier: it works for Copilot Chat users with no Microsoft 365 Copilot
 licence and no metering, which makes it the right default for an open source agent that strangers
@@ -88,6 +89,40 @@ The table at the top lists which agent uses which file. A file no agent uses is 
 MDX is stripped to prose and code (fenced blocks are kept verbatim, since for a standards document
 they are the most valuable part) and JSON is pretty printed, because Agent Builder accepts
 `.doc .docx .ppt .pptx .xls .xlsx .txt .pdf` and not Markdown or JSON.
+
+### Licences
+
+Every committed file ships in `rendered/` and in the release bundles, so every source in
+`sources.yaml` names its licence, and nothing is committed without one. Each file's header carries
+its source, licence, copyright and what was changed, and
+[`m365/knowledge/ATTRIBUTION.md`](../m365/knowledge/ATTRIBUTION.md) lists them all. Both are
+generated: change `sources.yaml` and run `just update-knowledge`.
+
+| Files | Source | Licence |
+|---|---|---|
+| Terraform, naming, Logic App, PowerShell and CI/CD standards; the annotated workflow definition schema | Libre DevOps repositories | MIT |
+| WDL schema, triggers and actions, expression functions | `MicrosoftDocs/azure-docs` | CC BY 4.0 |
+| azapi provider and resource | `Azure/terraform-provider-azapi` | MPL 2.0 |
+| Defender exclusion pages, ASR rules reference | `MicrosoftDocs/defender-docs`, frozen | CC BY 4.0, plus the repository's MIT `LICENSE` text |
+| CAF design areas, resource naming, abbreviations | `MicrosoftDocs/cloud-adoption-framework`, frozen | CC BY 4.0 |
+
+**Frozen copies.** The Defender and CAF files were fetched on 2026-08-24 from public repositories
+that now return 404. The licence those repositories granted then still covers those copies, so they
+stay committed exactly as fetched, with a link to the same file in the
+[Software Heritage archive](https://archive.softwareheritage.org/). They are never refreshed: the
+live pages are on Microsoft Learn, whose
+[terms of use](https://learn.microsoft.com/en-us/legal/termsofuse) default to personal,
+non-commercial use, so no licence to redistribute them is confirmed.
+
+**Current pages, for your own use.** `just update-knowledge` also saves the current Learn page
+behind each frozen copy in `m365/knowledge/local/`, which is gitignored. A profile other than
+`default` then ships that page in place of the frozen copy. The default profile's render is
+committed, so it always ships the frozen copy. Never commit or publish a file from `local/`.
+
+**A source whose licence is not confirmed.** Mark it `licence: unconfirmed` in `sources.yaml`.
+`just update-knowledge` saves it in `m365/knowledge/local/`, never in `m365/knowledge/`, and only a
+profile other than `default` ships it. Until it is fetched, the build guide lists it under "Not
+shipped" with the command to run.
 
 ### Keeping the standards, repointing the modules
 

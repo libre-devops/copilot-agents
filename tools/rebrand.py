@@ -42,8 +42,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # Generated, fetched or vendored content. rendered/ is rebuilt at the end; m365/knowledge/*.txt are
-# other people's documents and rewriting their text would falsify them; schema/microsoft/ holds
-# Microsoft's schemas byte for byte, checked by hash.
+# other people's documents and rewriting their text would falsify them, and ATTRIBUTION.md names
+# who holds their copyright; schema/microsoft/ holds Microsoft's schemas byte for byte, checked by
+# hash.
 SKIP_DIRS = {
     ".git", ".venv", "build", "dist", "node_modules", "__pycache__", "rendered", ".rebrand-backup",
     ".cache", ".pytest_cache", ".ruff_cache",
@@ -53,6 +54,7 @@ SKIP_DIRS = {
 SKIP_FILES = {"uv.lock", "rebrand.py"}
 TEXT_SUFFIXES = {".md", ".yaml", ".yml", ".toml", ".py", ".json", ".txt", ".cfg", ".ini", ".kql", ".just", ""}
 SOURCES = "m365/knowledge/sources.yaml"
+ATTRIBUTION = "m365/knowledge/ATTRIBUTION.md"
 # Profiles a fork publishes under its own name. example.yaml is a fictional organisation already.
 FORK_PROFILES = ("default.yaml", "azure-soc-accelerator.yaml")
 
@@ -82,6 +84,8 @@ def tracked_files(include_sources: bool) -> list[Path]:
         if rel.parts[:2] == ("schema", "microsoft"):
             continue
         if rel.as_posix() == SOURCES and not include_sources:
+            continue
+        if rel.as_posix() == ATTRIBUTION:
             continue
         if path.suffix.lower() not in TEXT_SUFFIXES and path.name not in {"justfile", "LICENSE"}:
             continue

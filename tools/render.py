@@ -252,19 +252,57 @@ def check_websearch(agent_id: str, cap: dict) -> None:
             )
 
 
-def embedded_files(agent_id: str, knowledge_files: list[str]) -> list[str]:
+def resolve_knowledge(
+    agent_id: str, names: list[str], profile: dict
+) -> tuple[list[tuple[str, Path]], list[str]]:
+    """Where each knowledge file comes from, and the ones this render does not ship.
+
+    A bare name resolves in m365/knowledge/, and "local/x.txt" in the gitignored local/ folder where
+    your own documents live. Some sources are never committed (sources.yaml): a `licence:
+    unconfirmed` source, and the `current` Learn page behind a frozen copy. `just update-knowledge`
+    saves them in local/, and a profile other than default ships them from there. The default
+    profile's render is committed, so it never does: it ships the frozen copy and holds the
+    unconfirmed source back.
+    """
+    shipped: list[tuple[str, Path]] = []
+    held_back: list[str] = []
+    sources = common.knowledge_sources()
+    for name in names:
+        if Path(name).suffix.lower() not in EMBEDDED_SUFFIXES:
+            fail(agent_id, f"knowledge file type not supported by Agent Builder: {name}")
+        source = sources.get(name, {})
+        unconfirmed = source.get("licence") == common.UNCONFIRMED_LICENCE
+        local = KNOWLEDGE / "local" / name
+        if (unconfirmed or source.get("current")) and profile["id"] != DEFAULT_PROFILE and local.is_file():
+            shipped.append((name, local))
+            continue
+        if unconfirmed:
+            held_back.append(name)
+            continue
+        path = KNOWLEDGE / name
+        if not path.is_file():
+            fail(
+                agent_id,
+                f"knowledge file not found: m365/knowledge/{name}. Run `just update-knowledge` for "
+                "an upstream pack, or put your own document in m365/knowledge/local/ and reference "
+                'it as "local/<name>".',
+            )
+        shipped.append((name, path))
+    return shipped, held_back
+
+
+def embedded_files(agent_id: str, knowledge: list[tuple[str, Path]]) -> list[str]:
     """The package file names for embedding the knowledge files, after checking the limits."""
-    if len(knowledge_files) > MAX_EMBEDDED_FILES:
+    if len(knowledge) > MAX_EMBEDDED_FILES:
         fail(
             agent_id,
-            f"{len(knowledge_files)} knowledge files and EmbeddedKnowledge takes {MAX_EMBEDDED_FILES}. "
+            f"{len(knowledge)} knowledge files and EmbeddedKnowledge takes {MAX_EMBEDDED_FILES}. "
             "Cut the list in an agent_overrides entry, or set m365.embed_knowledge: false.",
         )
     names = []
-    for name in knowledge_files:
+    for name, source in knowledge:
         target = Path(name).name
-        source = KNOWLEDGE / name
-        if source.is_file() and source.stat().st_size > MAX_EMBEDDED_BYTES:
+        if source.stat().st_size > MAX_EMBEDDED_BYTES:
             size = source.stat().st_size
             fail(agent_id, f"knowledge file {name} is {size} bytes, over the 1 MB embed limit")
         if target in names or target in ("manifest.json", "declarativeAgent.json"):
@@ -419,6 +457,7 @@ def build_guide(
     skill_zips: list[tuple[str, str]],
     tier: str,
     edition: str,
+    held_back: list[str] | None = None,
 ) -> str:
     """A paste-ready guide for Agent Builder, which has no import path.
 
@@ -445,7 +484,7 @@ def build_guide(
             "paste it.\n"
         )
     tier_line = f"Edition: **{edition}**. Licence tier: **{tier}**, which {common.TIER_TEXT[tier]}."
-    if knowledge:
+    if knowledge or held_back:
         tier_line += (
             " Uploading the knowledge files in section 4 needs pay-as-you-go metering or a licence."
         )
@@ -510,6 +549,19 @@ def build_guide(
             "### Then add the web sources",
             "",
         ]
+
+    if held_back:
+        lines += [
+            "### Not shipped: fetch these for your own use",
+            "",
+            "This agent also reads these documents. They are not in this package, because their",
+            "licence is not confirmed for redistribution. Run `just update-knowledge` to save them in",
+            "`m365/knowledge/local/`, render with your own profile, and upload them from its",
+            "`knowledge/` directory. See `docs/knowledge.md`.",
+            "",
+        ]
+        lines += [f"- `{Path(f).name}`" for f in held_back]
+        lines.append("")
 
     if sites:
         lines += [
@@ -741,11 +793,15 @@ def render_one(agent_id: str, profile: dict, dest_root: Path) -> dict:
     check_dashes(agent_id, instructions)
 
     override = (profile.get("agent_overrides") or {}).get(agent_id, {})
-    knowledge_files = override.get("knowledge_files", spec.get("knowledge_files", []))
+    declared_files = override.get("knowledge_files", spec.get("knowledge_files", []))
+    if len(declared_files) > MAX_UPLOADED_FILES:
+        fail(agent_id, f"{len(declared_files)} knowledge files, Agent Builder allows {MAX_UPLOADED_FILES}")
+    knowledge, held_back = resolve_knowledge(agent_id, declared_files, profile)
+    knowledge_files = [name for name, _ in knowledge]
     # Org mode only (the profile loader refuses it in store mode): EmbeddedKnowledge is line of
     # business only.
     embed = profile["m365"]["embed_knowledge"] and profile["m365"]["mode"] == common.ORG
-    embedded = embedded_files(agent_id, knowledge_files) if embed and knowledge_files else []
+    embedded = embedded_files(agent_id, knowledge) if embed and knowledge else []
 
     da = build_declarative_agent(agent_id, spec, instructions, profile, embedded)
     app = build_app_manifest(agent_id, spec, profile)
@@ -780,7 +836,7 @@ def render_one(agent_id: str, profile: dict, dest_root: Path) -> dict:
     # The Agent Builder bridge. Not part of the app package: see tools/package.py.
     declared = override.get("licence_tier", spec.get("licence_tier"))
     shown = guide_tier(edition, tier, declared)
-    guide = build_guide(agent_id, da, app, profile, knowledge_files, skill_zips, shown, edition)
+    guide = build_guide(agent_id, da, app, profile, knowledge_files, skill_zips, shown, edition, held_back)
     (out / "BUILD-GUIDE.md").write_text(guide, encoding="utf-8")
 
     for icon in ("color.png", "outline.png"):
@@ -791,29 +847,15 @@ def render_one(agent_id: str, profile: dict, dest_root: Path) -> dict:
     # Knowledge files, staged next to the manifests so they can be dragged straight into Agent
     # Builder. A profile may override the list per agent, because whose standards an agent is
     # grounded in is a publisher decision.
-    if len(knowledge_files) > MAX_UPLOADED_FILES:
-        fail(agent_id, f"{len(knowledge_files)} knowledge files, Agent Builder allows {MAX_UPLOADED_FILES}")
-    if knowledge_files:
+    if knowledge:
         pack = out / "knowledge"
         pack.mkdir(parents=True, exist_ok=True)
-        for name in knowledge_files:
-            # A bare name resolves in m365/knowledge/, and "local/x.txt" in the gitignored
-            # knowledge directory where your own documents live.
-            source = KNOWLEDGE / name
-            if not source.is_file():
-                fail(
-                    agent_id,
-                    f"knowledge file not found: m365/knowledge/{name}. Run `just update-knowledge` for "
-                    "an upstream pack, or put your own document in m365/knowledge/local/ and reference "
-                    'it as "local/<name>".',
-                )
-            if Path(name).suffix.lower() not in EMBEDDED_SUFFIXES:
-                fail(agent_id, f"knowledge file type not supported by Agent Builder: {name}")
+        for name, source in knowledge:
             shutil.copyfile(source, pack / Path(name).name)
 
     # Embedded files sit next to the manifest, as in the 1.9 reference's example.
-    for name, target in zip(knowledge_files if embedded else [], embedded, strict=True):
-        shutil.copyfile(KNOWLEDGE / name, out / target)
+    for (_, source), target in zip(knowledge if embedded else [], embedded, strict=True):
+        shutil.copyfile(source, out / target)
 
     files = {
         p.relative_to(out).as_posix(): sha256_file(p) for p in sorted(out.rglob("*")) if p.is_file()

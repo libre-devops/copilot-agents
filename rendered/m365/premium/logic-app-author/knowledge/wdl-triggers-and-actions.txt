@@ -1,4 +1,5 @@
 Source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-workflow-actions-triggers.md
+Licence: CC BY 4.0 (https://github.com/MicrosoftDocs/azure-docs/blob/main/LICENSE), copyright Microsoft Corporation. Changes: front matter, imports and page components removed; saved as plain text.
 Fetched by tools/fetch_knowledge.py. Do not edit by hand.
 
 # Workflow Definition Language triggers and actions reference

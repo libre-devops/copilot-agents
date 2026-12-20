@@ -12,6 +12,10 @@
 # Install just with either:
 #   brew install just
 #   uv tool add rust-just     # then call recipes as: uv run just <recipe>
+#
+# Shebang recipes run from the system temp folder. If it is mounted noexec they fail with
+# "Permission denied (os error 13)": mkdir -p .cache/just and set JUST_TEMPDIR="$PWD/.cache/just".
+# There is no `set tempdir`, because just refuses to run when that folder is missing.
 
 # The Security Copilot recipes (sca-render, sca-lint, sca-test, sca-package), when this checkout has
 # the Security Copilot tooling.
@@ -119,6 +123,7 @@ localise-knowledge *args:
     uv run tools/localise_knowledge.py {{args}}
 
 # Refresh the knowledge packs agents upload into Agent Builder, from m365/knowledge/sources.yaml.
+# Frozen copies stay as they are; current Learn pages go to the gitignored m365/knowledge/local/.
 update-knowledge:
     uv run tools/fetch_knowledge.py
 

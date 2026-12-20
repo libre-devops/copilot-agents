@@ -567,3 +567,40 @@ CI pins `mcr.microsoft.com/azuredataexplorer/kustainer-linux` to the index diges
 `latest` tag now points at a different digest
 (`sha256:b84764deb3d4c84703fed8f3c192361d85dbd3a744a9d833667a670f0903388a`), so an unpinned run
 can change under you. Move the pin deliberately and rerun the cases.
+
+## Vendored knowledge licences
+
+### Two MicrosoftDocs repositories are gone
+
+Checked **2026-12-20** with the GitHub API: `MicrosoftDocs/defender-docs` and
+`MicrosoftDocs/cloud-adoption-framework` return 404, as does `MicrosoftDocs/reliability-docs`.
+`MicrosoftDocs/azure-docs` is public, with `LICENSE` (CC BY 4.0) and `LICENSE-CODE` (MIT).
+`Azure/terraform-provider-azapi` is MPL 2.0.
+
+The [Software Heritage archive](https://archive.softwareheritage.org/) holds both gone repositories.
+Each committed Defender and CAF copy (first commit 2026-08-24) rebuilds byte for byte, through the
+fetcher used then, from the archived file at the last revision before that date:
+
+| Repository | Revision | Archived | Licence at that revision |
+|---|---|---|---|
+| `defender-docs` (`public`) | [`23a594b`](https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=README.md), 2026-08-04 | 2026-08-10 | README grants CC BY 4.0 for documentation, MIT for code; `LICENSE` holds the MIT License text |
+| `cloud-adoption-framework` (`main`) | [`f403cb7`](https://archive.softwareheritage.org/browse/revision/f403cb78cb35c9ba6ba9b023a8076c40ddcb46a3/?path=LICENSE), 2026-08-14 | 2026-08-16 | `LICENSE` is CC BY 4.0, `LICENSE-CODE` MIT |
+
+The `defender-docs` README and `LICENSE` file disagree: the README says the documentation is CC BY
+4.0 "see the LICENSE file", and that file is MIT. Both allow redistribution with notice.
+
+**Decision:** the eight copies stay committed and frozen. Each header names CC BY 4.0 and the
+archived licence, and the Defender ones also carry the archived `LICENSE` text verbatim
+(`m365/knowledge/licences/defender-docs-LICENSE.txt`, git blob `9e841e7`, as archived).
+
+### Learn pages: Markdown is served, a licence is not
+
+Checked **2026-12-20**. `learn.microsoft.com` returns a page's Markdown source (`text/markdown`,
+with front matter) for `Accept: text/markdown`. The
+[terms of use](https://learn.microsoft.com/en-us/legal/termsofuse) say "Unless otherwise specified,
+the Services are for your personal and non-commercial use", and permit documents only unmodified
+and "will not be copied or posted on any network computer".
+
+**Decision:** a current Learn page is fetched into `m365/knowledge/local/` (gitignored) for an
+organisation's own use and never committed. The front matter is dropped and nothing else: the MDX
+pass would remove capitalised placeholders such as `<UserProfileName>` from paths.

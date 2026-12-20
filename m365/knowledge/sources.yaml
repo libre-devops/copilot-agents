@@ -7,15 +7,34 @@
 # To ground agents in YOUR standards instead, point these at your own raw document URLs and re-run
 # `just update-knowledge`, or drop .txt files into knowledge/ by hand and list them in the agent
 # definition. See docs/knowledge.md.
+#
+# Licences, checked 2026-12-20. Every entry names its licence:
+# - licence, licence_url, copyright: a licence read for that source. The file is committed, with
+#   its notice in the file's header and in ATTRIBUTION.md. notice_file adds a notice the licence
+#   asks to travel with each copy.
+# - frozen: the date a copy was fetched from a public repository that is now gone. The copy stays
+#   as fetched, under the licence the repository granted then (archive: the same file in the
+#   Software Heritage archive), and is never refreshed.
+# - current: the live Learn page for a frozen copy. `just update-knowledge` saves it in local/
+#   (gitignored) for your own use, and a profile other than default ships it instead.
+# - licence: unconfirmed: never committed. `just update-knowledge` saves it in local/ for your
+#   own use, and only a profile other than default ships it.
+# - format: learn fetches a Learn page as Markdown (Accept: text/markdown).
 ---
 sources:
   - name: terraform-standards.txt
     title: Libre DevOps Terraform Standard
     url: https://raw.githubusercontent.com/libre-devops/libredevops-dot-org/main/content/docs/documents/terraform-standards.mdx
+    licence: MIT
+    licence_url: https://github.com/libre-devops/libredevops-dot-org/blob/main/LICENSE
+    copyright: Libre DevOps
 
   - name: azure-naming-convention.txt
     title: Libre DevOps Azure Naming Convention
     url: https://raw.githubusercontent.com/libre-devops/libredevops-dot-org/main/content/docs/documents/azure-naming-convention.mdx
+    licence: MIT
+    licence_url: https://github.com/libre-devops/libredevops-dot-org/blob/main/LICENSE
+    copyright: Libre DevOps
     # The abbreviation table on this page is rendered from a React component, so it is not in the
     # MDX source and is not captured here. The name construction rules, which are the part an agent
     # needs, are.
@@ -23,6 +42,9 @@ sources:
   - name: azure-logic-app-standards.txt
     title: Libre DevOps Azure Logic App Standard
     url: https://raw.githubusercontent.com/libre-devops/libredevops-dot-org/main/content/docs/documents/azure-logic-app-standards.mdx
+    licence: MIT
+    licence_url: https://github.com/libre-devops/libredevops-dot-org/blob/main/LICENSE
+    copyright: Libre DevOps
 
   # The ANNOTATED schema rather than the raw upstream one, deliberately. The published schema is
   # machine generated, describes itself in terms that restate property names, and REJECTS
@@ -36,78 +58,161 @@ sources:
   - name: logic-app-workflow-definition-schema.txt
     title: Azure Logic Apps workflow definition schema (2016-06-01), annotated
     url: https://raw.githubusercontent.com/libre-devops/terraform-azapi-logic-app-workflow/main/schema/workflowdefinition.annotated.schema.yaml
+    # Libre DevOps annotations on Microsoft's published schema, which states no licence at its URL.
+    licence: MIT
+    licence_url: https://github.com/libre-devops/terraform-azapi-logic-app-workflow/blob/main/LICENSE
+    copyright: Libre DevOps
 
-  # The Workflow Definition Language reference, from the public azure-docs mirror. The Learn page
-  # itself is generated from azure-docs-pr, which is private, so these are the fetchable originals.
+  # The Workflow Definition Language reference, from the public azure-docs repository: text under
+  # CC BY 4.0 (LICENSE), code samples under MIT (LICENSE-CODE).
   - name: wdl-schema-reference.txt
     title: Workflow Definition Language schema reference
     url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/workflow-definition-language-schema.md
+    licence: CC-BY-4.0
+    licence_url: https://github.com/MicrosoftDocs/azure-docs/blob/main/LICENSE
+    copyright: Microsoft Corporation
 
   - name: wdl-triggers-and-actions.txt
     title: Workflow Definition Language triggers and actions reference
     url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-workflow-actions-triggers.md
+    licence: CC-BY-4.0
+    licence_url: https://github.com/MicrosoftDocs/azure-docs/blob/main/LICENSE
+    copyright: Microsoft Corporation
 
   - name: wdl-expression-functions.txt
     title: Workflow Definition Language expression functions reference
     url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/expression-functions-reference.md
+    licence: CC-BY-4.0
+    licence_url: https://github.com/MicrosoftDocs/azure-docs/blob/main/LICENSE
+    copyright: Microsoft Corporation
 
   # AzApi, because a Logic App workflow deployed through azapi_resource is a different shape from
   # the azurerm one, and the agent has to know which it is writing.
   - name: azapi-provider.txt
     title: Terraform AzApi provider overview
     url: https://raw.githubusercontent.com/Azure/terraform-provider-azapi/main/docs/index.md
+    licence: MPL-2.0
+    licence_url: https://github.com/Azure/terraform-provider-azapi/blob/main/LICENSE
+    copyright: HashiCorp and Microsoft Corporation
 
   - name: azapi-resource.txt
     title: Terraform azapi_resource reference
     url: https://raw.githubusercontent.com/Azure/terraform-provider-azapi/main/docs/resources/resource.md
+    licence: MPL-2.0
+    licence_url: https://github.com/Azure/terraform-provider-azapi/blob/main/LICENSE
+    copyright: HashiCorp and Microsoft Corporation
 
   # The Libre DevOps PowerShell Standard, for the PowerShell helper agent.
   - name: powershell-standards.txt
     title: Libre DevOps PowerShell Standard
     url: https://raw.githubusercontent.com/libre-devops/libredevops-dot-org/main/content/docs/documents/powershell-standards.mdx
+    licence: MIT
+    licence_url: https://github.com/libre-devops/libredevops-dot-org/blob/main/LICENSE
+    copyright: Libre DevOps
 
-  # Microsoft Defender for Endpoint exclusions, from the PUBLIC defender-docs mirror. These are the
-  # authority the exclusion reviewer measures a request against, and the first one is the whole
-  # point of that agent: it carries the explicit never-exclude lists.
+  # Microsoft Defender for Endpoint exclusions: the authority the exclusion reviewer measures a
+  # request against, and the first carries the explicit never-exclude lists. Fetched on 2026-08-24
+  # from the public defender-docs repository, which is now gone (404). At that time its README
+  # granted CC BY 4.0 for the documentation and its LICENSE file held the MIT License, so both are
+  # kept with each copy. Learn's own terms default to personal, non-commercial use, so the live
+  # pages are never committed.
   - name: mde-exclusions-to-avoid.txt
     title: Exclusions to avoid in Microsoft Defender Antivirus and Defender for Endpoint
     url: https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-endpoint/defender-endpoint-exclusions-common-mistakes.md
+    frozen: "2026-08-24"
+    archive: https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=defender-endpoint/defender-endpoint-exclusions-common-mistakes.md
+    licence: CC-BY-4.0
+    licence_url: https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=README.md
+    notice_file: licences/defender-docs-LICENSE.txt
+    copyright: Microsoft Corporation
+    current: https://learn.microsoft.com/en-us/defender-endpoint/defender-endpoint-exclusions-common-mistakes
 
   - name: mde-exclusions-overview.txt
     title: Overview of exclusions and indicators in Microsoft Defender for Endpoint
     url: https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-endpoint/defender-endpoint-exclusions-overview.md
+    frozen: "2026-08-24"
+    archive: https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=defender-endpoint/defender-endpoint-exclusions-overview.md
+    licence: CC-BY-4.0
+    licence_url: https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=README.md
+    notice_file: licences/defender-docs-LICENSE.txt
+    copyright: Microsoft Corporation
+    current: https://learn.microsoft.com/en-us/defender-endpoint/defender-endpoint-exclusions-overview
 
   - name: mdav-exclusions-overview.txt
     title: Exclusions in Microsoft Defender Antivirus (types, wildcards, system environment variables)
     url: https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-endpoint/microsoft-defender-antivirus-exclusions-overview.md
+    frozen: "2026-08-24"
+    archive: https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=defender-endpoint/microsoft-defender-antivirus-exclusions-overview.md
+    licence: CC-BY-4.0
+    licence_url: https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=README.md
+    notice_file: licences/defender-docs-LICENSE.txt
+    copyright: Microsoft Corporation
+    current: https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-exclusions-overview
 
   - name: mde-exclusions-reference.txt
     title: Exclusions reference for Microsoft Defender for Endpoint
     url: https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-endpoint/defender-endpoint-exclusions-configuration-reference.md
+    frozen: "2026-08-24"
+    archive: https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=defender-endpoint/defender-endpoint-exclusions-configuration-reference.md
+    licence: CC-BY-4.0
+    licence_url: https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=README.md
+    notice_file: licences/defender-docs-LICENSE.txt
+    copyright: Microsoft Corporation
+    current: https://learn.microsoft.com/en-us/defender-endpoint/defender-endpoint-exclusions-configuration-reference
 
   # Carried because a PROCESS exclusion silently stops ASR rules and network protection inspecting
   # that process. Reviewing an exclusion without knowing what it switches off is the failure mode.
   - name: asr-rules-reference.txt
     title: Attack surface reduction rules reference
     url: https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-endpoint/attack-surface-reduction-rules-reference.md
+    frozen: "2026-08-24"
+    archive: https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=defender-endpoint/attack-surface-reduction-rules-reference.md
+    licence: CC-BY-4.0
+    licence_url: https://archive.softwareheritage.org/browse/revision/23a594b316f365400290c15e397e911e476f09a1/?path=README.md
+    notice_file: licences/defender-docs-LICENSE.txt
+    copyright: Microsoft Corporation
+    current: https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference
 
   # Azure architecture grounding for the infrastructure consultant. The house standards ARE the
-  # opinion; CAF supplies the vendor's structure around it. The Well-Architected Framework is
+  # opinion; CAF supplies the vendor's structure around it. The CAF pages were fetched on
+  # 2026-08-24 from the public cloud-adoption-framework repository (CC BY 4.0), now gone (404),
+  # and are frozen as the Defender ones are. The Well-Architected Framework is
   # deliberately NOT a knowledge pack: it has no reliable public markdown mirror (the one that
   # exists is a 2019 sandbox archive), so the five pillars live in the instructions as a review
   # lens and the detail comes from scoped web search against the live pages.
   - name: cicd-standards.txt
     title: Libre DevOps CI/CD Standard
     url: https://raw.githubusercontent.com/libre-devops/libredevops-dot-org/main/content/docs/documents/cicd-standards.mdx
+    licence: MIT
+    licence_url: https://github.com/libre-devops/libredevops-dot-org/blob/main/LICENSE
+    copyright: Libre DevOps
 
   - name: caf-landing-zone-design-areas.txt
     title: Cloud Adoption Framework landing zone design areas
     url: https://raw.githubusercontent.com/MicrosoftDocs/cloud-adoption-framework/main/docs/ready/landing-zone/design-areas.md
+    frozen: "2026-08-24"
+    archive: https://archive.softwareheritage.org/browse/revision/f403cb78cb35c9ba6ba9b023a8076c40ddcb46a3/?path=docs/ready/landing-zone/design-areas.md
+    licence: CC-BY-4.0
+    licence_url: https://archive.softwareheritage.org/browse/revision/f403cb78cb35c9ba6ba9b023a8076c40ddcb46a3/?path=LICENSE
+    copyright: Microsoft Corporation
+    current: https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-areas
 
   - name: caf-resource-naming.txt
     title: Cloud Adoption Framework resource naming guidance
     url: https://raw.githubusercontent.com/MicrosoftDocs/cloud-adoption-framework/main/docs/ready/azure-best-practices/resource-naming.md
+    frozen: "2026-08-24"
+    archive: https://archive.softwareheritage.org/browse/revision/f403cb78cb35c9ba6ba9b023a8076c40ddcb46a3/?path=docs/ready/azure-best-practices/resource-naming.md
+    licence: CC-BY-4.0
+    licence_url: https://archive.softwareheritage.org/browse/revision/f403cb78cb35c9ba6ba9b023a8076c40ddcb46a3/?path=LICENSE
+    copyright: Microsoft Corporation
+    current: https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/azure-best-practices/resource-naming
 
   - name: caf-resource-abbreviations.txt
     title: Cloud Adoption Framework resource abbreviations
     url: https://raw.githubusercontent.com/MicrosoftDocs/cloud-adoption-framework/main/docs/ready/azure-best-practices/resource-abbreviations.md
+    frozen: "2026-08-24"
+    archive: https://archive.softwareheritage.org/browse/revision/f403cb78cb35c9ba6ba9b023a8076c40ddcb46a3/?path=docs/ready/azure-best-practices/resource-abbreviations.md
+    licence: CC-BY-4.0
+    licence_url: https://archive.softwareheritage.org/browse/revision/f403cb78cb35c9ba6ba9b023a8076c40ddcb46a3/?path=LICENSE
+    copyright: Microsoft Corporation
+    current: https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations
