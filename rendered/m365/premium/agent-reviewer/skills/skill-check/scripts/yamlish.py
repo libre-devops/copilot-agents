@@ -5,7 +5,9 @@ sequences, flow collections, single and double quoted scalars, plain scalars ove
 literal and folded block scalars, anchors and aliases on values, and comments. Plain scalars resolve
 as YAML 1.2 does (so `on` and `yes` stay text), and an anchor may be defined again, as YAML 1.2
 allows. Tags, anchors on keys, complex keys and more than one document are refused with the line
-number, and so is a key given twice.
+number, and so is a key given twice. Input is treated as hostile: text over 5,000,000 characters,
+nesting deeper than 64 levels and aliases that expand past 1,000,000 nodes are refused, and error
+messages carry no raw control characters, so they cannot start a new output line.
 
     from yamlish import load, YamlError
     data = load(text)
@@ -21,12 +23,19 @@ _OCT = re.compile(r"0o[0-7]+$")
 _HEX = re.compile(r"0x[0-9a-fA-F]+$")
 _FLOAT = re.compile(r"[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$")
 _ANCHOR = re.compile(r"[&*]([^\s,\[\]{}]+)")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+MAX_CHARS = 5_000_000
+MAX_DEPTH = 64
+MAX_NODES = 1_000_000
 
 
 class YamlError(ValueError):
     """The text is not YAML this reader accepts. `line` is 1-based, or 0 when unknown."""
 
     def __init__(self, message: str, line: int = 0):
+        message = _CONTROL.sub(lambda m: f"\\x{ord(m.group(0)):02x}", message)
+        if len(message) > 300:
+            message = message[:297] + "..."
         super().__init__(f"line {line}: {message}" if line else message)
         self.line = line
 
@@ -648,18 +657,48 @@ class _Parser:
         return resolve(" ".join((content + self.continuation(indent)).split()))
 
 
+def _measure(value, depth: int, seen: dict) -> int:
+    """Nodes in `value` with every alias expanded; raises YamlError past the depth or node limit."""
+    if not isinstance(value, (dict, list)):
+        return 1
+    if depth > MAX_DEPTH:
+        raise YamlError(f"nested more than {MAX_DEPTH} levels deep")
+    key = id(value)
+    if key not in seen:
+        children = value.values() if isinstance(value, dict) else value
+        seen[key] = 1 + sum(_measure(child, depth + 1, seen) for child in children)
+        if seen[key] > MAX_NODES:
+            raise YamlError(f"aliases expand to more than {MAX_NODES} nodes")
+    return seen[key]
+
+
 def load(text: str):
     """Parse one YAML document and return plain Python values."""
-    return _Parser(text).document()
+    if not isinstance(text, str):
+        raise YamlError(f"expected text, not {type(text).__name__}")
+    if len(text) > MAX_CHARS:
+        raise YamlError(f"the text is longer than {MAX_CHARS} characters")
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    try:
+        data = _Parser(text).document()
+    except RecursionError:
+        raise YamlError(f"nested more than {MAX_DEPTH} levels deep") from None
+    if _measure(data, 0, {}) > MAX_NODES:
+        raise YamlError(f"aliases expand to more than {MAX_NODES} nodes")
+    return data
 
 
 if __name__ == "__main__":
     import json
     import sys
 
-    source = sys.stdin.read() if len(sys.argv) < 2 or sys.argv[1] == "-" else open(
-        sys.argv[1], encoding="utf-8"
-    ).read()
+    if len(sys.argv) < 2 or sys.argv[1] == "-":
+        raw = sys.stdin.buffer.read()
+    else:
+        with open(sys.argv[1], "rb") as handle:
+            raw = handle.read()
+    source = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig")
     try:
         print(json.dumps(load(source), indent=2, ensure_ascii=False, default=str))
     except YamlError as exc:

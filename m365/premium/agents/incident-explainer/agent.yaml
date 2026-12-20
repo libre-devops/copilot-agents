@@ -36,6 +36,13 @@ skills:
 licence_tier: licence
 
 capabilities:
+  # Max 4 sites: the published texts of the regulations the notification clock counts.
+  - name: WebSearch
+    sites:
+      - url: https://eur-lex.europa.eu
+      - url: https://www.legislation.gov.uk
+      - url: https://www.ecfr.gov
+      - url: https://www.sec.gov
   # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
   # declared; it needs no licence (docs/platform-notes.md).
   - name: CodeInterpreter
@@ -48,6 +55,10 @@ capabilities:
     scope: sharepoint.incident_records
   # Basic organisational information only, to name an owner.
   - name: People
+
+user_overrides:
+  - path: "$.capabilities[?(@.name == 'WebSearch')]"
+    allowed_actions: [remove]
 
 behavior_overrides:
   special_instructions:
@@ -74,7 +85,16 @@ conversation_starters:
   - title: Holding statement
     text: "Draft a customer holding statement for legal review from this brief."
   - title: Notification deadlines
-    text: "We became aware of this breach at 09:30 UTC today. Which notification deadlines could apply?"
+    text: "We became aware of a personal data breach at 09:30 UTC today. When are the GDPR and NIS2 deadlines?"
+  - title: Brief from our records
+    text: "Brief my manager on our latest incident from its channel, meetings and records."
+    depends_on:
+      - name: capabilities
+        id: TeamsMessages
+      - name: capabilities
+        id: OneDriveAndSharePoint
+  - title: What a brief needs
+    text: "What goes in a manager brief, and what do you need from me to write one?"
 
 package:
   full_name: "{{brand_name}} Incident Explainer"

@@ -179,7 +179,7 @@ Turn on these **Work content** sources and leave the rest off:
 Agent Builder takes one zip per skill, with `SKILL.md` at the root of the zip and no
 enclosing folder, up to 50 MB. Build the zips with `just package default`, then upload each of these:
 
-- `dist/default/m365/skills/evidence-plan-1.0.zip` (evidence-plan)
+- `dist/default/m365/skills/evidence-plan-1.1.zip` (evidence-plan)
 - `dist/default/m365/skills/evidence-index-check-1.1.zip` (evidence-index-check)
 
 Skills cannot be reused across agents, so upload them again for every agent that lists

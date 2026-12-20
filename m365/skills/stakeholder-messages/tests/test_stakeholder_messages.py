@@ -38,12 +38,12 @@ def test_bad_customer_statement():
     for expected in (
         "FAIL marker: the first line must start 'Draft for legal review'",
         "FAIL placeholder:",
-        "FAIL fact number: 40",
-        "FAIL technical detail: 203.0.113.45 (ip)",
+        "FAIL fact number: '40'",
+        "FAIL technical detail: '203.0.113.45' (ip)",
         "FAIL wording (speculation): 'probably'",
         "FAIL wording (blame): 'human error'",
         "FAIL wording (minimising): 'no customer data', 'fully contained'",
-        "CHECK technical detail: j.doe@example.com is an email address",
+        "CHECK technical detail: 'j.doe@example.com' is an email address",
     ):
         assert expected in text, expected
 
@@ -53,8 +53,8 @@ def test_bad_staff_message():
     text = "\n".join(lines)
     assert code == 1
     assert "FAIL sections: no '## What it means for you' section" in text
-    assert "FAIL fact date: 19 December 2026" in text
-    assert "FAIL fact number: 200" in text
+    assert "FAIL fact date: '19 December 2026'" in text
+    assert "FAIL fact number: '200'" in text
     assert "FAIL wording (blame): 'fell for'" in text
 
 

@@ -35,7 +35,16 @@ markers. Replace it with your organisation's labels before anyone relies on a su
 - `iban`: two letters, two check digits and up to 30 letters or digits, spaces allowed every four,
   whose check digits pass the mod 97 test. Country lengths are not checked.
 - `email-address`: anything shaped like `name@domain.tld`.
-- `secret`: a private key block, or `password`, `secret`, `token` or `key` followed by `=` or `:`
-  and a value.
+- `secret`: any of these, each counted once:
+  - a private key block (`-----BEGIN ... PRIVATE KEY-----`);
+  - an Azure storage `AccountKey=` or a `SharedAccessKey=` value in a connection string;
+  - a shared access signature: `sig=` with another SAS parameter (`sv=`, `se=`, `sp=` and the
+    like) before it;
+  - a JSON web token (three dot-separated parts, the first two starting `eyJ`);
+  - a GitHub token (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` and 36 characters, or `github_pat_`);
+  - a Slack token (`xoxb-`, `xoxp-` and the other `xox?-` forms);
+  - an AWS access key id (`AKIA` or `ASIA` and 16 capitals or digits);
+  - `password`, `secret`, `token`, `api key` or `client secret` followed by `=` or `:` and a value.
 
-Found values are never printed whole: card numbers and IBANs show their last four characters.
+Found values are never printed whole: card numbers and IBANs show their last four characters, and a
+secret shows only its type, the fixed prefix of its format and its length.

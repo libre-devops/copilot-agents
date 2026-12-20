@@ -22,9 +22,39 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
 from factcheck import facts, missing  # noqa: E402
 
 REFERENCES = Path(__file__).resolve().parents[1] / "references"
+MAX_BYTES = inputs.MAX_BYTES
+MAX_LINE = 10_000
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def safe(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def without_long_lines(text: str) -> tuple[str, list[int]]:
+    """The text with every line over MAX_LINE characters blanked, and those line numbers. Long
+    lines are never fed to a regular expression."""
+    lines = text.splitlines()
+    long = [n for n, line in enumerate(lines, 1) if len(line) > MAX_LINE]
+    if not long:
+        return text, []
+    return "\n".join("" if len(line) > MAX_LINE else line for line in lines), long
+
+
+def shown(numbers: list[int]) -> str:
+    more = f" and {len(numbers) - 10} more" if len(numbers) > 10 else ""
+    return ", ".join(str(n) for n in numbers[:10]) + more
 PLACEHOLDER = re.compile(r"<[^<>\n]{3,}>|\b(?:TBC|TBD|TODO|XXX)\b|\[insert[^\]]*\]", re.IGNORECASE)
 
 
@@ -36,7 +66,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        line = f"{level} {where}: {message}"
+        line = safe(f"{level} {where}: {message}")
         if line not in self.lines[level]:
             self.lines[level].append(line)
 
@@ -86,8 +116,46 @@ def body_words(draft: str, marker: str | None) -> int:
     return words
 
 
+def rule_problems(rules) -> list[str]:
+    """What is wrong with audience-rules.json, which an organisation edits: each a FAIL."""
+    if not isinstance(rules, dict) or not isinstance(rules.get("audiences"), dict) or not rules["audiences"]:
+        return ["'audiences' must be an object with at least one audience"]
+    problems = []
+    for name, rule in rules["audiences"].items():
+        where = f"audiences.{name}"
+        if not isinstance(rule, dict):
+            problems.append(f"{where!r} must be an object")
+            continue
+        sections = rule.get("sections")
+        if not isinstance(sections, list) or not all(isinstance(x, str) and x for x in sections):
+            problems.append(f"{where + '.sections'!r} must be a list of section names")
+        if not isinstance(rule.get("max_words"), int) or isinstance(rule.get("max_words"), bool) \
+                or rule["max_words"] < 1:
+            problems.append(f"{where + '.max_words'!r} must be a whole number above 0")
+        if rule.get("marker") is not None and not (isinstance(rule["marker"], str) and rule["marker"]):
+            problems.append(f"{where + '.marker'!r} must be text or null")
+        if rule.get("technical_details") not in ("allowed", "forbidden"):
+            problems.append(f"{where + '.technical_details'!r} must be 'allowed' or 'forbidden'")
+    return problems
+
+
 def check(audience: str, rules: dict, sources: list[str], draft: str, allowed: list[str],
-          report: Report) -> None:
+          report: Report, names: list[str] | None = None) -> None:
+    names = names or [f"{n}" for n in range(1, len(sources) + 1)]
+    before = report.count()
+    kept = []
+    for name, text in zip(names, sources, strict=False):
+        text, long = without_long_lines(text)
+        if long:
+            report.add("CHECK", f"source {name}", f"line(s) {shown(long)} are over {MAX_LINE} characters "
+                       "and are not read: a fact only they hold counts as missing")
+        kept.append(text)
+    draft, long = without_long_lines(draft)
+    if long:
+        report.add("FAIL", "draft", f"line(s) {shown(long)} are over {MAX_LINE} characters, so they "
+                   "cannot be checked: split them")
+    report.passed("line lengths", before)
+    sources = kept
     source = "\n\n".join(sources)
     rule = rules["audiences"][audience]
 
@@ -121,9 +189,10 @@ def check(audience: str, rules: dict, sources: list[str], draft: str, allowed: l
     allowed_keys = {k for token in allowed for kind in facts(token).values() for k in kind}
     for kind, written in missing(source, draft):
         if any(k in allowed_keys for k in facts(written).get(kind, {})):
-            report.add("INFO", "allowed", f"{kind} {written} is not in the source; the writer added it on purpose")
+            report.add("INFO", "allowed", f"{kind} {written!r} is not in the source; the writer added it "
+                       "on purpose")
             continue
-        report.add("FAIL", f"fact {kind}", f"{written} is in the draft but not in the source")
+        report.add("FAIL", f"fact {kind}", f"{written!r} is in the draft but not in the source")
     report.passed("every fact is in the source", before)
 
     before = report.count()
@@ -131,13 +200,13 @@ def check(audience: str, rules: dict, sources: list[str], draft: str, allowed: l
         found = facts(draft)
         for kind in ("ip", "id"):
             for written in found[kind].values():
-                report.add("FAIL", "technical detail", f"{written} ({kind}) does not belong in a "
+                report.add("FAIL", "technical detail", f"{written!r} ({kind}) does not belong in a "
                            f"{audience} message")
         for written in found["email"].values():
-            report.add("CHECK", "technical detail", f"{written} is an email address: keep it only "
+            report.add("CHECK", "technical detail", f"{written!r} is an email address: keep it only "
                        "if it is a published contact address, never a person's")
         for written in found["host"].values():
-            report.add("CHECK", "technical detail", f"{written} is a host or domain name: keep it "
+            report.add("CHECK", "technical detail", f"{written!r} is a host or domain name: keep it "
                        "only if it is the organisation's public web address")
     report.passed("no technical details", before)
 
@@ -159,7 +228,17 @@ def check(audience: str, rules: dict, sources: list[str], draft: str, allowed: l
 
 
 def main(argv: list[str] | None = None) -> int:
-    rules = json.loads((REFERENCES / "audience-rules.json").read_text(encoding="utf-8"))
+    try:
+        rules = json.loads(read_text(str(REFERENCES / "audience-rules.json")))
+    except (OSError, UnicodeError, ValueError, RecursionError) as exc:
+        rules, problems = None, [f"cannot read it: {exc}"]
+    else:
+        problems = rule_problems(rules)
+    if problems:
+        for problem in problems:
+            print(safe(f"FAIL references/audience-rules.json: {problem}"))
+        print("Passes: none")
+        return 2
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--audience", required=True, choices=sorted(rules["audiences"]))
     parser.add_argument("--source", action="append", required=True, help="the note, brief or report")
@@ -167,14 +246,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow", action="append", default=[], help="a fact added on purpose")
     args = parser.parse_args(argv)
     try:
-        sources = [Path(p).read_text(encoding="utf-8") for p in args.source]
-        draft = Path(args.draft).read_text(encoding="utf-8")
-    except OSError as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+        sources = [read_text(p) for p in args.source]
+        draft = read_text(args.draft)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(safe(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     report = Report()
-    check(args.audience, rules, sources, draft, args.allow, report)
+    check(args.audience, rules, sources, draft, args.allow, report, [Path(p).name for p in args.source])
     return report.emit()
 
 

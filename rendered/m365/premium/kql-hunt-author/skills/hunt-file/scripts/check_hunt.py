@@ -4,6 +4,9 @@ Usage: python check_hunt.py HUNT
 
 Prints FAIL, CHECK and INFO lines, then "Passes:" with the checks that found nothing.
 Exit code 0 with no FAIL, 1 with any FAIL, 2 when the file cannot be read.
+
+Every input is treated as hostile: files over 5 MB, nesting deeper than 64 levels and text that
+does not decode are refused with a FAIL, and control characters in printed values are escaped.
 """
 from __future__ import annotations
 
@@ -14,10 +17,37 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
 from schema_lite import validate  # noqa: E402
 from yamlish import YamlError, load  # noqa: E402
 
 REFS = Path(__file__).resolve().parent.parent / "references"
+MAX_BYTES = inputs.MAX_BYTES
+MAX_DEPTH = 64
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def one_line(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def too_deep(data, limit: int = MAX_DEPTH) -> bool:
+    """True when mappings and lists nest deeper than `limit`."""
+    stack = [(data, 1)]
+    while stack:
+        node, depth = stack.pop()
+        if isinstance(node, (dict, list)):
+            if depth > limit:
+                return True
+            stack.extend((child, depth + 1) for child in (node.values() if isinstance(node, dict) else node))
+    return False
 
 
 class Report:
@@ -28,7 +58,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        self.lines[level].append(f"{level} {where}: {message}")
+        self.lines[level].append(one_line(f"{level} {where}: {message}"))
 
     def count(self) -> int:
         return len(self.lines["FAIL"]) + len(self.lines["CHECK"])
@@ -85,7 +115,7 @@ def tables_in(query: str) -> list[str]:
         m = re.match(r"([A-Za-z_]\w*)\s*(\||$|\n)", body)
         if m and m.group(1) not in ("let", "set", "print", "datatable", "range", "union", "search"):
             found.append(m.group(1))
-    for m in re.finditer(r"\b(?:join|lookup)\b[^(|]*\(\s*([A-Za-z_]\w*)", text):
+    for m in re.finditer(r"\b(?:join|lookup)\b[^(|]{0,300}\(\s*([A-Za-z_]\w*)", text):
         found.append(m.group(1))
     for m in re.finditer(r"\b(?:materialize|toscalar)\s*\(\s*([A-Za-z_]\w*)", text):
         found.append(m.group(1))
@@ -102,7 +132,7 @@ def ago_days(query: str) -> list[float]:
     names = {n: float(v) * unit[u] for n, v, u in
              re.findall(r"\blet\s+(\w+)\s*=\s*(\d+(?:\.\d+)?)(d|h|m)\s*;", text)}
     spans = []
-    for argument in re.findall(r"\bago\(\s*([^)]*?)\s*\)", text):
+    for argument in re.findall(r"\bago\(\s*([^)\s]{0,100})\s*\)", text):
         m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(d|h|m)", argument)
         if m:
             spans.append(float(m.group(1)) * unit[m.group(2)])
@@ -121,18 +151,19 @@ def check(hunt: dict, report: Report) -> None:
     report.passed("schema", before)
 
     query = hunt.get("query") if isinstance(hunt.get("query"), str) else ""
-    listed = [t for t in hunt.get("tables") or [] if isinstance(t, str)]
+    tables_given = hunt.get("tables") if isinstance(hunt.get("tables"), list) else []
+    listed = [t for t in tables_given if isinstance(t, str)]
     read = tables_in(query)
     report.add("INFO", "query", "reads " + (", ".join(read) if read else "no table found"))
 
     before = report.count()
     for table in read:
         if table not in listed and re.match(r"^[A-Z][A-Za-z]+$", table):
-            report.add("FAIL", "tables", f"the query reads {table} but tables does not list it: tables tells a "
-                       "reader which licences the hunt needs")
+            report.add("FAIL", "tables", f"the query reads {table} but tables does not list it: tables tells "
+                       "a reader which licences the hunt needs")
     for table in listed:
         if read and table not in read:
-            report.add("CHECK", "tables", f"lists {table}, which the query does not seem to read")
+            report.add("CHECK", "tables", f"lists {table!r}, which the query does not seem to read")
     report.passed("tables", before)
 
     before = report.count()
@@ -143,24 +174,26 @@ def check(hunt: dict, report: Report) -> None:
     for span in spans:
         if span > days["isoc"]:
             report.add("CHECK", "query", f"reads back {span:g} days, more than advanced hunting keeps for "
-                       f"Defender data: \"{days['quote']}\" ({facts['source']})")
+                       f"Defender data: {days['fact']} ({facts['source']})")
         elif span > days["default"]:
             report.add("CHECK", "query", f"reads back {span:g} days: that needs the eligible ISOC licence for "
-                       f"Defender data: \"{days['quote']}\" ({facts['source']})")
+                       f"Defender data: {days['fact']} ({facts['source']})")
     report.passed("time range", before)
 
     before = report.count()
     table = facts["technique_tactics"]["map"]
-    for index, item in enumerate(hunt.get("mitre") or []):
+    mitre = hunt.get("mitre") if isinstance(hunt.get("mitre"), list) else []
+    for index, item in enumerate(mitre):
         if not isinstance(item, dict):
             continue
-        for technique in item.get("techniques") or []:
+        for technique in item.get("techniques") if isinstance(item.get("techniques"), list) else []:
             if not isinstance(technique, str) or not re.match(r"^T\d{4}(\.\d{3})?$", technique):
                 continue
             known = table.get(technique.split(".")[0])
-            if known and item.get("tactic") not in known:
+            tactic = item.get("tactic")
+            if known and (not isinstance(tactic, str) or tactic not in known):
                 report.add("CHECK", f"mitre[{index}]", f"{technique} sits under {', '.join(known)} in the "
-                           f"Sentinel template validator's ATT&CK map, not {item.get('tactic')}")
+                           f"Sentinel template validator's ATT&CK map, not {tactic!r}")
     report.passed("tactics match techniques", before)
 
     if "promote" not in hunt:
@@ -173,10 +206,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     report = Report()
     try:
-        text = Path(args.hunt).read_text(encoding="utf-8")
+        text = read_text(args.hunt)
         data = json.loads(text) if args.hunt.endswith(".json") else load(text)
-    except (OSError, ValueError, YamlError) as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+        if too_deep(data):
+            raise ValueError(f"nested deeper than {MAX_DEPTH} levels")
+    except (OSError, ValueError, YamlError, RecursionError) as exc:
+        print(one_line(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     if not isinstance(data, dict):

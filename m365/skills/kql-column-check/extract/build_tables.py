@@ -50,55 +50,43 @@ SENTINEL_TABLES = [
     "ASimFileEventLogs", "ASimAuditEventLogs", "ASimRegistryEventLogs", "ASimUserManagementActivityLogs",
 ]
 
-# Renames and removals, each with a phrase the extract confirms on the naming changes page
-# before it writes the entry. An entry whose phrase is not on the page fails the build.
+# Renames and removals. The page carries no licence we can confirm, so each entry keeps only the
+# names, and the extract confirms the old and new names are on the page before it writes it.
+# An entry whose names are not on the page fails the build.
 RENAMES = [
-    {"kind": "table", "old": "AADSignInEventsBeta", "new": ["EntraIdSignInEvents"],
-     "quote": "On December 9, 2025, `AADSignInEventsBeta`and `AADSpnSignInEventsBeta` will be removed from the schema."},
-    {"kind": "table", "old": "AADSpnSignInEventsBeta", "new": ["EntraIdSpnSignInEvents"],
-     "quote": "are being replaced by [`EntraIdSignInEvents`](advanced-hunting-entraidsigninevents-table) and [`EntraIdSpnSignInEvents`](advanced-hunting-entraidspnsigninevents-table), respectively."},
-    {"kind": "table", "old": "AIAgentsInfo", "new": ["AgentsInfo"],
-     "quote": "The `AIAgentsInfo` table remains accessible until July 1, 2026, to allow time for migration."},
-    {"kind": "table", "old": "AppFileEvents", "new": ["CloudAppEvents"],
-     "quote": "The `AppFileEvents` table has been deprecated."},
-    {"kind": "table", "old": "DeviceTvmSoftwareInventoryVulnerabilities",
-     "new": ["DeviceTvmSoftwareInventory", "DeviceTvmSoftwareVulnerabilities"],
-     "quote": "The `DeviceTvmSoftwareInventoryVulnerabilities` table has been deprecated."},
-    {"kind": "column", "table": "AADSignInEventsBeta", "old": "AadDeviceId", "new": ["EntraIdDeviceId"],
-     "quote": "the `AadDeviceId` column is being replaced with a new column, called `EntraIdDeviceId`"},
-    {"kind": "column", "table": "IdentityInfo", "old": "SourceProvider", "new": ["IdentityEnvironment"],
-     "quote": "the `SourceProvider` column was replaced by the `IdentityEnvironment` column"},
-    {"kind": "column", "table": "DeviceInfo", "old": "DeviceObjectId", "new": ["AadDeviceId"],
-     "quote": "the `DeviceObjectId` column was replaced by the `AadDeviceId` column"},
-    {"kind": "column", "table": "EmailEvents", "old": "MalwareFilterVerdict", "new": ["ThreatTypes"],
-     "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column"},
-    {"kind": "column", "table": "EmailEvents", "old": "PhishFilterVerdict", "new": ["ThreatTypes"],
-     "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column"},
-    {"kind": "column", "table": "EmailAttachmentInfo", "old": "MalwareFilterVerdict", "new": ["ThreatTypes"],
-     "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column"},
-    {"kind": "column", "table": "EmailAttachmentInfo", "old": "PhishFilterVerdict", "new": ["ThreatTypes"],
-     "quote": "the `MalwareFilterVerdict` and `PhishFilterVerdict` columns have been replaced by the `ThreatTypes` column"},
-    {"kind": "column", "table": "EmailEvents", "old": "MalwareDetectionMethod", "new": ["DetectionMethods"],
-     "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column."},
-    {"kind": "column", "table": "EmailEvents", "old": "PhishDetectionMethod", "new": ["DetectionMethods"],
-     "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column."},
-    {"kind": "column", "table": "EmailAttachmentInfo", "old": "MalwareDetectionMethod", "new": ["DetectionMethods"],
-     "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column."},
-    {"kind": "column", "table": "EmailAttachmentInfo", "old": "PhishDetectionMethod", "new": ["DetectionMethods"],
-     "quote": "The `MalwareDetectionMethod` and `PhishDetectionMethod` columns were also replaced by the `DetectionMethods` column."},
-    {"kind": "column", "table": "EmailEvents", "old": "FinalEmailAction", "new": ["EmailAction"],
-     "quote": "| [EmailEvents](advanced-hunting-emailevents-table) | `FinalEmailAction` | `EmailAction` |"},
-    {"kind": "column", "table": "EmailEvents", "old": "FinalEmailActionPolicy", "new": ["EmailActionPolicy"],
-     "quote": "| [EmailEvents](advanced-hunting-emailevents-table) | `FinalEmailActionPolicy` | `EmailActionPolicy` |"},
-    {"kind": "column", "table": "EmailEvents", "old": "FinalEmailActionPolicyGuid", "new": ["EmailActionPolicyGuid"],
-     "quote": "| [EmailEvents](advanced-hunting-emailevents-table) | `FinalEmailActionPolicyGuid` | `EmailActionPolicyGuid` |"},
-    {"kind": "value", "table": "DeviceEvents", "column": "ActionType", "old": "UsbDriveMount", "new": ["UsbDriveMounted"],
-     "quote": "| `DeviceEvents` | `UsbDriveMount` | `UsbDriveMounted` |"},
-    {"kind": "value", "table": "DeviceEvents", "column": "ActionType", "old": "UsbDriveUnmount", "new": ["UsbDriveUnmounted"],
-     "quote": "| `DeviceEvents` | `UsbDriveUnmount` | `UsbDriveUnmounted` |"},
-    {"kind": "value", "table": "DeviceEvents", "column": "ActionType", "old": "WriteProcessMemoryApiCall", "new": ["WriteToLsassProcessMemory"],
-     "quote": "| `DeviceEvents` | `WriteProcessMemoryApiCall` | `WriteToLsassProcessMemory` |"},
+    {"kind": "table", "old": "AADSignInEventsBeta", "new": ["EntraIdSignInEvents"]},
+    {"kind": "table", "old": "AADSpnSignInEventsBeta", "new": ["EntraIdSpnSignInEvents"]},
+    {"kind": "table", "old": "AIAgentsInfo", "new": ["AgentsInfo"]},
+    {"kind": "table", "old": "AppFileEvents", "new": ["CloudAppEvents"]},
+    {"kind": "table", "old": "DeviceTvmSoftwareInventoryVulnerabilities", "new": ["DeviceTvmSoftwareInventory", "DeviceTvmSoftwareVulnerabilities"]},
+    {"kind": "column", "table": "AADSignInEventsBeta", "old": "AadDeviceId", "new": ["EntraIdDeviceId"]},
+    {"kind": "column", "table": "IdentityInfo", "old": "SourceProvider", "new": ["IdentityEnvironment"]},
+    {"kind": "column", "table": "DeviceInfo", "old": "DeviceObjectId", "new": ["AadDeviceId"]},
+    {"kind": "column", "table": "EmailEvents", "old": "MalwareFilterVerdict", "new": ["ThreatTypes"]},
+    {"kind": "column", "table": "EmailEvents", "old": "PhishFilterVerdict", "new": ["ThreatTypes"]},
+    {"kind": "column", "table": "EmailAttachmentInfo", "old": "MalwareFilterVerdict", "new": ["ThreatTypes"]},
+    {"kind": "column", "table": "EmailAttachmentInfo", "old": "PhishFilterVerdict", "new": ["ThreatTypes"]},
+    {"kind": "column", "table": "EmailEvents", "old": "MalwareDetectionMethod", "new": ["DetectionMethods"]},
+    {"kind": "column", "table": "EmailEvents", "old": "PhishDetectionMethod", "new": ["DetectionMethods"]},
+    {"kind": "column", "table": "EmailAttachmentInfo", "old": "MalwareDetectionMethod", "new": ["DetectionMethods"]},
+    {"kind": "column", "table": "EmailAttachmentInfo", "old": "PhishDetectionMethod", "new": ["DetectionMethods"]},
+    {"kind": "column", "table": "EmailEvents", "old": "FinalEmailAction", "new": ["EmailAction"]},
+    {"kind": "column", "table": "EmailEvents", "old": "FinalEmailActionPolicy", "new": ["EmailActionPolicy"]},
+    {"kind": "column", "table": "EmailEvents", "old": "FinalEmailActionPolicyGuid", "new": ["EmailActionPolicyGuid"]},
+    {"kind": "value", "table": "DeviceEvents", "column": "ActionType", "old": "UsbDriveMount", "new": ["UsbDriveMounted"]},
+    {"kind": "value", "table": "DeviceEvents", "column": "ActionType", "old": "UsbDriveUnmount", "new": ["UsbDriveUnmounted"]},
+    {"kind": "value", "table": "DeviceEvents", "column": "ActionType", "old": "WriteProcessMemoryApiCall", "new": ["WriteToLsassProcessMemory"]},
 ]
+
+def rename_fact(entry: dict) -> str:
+    """One rename in our own words."""
+    new = " or ".join(entry["new"])
+    if entry["kind"] == "table":
+        return f"The {entry['old']} table was renamed or removed: use {new}."
+    if entry["kind"] == "column":
+        return f"{entry['table']}.{entry['old']} was replaced by {new}."
+    return f"The {entry['table']} {entry['column']} value {entry['old']} is now {new}."
+
 
 ROW = re.compile(r"^\|\s*(?:\*\*)?`?([A-Za-z_][A-Za-z0-9_]*)`?(?:\*\*)?(?:\\?\*)*\s*\|\s*`?([A-Za-z]+)`?\s*\|")
 INDEX_ROW = re.compile(r"^\|\s*\*\*\[([A-Za-z0-9_]+)\]\(([a-z0-9-]+)\)\*\*")
@@ -175,9 +163,11 @@ def main() -> int:
     flat = " ".join(changes.split())
     renames = []
     for entry in RENAMES:
-        if " ".join(entry["quote"].split()) not in flat:
-            raise SystemExit(f"the naming changes page no longer says: {entry['quote']}")
-        renames.append({**entry, "source": AH_CHANGES})
+        names = [entry["old"], *entry["new"]]
+        missing = [name for name in names if f"`{name}`" not in flat]
+        if missing or entry.get("table", "") not in flat:
+            raise SystemExit(f"the naming changes page no longer names {missing or entry['table']}")
+        renames.append({**entry, "fact": rename_fact(entry), "source": AH_CHANGES})
 
     note = ("Column names and types only, read from each table's Microsoft Learn page. "
             "No description text is copied.")
@@ -191,7 +181,7 @@ def main() -> int:
         indent=1) + "\n", encoding="utf-8")
     (REFS / "renames.json").write_text(json.dumps({
         "source": AH_CHANGES, "read": today, "extracted_by": "extract/build_tables.py",
-        "note": "Each entry was confirmed against the quoted text on the page when read.",
+        "note": "Each entry's names were confirmed on the page when read. Facts in our own words, with the link.",
         "renames": renames}, indent=1) + "\n", encoding="utf-8")
     return 0
 

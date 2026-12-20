@@ -6,8 +6,8 @@ description: >-
   PowerShell, Azure CLI, KQL or portal route that collects it, and the page that documents it. Use
   when asked to plan an audit, prepare an evidence pack, say what evidence a control needs, or
   start an evidence index. Works from NIST's own control lists. It never says a control is met.
-  Skill version 1.0.
-license: MIT
+  Skill version 1.1.
+license: MIT; data public domain (NIST), see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -31,6 +31,7 @@ the evidence shows a control operating is the assessor's judgement.
 | `references/evidence-map.yaml` | Controls to evidence items, each with its source page and the date the page last showed the command or table |
 | `references/framework-notes.md` | What the data holds, what it leaves out (ISO 27001, SOC 2, CIS) and why, and how to read a plan |
 | `references/bad-evidence-map.yaml` | A map with the mistakes the plan rejects |
+| `references/sources.md` | Where each reference and asset file comes from, its licence, read date and sha256 |
 
 ## Steps
 

@@ -136,6 +136,20 @@ say so.
 
 ## 4. Knowledge
 
+In the **Knowledge** section choose **Enter URL** and add each of these, pressing Enter
+after each one. Agent Builder allows four public website URLs, each at most two path
+levels and with no query string, which is what these were written to fit.
+
+1. `https://support.microsoft.com/en-us/office`
+2. `https://learn.microsoft.com/en-us/purview`
+
+Leave **Search all websites** off. These agents are scoped on purpose.
+
+> Scoped web search reads **only what Bing indexes** for those sites. It cannot reach an
+> intranet, an authenticated site, or a private repository. If your standards are not
+> publicly indexed, this agent will find nothing and answer from model knowledge instead.
+> Swap the capability in your profile: see `docs/knowledge.md`.
+
 The package reads all SharePoint and OneDrive content each user can open. To scope
 it, list URLs under `m365.scopes.sharepoint` in an org-mode profile.
 
@@ -160,9 +174,9 @@ Turn on these **Work content** sources and leave the rest off:
 Agent Builder takes one zip per skill, with `SKILL.md` at the root of the zip and no
 enclosing folder, up to 50 MB. Build the zips with `just package default`, then upload each of these:
 
-- `dist/default/m365/skills/policy-answer-1.1.zip` (policy-answer)
-- `dist/default/m365/skills/message-check-1.1.zip` (message-check)
-- `dist/default/m365/skills/label-guide-1.0.zip` (label-guide)
+- `dist/default/m365/skills/policy-answer-1.2.zip` (policy-answer)
+- `dist/default/m365/skills/message-check-1.2.zip` (message-check)
+- `dist/default/m365/skills/label-guide-1.1.zip` (label-guide)
 
 Skills cannot be reused across agents, so upload them again for every agent that lists
 them. In a tenant with Purview Information Barriers, users cannot add skills: an admin

@@ -5,8 +5,9 @@ Run from the skill folder: python extract/build_hunt.py
 Reads, over the network:
 - the hunt schema and hunt template in libre-devops/xdr-detections (MIT);
 - the technique to tactic map in the Azure-Sentinel rule template validator (MIT);
-- the advanced hunting overview on Microsoft Learn, for how far back a query can read (kept with
-  the sentence that states it).
+- the advanced hunting overview on Microsoft Learn, for how far back a query can read. The page
+  carries no licence we can confirm, so the numbers are kept as a fact in our own words, with the
+  link; no text is copied.
 """
 from __future__ import annotations
 
@@ -64,15 +65,18 @@ def main() -> int:
     need(len(techniques) > 100, "technique to tactic map")
 
     page = re.sub(r"\s+", " ", fetch(OVERVIEW, "text/markdown"))
-    sentence = need(re.search(r"Advanced hunting is a query-based threat hunting tool that you use to explore "
-                              r"up to (\d+) days of raw Defender data, or up to (\d+) days of supported data "
-                              r"with an eligible Integrated Security Operations Center \(ISOC\) license\.", page),
-                    "the retention sentence")
+    # The page carries no licence we can confirm: the numbers are kept as a fact in our own words.
+    found = need(re.search(r"up to (\d+) days of raw Defender data, or up to (\d+) days of supported data "
+                           r"with an eligible Integrated Security Operations Center \(ISOC\) license", page),
+                 "the retention statement")
+    days, isoc = int(found.group(1)), int(found.group(2))
     write("hunt-facts.json", {
         "read": TODAY,
         "extracted_by": "extract/build_hunt.py",
         "source": OVERVIEW,
-        "days": {"default": int(sentence.group(1)), "isoc": int(sentence.group(2)), "quote": sentence.group(0)},
+        "days": {"default": days, "isoc": isoc,
+                 "fact": f"Advanced hunting reads up to {days} days of Defender data, or up to {isoc} days of "
+                         "supported data with an eligible ISOC licence."},
         "technique_tactics": {
             "source": KILL_CHAIN.replace("raw.githubusercontent.com/Azure/Azure-Sentinel/master",
                                          "github.com/Azure/Azure-Sentinel/blob/master"),

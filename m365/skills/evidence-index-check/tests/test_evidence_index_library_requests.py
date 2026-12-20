@@ -39,10 +39,10 @@ def test_bad_library_findings():
     text = "\n".join(lines)
     assert code == 1
     for expected in (
-        "FAIL row 6 (AU-2): evidence/AU-2/audit-config.txt is not in the evidence library",
-        "CHECK row 5 (IA-2): the library file was modified on 2026-12-14 by Sam Taylor, after "
+        "FAIL row 6 (AU-2): 'evidence/AU-2/audit-config.txt' is not in the evidence library",
+        "CHECK row 5 (IA-2): the library file was modified on 2026-12-14 by 'Sam Taylor', after "
         "the evidence date 2026-12-02",
-        "CHECK library row 6: AU-2 audit retention settings.xlsx is named for AU-2 and is not "
+        "CHECK library row 6: 'AU-2 audit retention settings.xlsx' is named for AU-2 and is not "
         "in the index",
         "5 index location(s) compared, 4 found",
     ):
@@ -93,7 +93,7 @@ def test_unindexed_file_needs_a_control_in_scope(tmp_path):
                       "--library", str(listing))
     checks = [line for line in lines if line.startswith("CHECK library")]
     assert len(checks) == 1, lines
-    assert "IA-2 MFA report.pdf is named for IA-2" in checks[0]
+    assert "'IA-2 MFA report.pdf' is named for IA-2" in checks[0]
     assert "the index has no row for IA-2" in checks[0]
     assert code == 1  # IA-2 is in scope with no row
 

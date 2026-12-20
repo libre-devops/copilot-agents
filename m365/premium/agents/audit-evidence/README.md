@@ -5,6 +5,9 @@ A **Microsoft 365 Copilot declarative agent** that plans and checks audit eviden
 
 **For** GRC teams, internal auditors, and the IT owners who hold the evidence.
 
+**Status:** not yet run in a Microsoft 365 tenant. Its skill scripts are tested locally with
+Python and have not yet run in Copilot's skill sandbox.
+
 ## What it does
 
 - For a NIST SP 800-53 Rev 5 baseline, a NIST CSF 2.0 function or a control list, lists the

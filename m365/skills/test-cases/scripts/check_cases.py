@@ -11,6 +11,9 @@ Usage:
 
 Prints FAIL, CHECK and INFO lines, then a Passes line. Exit 0 with no FAIL, 1 with any FAIL,
 2 when the file cannot be read.
+
+Every input is treated as hostile: files over 5 MB, nesting deeper than 64 levels and text that
+does not decode are refused with a FAIL, and control characters in printed values are escaped.
 """
 from __future__ import annotations
 
@@ -21,6 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
 from yamlish import YamlError, load  # noqa: E402
 
 KINDS = {
@@ -33,6 +37,32 @@ TABLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*$")
 OFFSET = re.compile(r"-(\d+|(\d+[dhms])+)$", re.IGNORECASE)
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}T\S+$")
 TIME_COLUMNS = ("Timestamp", "TimeGenerated")
+MAX_BYTES = inputs.MAX_BYTES
+MAX_DEPTH = 64
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def one_line(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def too_deep(data, limit: int = MAX_DEPTH) -> bool:
+    """True when mappings and lists nest deeper than `limit`."""
+    stack = [(data, 1)]
+    while stack:
+        node, depth = stack.pop()
+        if isinstance(node, (dict, list)):
+            if depth > limit:
+                return True
+            stack.extend((child, depth + 1) for child in (node.values() if isinstance(node, dict) else node))
+    return False
 
 
 class Report:
@@ -43,7 +73,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        self.lines[level].append(f"{level} {where}: {message}")
+        self.lines[level].append(one_line(f"{level} {where}: {message}"))
 
     def count(self) -> int:
         return len(self.lines["FAIL"]) + len(self.lines["CHECK"])
@@ -62,10 +92,11 @@ class Report:
 
 
 def read(path: str):
-    text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
-    if path.endswith(".json"):
-        return json.loads(text)
-    return load(text)
+    text = read_text(path)
+    data = json.loads(text) if path.endswith(".json") else load(text)
+    if too_deep(data):
+        raise ValueError(f"nested deeper than {MAX_DEPTH} levels")
+    return data
 
 
 def infer_kind(cases: list) -> str | None:
@@ -162,7 +193,7 @@ def check(data, kind: str | None, query: str | None, report: Report) -> None:
         if not isinstance(name, str) or not name.strip():
             report.add("FAIL", where, "every case needs a `name`")
         else:
-            where = f"case {index} ({name})"
+            where = f"case {index} ({name!r})"
             if name in names:
                 report.add("FAIL", where, f"the name is used by case {names[name]} too: names "
                            "must be unique, since a run picks a case by name")
@@ -221,7 +252,7 @@ def check(data, kind: str | None, query: str | None, report: Report) -> None:
         before = report.count()
         tables = {
             t for _, c in positive + negative if isinstance(c.get("rows"), dict)
-            for t in c["rows"]
+            for t in c["rows"] if isinstance(t, str)
         }
         for table in sorted(tables):
             if not re.search(rf"\b{re.escape(str(table))}\b", query):
@@ -239,9 +270,9 @@ def main(argv: list[str] | None = None) -> int:
     report = Report()
     try:
         data = read(args.cases)
-        query = Path(args.query).read_text(encoding="utf-8") if args.query else None
-    except (OSError, ValueError, YamlError) as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+        query = read_text(args.query) if args.query else None
+    except (OSError, ValueError, YamlError, RecursionError) as exc:
+        print(one_line(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     check(data, args.kind, query, report)

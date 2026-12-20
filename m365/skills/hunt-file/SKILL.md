@@ -7,7 +7,7 @@ description: >-
   does not list, time ranges past what advanced hunting keeps, and techniques without their
   tactic. Use when writing, reviewing or sharing a threat hunt, saving a query for others to
   rerun, or deciding whether a hunt should become a detection. Skill version 1.0.
-license: MIT
+license: MIT; data MIT (xdr-detections, Azure-Sentinel) and facts from Microsoft Learn, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -22,10 +22,11 @@ or say whether it finds anything.
 
 | File | What it is |
 |---|---|
+| `references/sources.md` | Where each reference and asset came from, its licence, date and sha256 |
 | `scripts/check_hunt.py` | The check. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
 | `scripts/schema_lite.py`, `scripts/yamlish.py` | JSON Schema and YAML readers, standard library only |
 | `references/hunt.schema.json` | The hunt schema from xdr-detections (MIT) |
-| `references/hunt-facts.json` | How far back advanced hunting reads, with its sentence, and the ATT&CK technique to tactic map from the Azure-Sentinel template validator (MIT) |
+| `references/hunt-facts.json` | How far back advanced hunting reads, with its link, and the ATT&CK technique to tactic map from the Azure-Sentinel template validator (MIT) |
 | `references/good-hunt.yaml` | A hunt that passes |
 | `references/bad-hunt.yaml` | A hunt with the mistakes the check catches |
 | `assets/hunt.yaml` | The xdr-detections hunt template |

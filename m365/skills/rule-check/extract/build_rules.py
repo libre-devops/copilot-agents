@@ -10,10 +10,11 @@ Reads, over the network:
 - the Microsoft.SecurityInsights REST API specification in Azure/azure-rest-api-specs (MIT), for
   ARM alert rule resources;
 - the Defender XDR custom detection rules page and the Sentinel analytics rule pages on Microsoft
-  Learn (read as Markdown), for limits stated only in prose (each one kept with the sentence that states it).
+  Learn (read as Markdown), for limits stated only in prose. Those pages carry no licence we can
+  confirm, so each limit is kept as a fact in our own words, with its link; no text is copied.
 
-Nothing is typed by hand: every value is parsed from its source, and each prose limit is written
-only when its sentence is found on the page. Any change in a source's shape stops the build.
+Every value is parsed from its source, and each prose limit is written only when a short pattern
+for it is found on the page. Any change in a source's shape stops the build.
 """
 from __future__ import annotations
 
@@ -276,10 +277,11 @@ def sentinel_arm() -> None:
 # ---------------------------------------------------------------- prose limits
 
 
-def quoted(page: str, sentence: str, source: str) -> dict:
+def stated(page: str, pattern: str, fact: str, source: str) -> dict:
+    """`fact`, in our own words, once `pattern` confirms the page still states it."""
     flat = re.sub(r"\s+", " ", page)
-    need(sentence in flat, f"'{sentence}' on {source}")
-    return {"quote": sentence, "source": source}
+    need(re.search(pattern, flat), f"{pattern!r} on {source}")
+    return {"fact": fact, "source": source}
 
 
 def defender_custom_detections() -> None:
@@ -288,10 +290,13 @@ def defender_custom_detections() -> None:
     nrt_row = need(re.search(r"\|\s*-\s*`AlertEvidence`.*", page), "NRT table row").group(0)
     defender_cell, sentinel_cell = [re.sub(r"\([^)]*\)", "", c) for c in nrt_row.split("|") if c.strip()][:2]
     lookbacks = {}
-    for every, label, lookback in (("PT24H", "every 24 hours", "30 days"), ("PT12H", "every 12 hours", "48 hours"),
-                                   ("PT3H", "every three hours", "12 hours"), ("PT1H", "hourly", "four hours")):
-        sentence = f"For detections set to run **{label}**, the lookback period is **{lookback}**."
-        lookbacks[every] = {"lookback": lookback, **quoted(page, sentence, LEARN_CDR)}
+    for every, label, ours, lookback in (("PT24H", "every 24 hours", "every 24 hours", "30 days"),
+                                         ("PT12H", "every 12 hours", "every 12 hours", "48 hours"),
+                                         ("PT3H", "every three hours", "every three hours", "12 hours"),
+                                         ("PT1H", "hourly", "every hour", "four hours")):
+        pattern = rf"\*\*{label}\*\*, the lookback period is \*\*{lookback}\*\*"
+        fact = f"A rule that runs {ours} looks back {lookback}."
+        lookbacks[every] = {"lookback": lookback, **stated(page, pattern, fact, LEARN_CDR)}
     lookbacks["P1D"] = lookbacks["PT24H"]
     columns = need(re.search(r"#### Required columns in the query results(.*?)####", page, re.S),
                    "required columns").group(1)
@@ -300,32 +305,43 @@ def defender_custom_detections() -> None:
         "page_updated": updated.group(1)[:10] if updated else None,
         "read": TODAY,
         "extracted_by": "extract/build_rules.py",
-        "note": "Facts from the page, each with the sentence that states it. No other text is copied.",
+        "note": "Facts from the page, in our own words, each with its link. No text from the page is copied.",
         "lookback_by_frequency": lookbacks,
         "nrt": {
             "frequency": "PT0S",
             "defender_tables": re.findall(r"`(\w+)`", defender_cell),
             "sentinel_tables": re.findall(r"`(\w+)`", sentinel_cell),
             "email_events_excluded_columns": ["LatestDeliveryLocation", "LatestDeliveryAction"],
-            "rules": [
-                quoted(page, "The query references one table only.", LEARN_CDR),
-                quoted(page, "The query doesn't use joins, unions, or the `externaldata` operator.", LEARN_CDR),
-                quoted(page, "The query doesn't include any comments line or information.", LEARN_CDR),
-                quoted(page, "`EmailEvents` (except `LatestDeliveryLocation` and `LatestDeliveryAction` columns)",
-                       LEARN_CDR),
-            ],
+            "rules": {
+                "one_table": stated(page, r"one table only", "A Continuous (NRT) rule reads one table only.",
+                                    LEARN_CDR),
+                "no_join_union_externaldata": stated(
+                    page, r"joins, unions, or the `externaldata`",
+                    "A Continuous (NRT) rule cannot use join, union or externaldata.", LEARN_CDR),
+                "no_comments": stated(page, r"comments line", "A Continuous (NRT) rule cannot hold comments.",
+                                      LEARN_CDR),
+                "email_events_columns": stated(
+                    page, r"`EmailEvents` \(except `LatestDeliveryLocation` and `LatestDeliveryAction`",
+                    "EmailEvents can run continuously, but not with its LatestDeliveryLocation or "
+                    "LatestDeliveryAction columns.", LEARN_CDR),
+            },
         },
         "recommended_columns": {
             "time": ["Timestamp", "TimeGenerated"],
             "endpoint": ["DeviceId", "ReportId"],
             "other": ["Timestamp", "ReportId"],
             "impacted_asset": re.findall(r"^\s+- `(\w+)`", columns, re.M),
-            **quoted(page, "For Microsoft Defender for Endpoint tables**, include `DeviceId` and `ReportId`columns",
+            **stated(page, r"Defender for Endpoint tables\*\*, include `DeviceId` and `ReportId`.*?"
+                           r"all other Defender tables\*\*, project `Timestamp` and `ReportId`",
+                     "Return DeviceId and ReportId from Defender for Endpoint tables, and Timestamp and "
+                     "ReportId from other Defender tables, so each alert links to the event behind it.",
                      LEARN_CDR),
         },
-        "time_filter": quoted(page, "Match the time filters in your query with the lookback period. "
-                              "Results outside of the lookback period are ignored.", LEARN_CDR),
-        "entity_columns": quoted(page, "You can't select columns that aren't returned by your query.", LEARN_CDR),
+        "time_filter": stated(page, r"time filters in your query with the lookback period",
+                              "Results outside the lookback are not used: match the query's time filter to the "
+                              "lookback.", LEARN_CDR),
+        "entity_columns": stated(page, r"columns that aren't returned by your query",
+                                 "An entity mapping can use only a column the query returns.", LEARN_CDR),
     })
 
 
@@ -337,16 +353,22 @@ def sentinel_limits() -> None:
         "source": LEARN_SENTINEL,
         "read": TODAY,
         "extracted_by": "extract/build_rules.py",
-        "note": "Limits stated in prose on the Sentinel analytics rule pages, each with its sentence.",
-        "query": quoted(scheduled, "The query length should be between 1 and 10,000 characters and can't "
-                        "contain \"`search *`\" or \"`union *`\".", LEARN_SENTINEL + "scheduled-rules-overview"),
-        "schedule_range": quoted(scheduled, "The allowed range for both of these parameters is from **5 minutes** "
-                                 "to **14 days**.", LEARN_SENTINEL + "scheduled-rules-overview"),
-        "lookback_at_least_interval": quoted(create, "Must be longer than or equal to the query interval.",
+        "note": "Limits from the Sentinel analytics rule pages, in our own words, each with its link. No text "
+                "from the pages is copied.",
+        "query": stated(scheduled, r"between 1 and 10,000 characters and can't contain \"`search \*`\" or "
+                        r"\"`union \*`\"", "A scheduled rule's query is 1 to 10,000 characters and cannot use "
+                        "search * or union *.", LEARN_SENTINEL + "scheduled-rules-overview"),
+        "schedule_range": stated(scheduled, r"from \*\*5 minutes\*\* to \*\*14 days\*\*",
+                                 "The query interval and the lookback each run from 5 minutes to 14 days.",
+                                 LEARN_SENTINEL + "scheduled-rules-overview"),
+        "lookback_at_least_interval": stated(create, r"longer than or equal to the query interval",
+                                             "The lookback must be at least as long as the query interval.",
                                              LEARN_SENTINEL + "create-analytics-rules"),
-        "nrt_rules_per_customer": quoted(nrt, "No more than 50 rules can be defined per customer at this time.",
+        "nrt_rules_per_customer": stated(nrt, r"No more than 50 rules can be defined per customer",
+                                         "At most 50 NRT rules per customer.",
                                          LEARN_SENTINEL + "near-real-time-rules"),
-        "nrt_alerts": quoted(nrt, "NRT rules can produce up to 30 single-event alerts.",
+        "nrt_alerts": stated(nrt, r"up to 30 single-event alerts",
+                             "An NRT rule produces at most 30 single-event alerts.",
                              LEARN_SENTINEL + "near-real-time-rules"),
     })
 

@@ -75,7 +75,7 @@ def test_bad_map_fails_for_each_mistake():
     code, lines = run("--control", "IA-2", "--map", str(REFS / "bad-evidence-map.yaml"))
     text = "\n".join(lines)
     assert code == 1
-    for expected in ("AC-13: not a current", "PR.AA-99 is not a current", "method 'email'",
+    for expected in ("AC-13: not a current", "'PR.AA-99' is not a current", "method 'email'",
                      "must be an https URL", "`verified` must be a date", "no `verify` term",
                      "needs an `evidence` list"):
         assert expected in text

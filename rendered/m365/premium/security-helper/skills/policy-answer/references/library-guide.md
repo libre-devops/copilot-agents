@@ -7,7 +7,7 @@ an answer.
 
 ## Replacing the example
 
-1. Delete `policy-example-information-security.md`.
+1. Remove `policy-example-information-security.md`.
 2. Add one Markdown file per policy, named `policy-<short-name>.md`.
 3. Give each file the header lines below, then number every clause.
 4. Run `python scripts/find_clause.py --check-library` and fix every `FAIL`.

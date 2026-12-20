@@ -26,10 +26,40 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
 from factcheck import facts, missing  # noqa: E402
 from timeline import read_header  # noqa: E402
 
 REFERENCES = Path(__file__).resolve().parents[1] / "references"
+MAX_BYTES = inputs.MAX_BYTES
+MAX_LINE = 10_000
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def safe(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def without_long_lines(text: str) -> tuple[str, list[int]]:
+    """The text with every line over MAX_LINE characters blanked, and those line numbers. Long
+    lines are never fed to a regular expression."""
+    lines = text.splitlines()
+    long = [n for n, line in enumerate(lines, 1) if len(line) > MAX_LINE]
+    if not long:
+        return text, []
+    return "\n".join("" if len(line) > MAX_LINE else line for line in lines), long
+
+
+def shown(numbers: list[int]) -> str:
+    more = f" and {len(numbers) - 10} more" if len(numbers) > 10 else ""
+    return ", ".join(str(n) for n in numbers[:10]) + more
 SECTIONS = [
     "What happened",
     "What we know",
@@ -50,7 +80,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        line = f"{level} {where}: {message}"
+        line = safe(f"{level} {where}: {message}")
         if line not in self.lines[level]:
             self.lines[level].append(line)
 
@@ -126,12 +156,28 @@ def meaningful(body: str) -> list[str]:
 
 def check(sources: list[str], draft: str, allowed: list[str], report: Report,
           names: list[str] | None = None) -> None:
+    names = names or [f"{n}" for n in range(1, len(sources) + 1)]
+    before = report.count()
+    kept = []
+    for name, text in zip(names, sources, strict=False):
+        text, long = without_long_lines(text)
+        if long:
+            report.add("CHECK", f"source {name}", f"line(s) {shown(long)} are over {MAX_LINE} characters "
+                       "and are not read: a fact only they hold counts as missing")
+        kept.append(text)
+    draft, long = without_long_lines(draft)
+    if long:
+        report.add("FAIL", "draft", f"line(s) {shown(long)} are over {MAX_LINE} characters, so they "
+                   "cannot be checked: split them")
+    report.passed("line lengths", before)
+    sources = kept
     source = "\n\n".join(sources)
-    for name, text in zip(names or [], sources, strict=False):
+    for name, text in zip(names, sources, strict=False):
         header, _ = read_header(text)
         if header:
-            cited = ", ".join(header.get(k, "").strip() or f"no {k}" for k in ("title", "author", "date"))
-            report.add("INFO", f"source {name}", f"{header.get('kind', 'no kind').strip()}: {cited}")
+            cited = ", ".join(repr(header.get(k, "").strip()) if header.get(k, "").strip() else f"no {k}"
+                              for k in ("title", "author", "date"))
+            report.add("INFO", f"source {name}", f"{header.get('kind', 'no kind').strip()!r}: {cited}")
     found = sections(draft)
 
     before = report.count()
@@ -149,9 +195,10 @@ def check(sources: list[str], draft: str, allowed: list[str], report: Report,
     allowed_keys = {k for token in allowed for kind in facts(token).values() for k in kind}
     for kind, written in missing(source, draft):
         if any(k in allowed_keys for k in facts(written).get(kind, {})):
-            report.add("INFO", "allowed", f"{kind} {written} is not in the source; the writer added it on purpose")
+            report.add("INFO", "allowed", f"{kind} {written!r} is not in the source; the writer added it "
+                       "on purpose")
             continue
-        report.add("FAIL", f"fact {kind}", f"{written} is in the draft but not in the source")
+        report.add("FAIL", f"fact {kind}", f"{written!r} is in the draft but not in the source")
     report.passed("every fact is in the source", before)
 
     before = report.count()
@@ -206,10 +253,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow", action="append", default=[], help="a fact added on purpose")
     args = parser.parse_args(argv)
     try:
-        sources = [Path(p).read_text(encoding="utf-8") for p in args.source]
-        draft = Path(args.draft).read_text(encoding="utf-8")
-    except OSError as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+        sources = [read_text(p) for p in args.source]
+        draft = read_text(args.draft)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(safe(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     report = Report()

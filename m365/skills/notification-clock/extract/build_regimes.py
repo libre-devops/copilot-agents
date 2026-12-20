@@ -32,6 +32,18 @@ EU_LICENCE = (
 )
 UK_LICENCE = "Crown copyright, Open Government Licence v3.0 (legislation.gov.uk)."
 US_LICENCE = "A work of the United States Government, in the public domain."
+# What a late stage needs, where the text says: each phrase must be in the provision.
+GDPR_LATE = {"note": "reasons for the delay are required",
+             "phrase": "shall be accompanied by reasons for the delay"}
+DORA_LATE = {
+    "note": "Article 5(3): the competent authority must be told of the delay, with the reasons, no "
+            "later than the time limit",
+    "phrase": (
+        "shall inform the competent authority thereof without undue delay, but no later than the "
+        "respective time limits for the submission of the notification or report, and shall "
+        "explain the reasons for the delay"
+    ),
+}
 
 
 def cellar(celex: str) -> str:
@@ -80,6 +92,7 @@ REGIMES = [
                 "name": "Notify the supervisory authority",
                 "limits": [{"after": 72, "unit": "hours", "from": "aware"}],
                 "phrase": "not later than 72 hours after having become aware of it",
+                "late": GDPR_LATE,
             }
         ],
         "notes": [
@@ -107,6 +120,7 @@ REGIMES = [
                 "name": "Notify the regulator named in the provision",
                 "limits": [{"after": 72, "unit": "hours", "from": "aware"}],
                 "phrase": "not later than 72 hours after having become aware of it",
+                "late": GDPR_LATE,
             }
         ],
         "notes": [
@@ -177,6 +191,19 @@ REGIMES = [
                     {"after": 4, "unit": "hours", "from": "classified"},
                     {"after": 24, "unit": "hours", "from": "aware"},
                 ],
+                # Article 5(2): classified as major more than 24 hours after awareness, the four
+                # hours from classification replace both limits above.
+                "late_start": {
+                    "anchor": "classified",
+                    "later_than": {"after": 24, "unit": "hours", "from": "aware"},
+                    "limits": [{"after": 4, "unit": "hours", "from": "classified"}],
+                    "provision": "Article 5(2)",
+                    "phrase": (
+                        "shall submit the initial notification within four hours from the "
+                        "classification of the ICT-related incident as a major incident"
+                    ),
+                },
+                "late": DORA_LATE,
                 "phrase": (
                     "within four hours from the classification of the ICT-related incident as a "
                     "major ICT-related incident and no later than 24 hours from the moment the "
@@ -188,12 +215,14 @@ REGIMES = [
                 "name": "Intermediate report",
                 "limits": [{"after": 72, "unit": "hours", "from": "stage:initial-notification"}],
                 "phrase": "at the latest within 72 hours from the submission of the initial notification",
+                "late": DORA_LATE,
             },
             {
                 "id": "final-report",
                 "name": "Final report",
                 "limits": [{"after": 1, "unit": "months", "from": "stage:intermediate-report"}],
                 "phrase": "no later than one month after either the submission of the intermediate report",
+                "late": DORA_LATE,
             },
         ],
         "notes": [
@@ -321,8 +350,11 @@ def build() -> dict:
             if phrase not in text and phrase not in texts[regime["source"]][0]:
                 raise SystemExit(f"{regime['id']}: source phrase not found: {phrase!r}")
         for stage in regime["stages"]:
-            if stage["phrase"] not in provision:
-                raise SystemExit(f"{regime['id']} {stage['id']}: phrase not in the text: {stage['phrase']!r}")
+            phrases = [stage["phrase"]]
+            phrases += [stage[k]["phrase"] for k in ("late", "late_start") if k in stage]
+            for phrase in phrases:
+                if phrase not in provision:
+                    raise SystemExit(f"{regime['id']} {stage['id']}: phrase not in the text: {phrase!r}")
         for phrase in regime["note_phrases"]:
             if phrase not in provision:
                 raise SystemExit(f"{regime['id']}: note phrase not in the text: {phrase!r}")

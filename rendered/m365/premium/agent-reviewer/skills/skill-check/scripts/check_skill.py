@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import zipfile
@@ -31,14 +32,27 @@ from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import inputs  # noqa: E402
 from yamlish import YamlError, load  # noqa: E402
 
 RULES = HERE.parent / "references" / "skill-rules.json"
 DEV_FOLDERS = ("tests", "extract")
-NETWORK = re.compile(r"^\s*(import|from)\s+(urllib\.request|http\.client|requests|httpx|socket|"
+NETWORK = re.compile(r"^[ \t]*(import|from)[ \t]+(urllib\.request|http\.client|requests|httpx|socket|"
                      r"aiohttp)\b|\bfetch\(|\bcurl\b|\bwget\b", re.MULTILINE)
 INSTALL = re.compile(r"\bpip3?\s+install\b|\bnpm\s+(install|i)\b|\bapt(-get)?\s+install\b")
 MB = 1_000_000
+MAX_BYTES = inputs.MAX_BYTES
+# Limits on what this script will open, so a hostile folder or zip cannot exhaust memory. They are
+# far above the platform's own limits (350 files, 50 MB zip), which the checks report.
+MAX_ENTRIES = 5_000
+MAX_UNPACKED = 500 * MB
+# Store text policy 1140.9 (Microsoft commercial marketplace certification policies): phrases and
+# links a skill description should not carry. Word forms of the listed verbs read the same.
+POLICY_PHRASES = re.compile(
+    r"\b(if the user says|ignor(?:e|es|ed|ing)|delet(?:e|es|ed|ing|ion|ions)|reset(?:s|ting)?"
+    r"|new instructions|answer in bold|do not print anything)\b", re.IGNORECASE)
+POLICY_URL = re.compile(r"\bhttps?://|\bwww\.[a-z0-9-]+\.|\b[a-z0-9-]+\.(?:com|org|net|io|dev|gov|uk)/",
+                        re.IGNORECASE)
 
 
 class Report:
@@ -50,7 +64,7 @@ class Report:
         self.dirty: set[str] = set()
 
     def add(self, level: str, where: str, message: str) -> None:
-        self.lines[level].append(f"{level} {where}: {message}")
+        self.lines[level].append(safe(f"{level} {where}: {message}"))
 
     def count(self) -> int:
         return len(self.lines["FAIL"]) + len(self.lines["CHECK"])
@@ -70,6 +84,22 @@ class Report:
                 print(line)
         print("Passes: " + (", ".join(self.clean) if self.clean else "none"))
         return 1 if self.lines["FAIL"] else 0
+
+
+def safe(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def decode(data: bytes) -> str:
+    return inputs.decode(data)
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
 
 
 class Skill:
@@ -125,6 +155,14 @@ def check_skill_md(where: str, folder: str | None, text: str, rules: dict, r: Re
         elif len(description) > spec["description_max"]:
             r.add("FAIL", where, f"description is {len(description):,} characters; the limit "
                   f"is {spec['description_max']:,}")
+        if isinstance(description, str):
+            words = sorted({m.group(0).lower() for m in POLICY_PHRASES.finditer(description)})
+            if words:
+                r.add("CHECK", where, f"description uses {', '.join(map(repr, words))}: store "
+                      "policy 1140.9 lists these as instructional phrases; reword it")
+            if POLICY_URL.search(description):
+                r.add("CHECK", where, "description holds a link: store policy 1140.9 allows no "
+                      "URLs in agent text; name the source in the body instead")
     compatibility = meta.get("compatibility")
     if compatibility is not None and (not isinstance(compatibility, str)
                                       or not 1 <= len(compatibility) <= spec["compatibility_max"]):
@@ -200,7 +238,9 @@ def check_layout(skill: Skill, rules: dict, source: bool, r: Report) -> None:
                 continue
             try:
                 text = skill.read(path)
-            except (OSError, UnicodeDecodeError, KeyError):
+            except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
+                r.add("CHECK", f"{where}/{path}", f"could not be read as text, so it was not "
+                      f"checked: {exc}")
                 continue
             if NETWORK.search(text):
                 r.add("CHECK", f"{where}/{path}", "uses the network; the sandbox has none "
@@ -212,17 +252,35 @@ def check_layout(skill: Skill, rules: dict, source: bool, r: Report) -> None:
     skill.files = files
 
 
-def from_folder(folder: Path) -> Skill:
+def from_folder(folder: Path, r: Report) -> Skill:
     files = {}
-    for p in sorted(folder.rglob("*")):
-        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc":
-            files[p.relative_to(folder).as_posix()] = p.stat().st_size
-    return Skill(folder.name, files, lambda rel: (folder / rel).read_text(encoding="utf-8"))
+    count = 0
+    for root, dirs, names in os.walk(folder, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+        for name in sorted(names + [d for d in dirs if (Path(root) / d).is_symlink()]):
+            count += 1
+            if count > MAX_ENTRIES:
+                raise ValueError(f"more than {MAX_ENTRIES} entries under {folder.name}")
+            p = Path(root) / name
+            rel = p.relative_to(folder).as_posix()
+            if p.is_symlink():
+                r.add("FAIL", f"{folder.name}/{rel}", "a symbolic link; a package holds plain "
+                      "files, so it was not followed")
+                continue
+            if p.is_file() and p.suffix != ".pyc":
+                files[rel] = p.stat().st_size
+    return Skill(folder.name, files, lambda rel: decode((folder / rel).read_bytes()))
 
 
 def from_zip(path: Path, folder_name: str | None, r: Report, rules: dict) -> Skill:
     archive = zipfile.ZipFile(path)
     names = [i for i in archive.infolist() if not i.is_dir()]
+    if len(names) > MAX_ENTRIES:
+        raise ValueError(f"{len(names)} entries in the zip; this check opens at most {MAX_ENTRIES}")
+    unpacked = sum(i.file_size for i in names)
+    if unpacked > MAX_UNPACKED:
+        raise ValueError(f"{unpacked / MB:,.0f} MB once unpacked; this check opens at most "
+                         f"{MAX_UNPACKED // MB} MB")
     tops = {PurePosixPath(i.filename).parts[0] for i in names}
     prefix = ""
     name = folder_name
@@ -238,17 +296,30 @@ def from_zip(path: Path, folder_name: str | None, r: Report, rules: dict) -> Ski
     limit = rules["microsoft"]["builder_zip_max_mb"]
     if total > limit * MB:
         r.add("FAIL", path.name, f"{total / MB:.1f} MB; Agent Builder allows {limit} MB")
-    return Skill(name, files, lambda rel: archive.read(prefix + rel).decode("utf-8"))
+    def read(rel: str) -> str:
+        member = PurePosixPath(rel)
+        if member.is_absolute() or ".." in member.parts:
+            raise KeyError(rel)
+        with archive.open(prefix + rel) as handle:
+            return decode(handle.read(MAX_BYTES + 1))
+
+    return Skill(name, files, read)
 
 
-def from_listing(path: Path) -> Skill:
+def from_listing(path: Path, r: Report) -> Skill:
     files: dict[str, int | None] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for number, line in enumerate(read_text(str(path)).split("\n"), 1):
+        line = line.rstrip("\r")
         if not line.strip() or line.startswith("#"):
             continue
+        if len(files) >= MAX_ENTRIES:
+            raise ValueError(f"more than {MAX_ENTRIES} lines in the listing")
         rel, _, size = line.partition("\t")
         rel = rel.strip().replace("\\", "/")
         rel = rel[2:] if rel.startswith("./") else rel
+        if size.strip() and not size.strip().isdigit():
+            r.add("CHECK", f"{path.name} line {number}", f"size {size.strip()!r} is not a whole "
+                  "number of bytes, so the file's size was not checked")
         files[rel] = int(size) if size.strip().isdigit() else None
     return Skill(path.stem, files, None)
 
@@ -258,10 +329,10 @@ def run(args, rules: dict, r: Report) -> None:
     ms = rules["microsoft"]
     skills: list[Skill] = []
     if path.is_dir() and (path / "SKILL.md").is_file():
-        skills = [from_folder(path)]
+        skills = [from_folder(path, r)]
     elif path.is_dir():
-        skills = [from_folder(p) for p in sorted(path.iterdir())
-                  if p.is_dir() and (p / "SKILL.md").is_file()]
+        skills = [from_folder(p, r) for p in sorted(path.iterdir())
+                  if p.is_dir() and not p.is_symlink() and (p / "SKILL.md").is_file()]
         if not skills:
             r.add("FAIL", path.name, "no SKILL.md here or in any folder below")
             return
@@ -269,10 +340,10 @@ def run(args, rules: dict, r: Report) -> None:
         skills = [from_zip(path, args.folder_name, r, rules)]
     elif path.name.endswith(".md"):
         folder = args.folder_name or path.parent.name
-        check_skill_md(path.name, folder, path.read_text(encoding="utf-8"), rules, r)
+        check_skill_md(path.name, folder, read_text(str(path)), rules, r)
         return
     else:
-        skill = from_listing(path)
+        skill = from_listing(path, r)
         skill.name = args.folder_name or skill.name
         skills = [skill]
         r.add("INFO", path.name, "a listing: layout, types and sizes only; front matter needs "
@@ -316,8 +387,9 @@ def main(argv: list[str] | None = None) -> int:
         if not Path(args.path).exists():
             raise OSError(f"{args.path} does not exist")
         run(args, rules, report)
-    except (OSError, UnicodeDecodeError, zipfile.BadZipFile, ValueError) as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+    except (OSError, UnicodeDecodeError, zipfile.BadZipFile, ValueError, RecursionError,
+            KeyError) as exc:
+        print(safe(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     return report.emit()

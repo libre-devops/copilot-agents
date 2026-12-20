@@ -65,8 +65,8 @@
    ".sh",
    ".bash"
   ],
-  "sandbox_network": "The sandbox has no network access at runtime, except during browser use.",
-  "sandbox_package_install": "Not supported. A skill can't install packages at runtime."
+  "sandbox_network": "scripts cannot reach the network at run time, except for browser use",
+  "sandbox_package_install": "scripts cannot install packages at run time"
  },
  "agent_skills": {
   "fields": [

@@ -6,6 +6,9 @@ app manifest, package, skills) and **Microsoft Security Copilot** agent manifest
 
 **For** agent makers before they share, and admins approving agents built in the organisation.
 
+**Status:** not yet run in a Microsoft 365 tenant. Its skill scripts are tested locally with
+Python and have not yet run in Copilot's skill sandbox.
+
 ## What it does
 
 - Finds what can hurt first: unscoped data reach (a `OneDriveAndSharePoint` capability with no

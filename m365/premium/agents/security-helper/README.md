@@ -5,6 +5,9 @@ what the policies say, whether a message looks like phishing, and which sensitiv
 
 **For** every employee, and the service desk.
 
+**Status:** not yet run in a Microsoft 365 tenant. Its skill scripts are tested locally with
+Python and have not yet run in Copilot's skill sandbox.
+
 ## What it does
 
 - Answers policy questions only from the organisation's policy clauses, from its policy library
@@ -31,6 +34,8 @@ need that licence, and a user without it cannot use the agent at all.
 
 In store mode the scopes are left out, so each capability reads everything the user can reach. In
 org mode the profile's `m365.scopes` fill them. See [docs/editions.md](../../../../docs/editions.md).
+
+Web search is limited to Microsoft's Office support pages and the Microsoft Purview documentation.
 
 ## Skills
 

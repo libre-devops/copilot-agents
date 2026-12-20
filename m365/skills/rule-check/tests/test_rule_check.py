@@ -37,7 +37,7 @@ def test_bad_xdr_rule():
     code, out = run(str(REFS / "bad-xdr-rule.yaml"))
     assert code == 1
     for text in ("'critical' is not one of", "recomended_actions: is not a key here: did you mean recommended_actions?",
-                 "has a comment", "doesn't use joins", "reads 2 tables",
+                 "has a comment", "cannot use join, union or externaldata", "reads 2 tables",
                  "AccountName is not in the query's output", "no metadata block", "the output has no ReportId",
                  "T1105 sits under CommandAndControl"):
         assert text in out, text
@@ -76,7 +76,7 @@ def test_schedule_out_of_range(tmp_path):
     path = tmp_path / "rule.yaml"
     path.write_text(rule.replace("queryFrequency: 1h", "queryFrequency: 1m"), encoding="utf-8")
     code, out = run(str(path))
-    assert code == 1 and "from **5 minutes** to **14 days**" in out
+    assert code == 1 and "from 5 minutes to 14 days" in out
 
 
 def test_nrt_table_must_be_supported(tmp_path):

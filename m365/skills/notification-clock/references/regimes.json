@@ -19,7 +19,11 @@
               "from": "aware"
             }
           ],
-          "phrase": "not later than 72 hours after having become aware of it"
+          "phrase": "not later than 72 hours after having become aware of it",
+          "late": {
+            "note": "reasons for the delay are required",
+            "phrase": "shall be accompanied by reasons for the delay"
+          }
         }
       ],
       "notes": [
@@ -52,7 +56,11 @@
               "from": "aware"
             }
           ],
-          "phrase": "not later than 72 hours after having become aware of it"
+          "phrase": "not later than 72 hours after having become aware of it",
+          "late": {
+            "note": "reasons for the delay are required",
+            "phrase": "shall be accompanied by reasons for the delay"
+          }
         }
       ],
       "notes": [
@@ -147,7 +155,28 @@
               "from": "aware"
             }
           ],
-          "phrase": "within four hours from the classification of the ICT-related incident as a major ICT-related incident and no later than 24 hours from the moment the financial entity has become aware of the ICT-related incident"
+          "phrase": "within four hours from the classification of the ICT-related incident as a major ICT-related incident and no later than 24 hours from the moment the financial entity has become aware of the ICT-related incident",
+          "late": {
+            "note": "Article 5(3): the competent authority must be told of the delay, with the reasons, no later than the time limit",
+            "phrase": "shall inform the competent authority thereof without undue delay, but no later than the respective time limits for the submission of the notification or report, and shall explain the reasons for the delay"
+          },
+          "late_start": {
+            "anchor": "classified",
+            "later_than": {
+              "after": 24,
+              "unit": "hours",
+              "from": "aware"
+            },
+            "limits": [
+              {
+                "after": 4,
+                "unit": "hours",
+                "from": "classified"
+              }
+            ],
+            "provision": "Article 5(2)",
+            "phrase": "shall submit the initial notification within four hours from the classification of the ICT-related incident as a major incident"
+          }
         },
         {
           "id": "intermediate-report",
@@ -159,7 +188,11 @@
               "from": "stage:initial-notification"
             }
           ],
-          "phrase": "at the latest within 72 hours from the submission of the initial notification"
+          "phrase": "at the latest within 72 hours from the submission of the initial notification",
+          "late": {
+            "note": "Article 5(3): the competent authority must be told of the delay, with the reasons, no later than the time limit",
+            "phrase": "shall inform the competent authority thereof without undue delay, but no later than the respective time limits for the submission of the notification or report, and shall explain the reasons for the delay"
+          }
         },
         {
           "id": "final-report",
@@ -171,7 +204,11 @@
               "from": "stage:intermediate-report"
             }
           ],
-          "phrase": "no later than one month after either the submission of the intermediate report"
+          "phrase": "no later than one month after either the submission of the intermediate report",
+          "late": {
+            "note": "Article 5(3): the competent authority must be told of the delay, with the reasons, no later than the time limit",
+            "phrase": "shall inform the competent authority thereof without undue delay, but no later than the respective time limits for the submission of the notification or report, and shall explain the reasons for the delay"
+          }
         }
       ],
       "notes": [

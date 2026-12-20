@@ -159,6 +159,22 @@ every deadline says "confirm with your legal team", and no dash characters other
 
 ## 4. Knowledge
 
+In the **Knowledge** section choose **Enter URL** and add each of these, pressing Enter
+after each one. Agent Builder allows four public website URLs, each at most two path
+levels and with no query string, which is what these were written to fit.
+
+1. `https://eur-lex.europa.eu`
+2. `https://www.legislation.gov.uk`
+3. `https://www.ecfr.gov`
+4. `https://www.sec.gov`
+
+Leave **Search all websites** off. These agents are scoped on purpose.
+
+> Scoped web search reads **only what Bing indexes** for those sites. It cannot reach an
+> intranet, an authenticated site, or a private repository. If your standards are not
+> publicly indexed, this agent will find nothing and answer from model knowledge instead.
+> Swap the capability in your profile: see `docs/knowledge.md`.
+
 The package reads all SharePoint and OneDrive content each user can open. To scope
 it, list URLs under `m365.scopes.sharepoint` in an org-mode profile.
 
@@ -185,9 +201,9 @@ Turn on these **Work content** sources and leave the rest off:
 Agent Builder takes one zip per skill, with `SKILL.md` at the root of the zip and no
 enclosing folder, up to 50 MB. Build the zips with `just package default`, then upload each of these:
 
-- `dist/default/m365/skills/incident-brief-1.1.zip` (incident-brief)
-- `dist/default/m365/skills/stakeholder-messages-1.0.zip` (stakeholder-messages)
-- `dist/default/m365/skills/notification-clock-1.0.zip` (notification-clock)
+- `dist/default/m365/skills/incident-brief-1.2.zip` (incident-brief)
+- `dist/default/m365/skills/stakeholder-messages-1.1.zip` (stakeholder-messages)
+- `dist/default/m365/skills/notification-clock-1.1.zip` (notification-clock)
 
 Skills cannot be reused across agents, so upload them again for every agent that lists
 them. In a tenant with Purview Information Barriers, users cannot add skills: an admin
@@ -206,7 +222,7 @@ Set the default response mode to **Auto**.
 
 Leave this **off**. It is off deliberately: an agent that cannot draw on its own knowledge of HCL or JSON cannot write either, and the instructions already make the house standard win where the two disagree. Note that Agent Builder describes this as prioritising your sources, not blocking model knowledge, which it cannot fully do.
 
-## 9. Starter prompts  (6/12)
+## 9. Starter prompts  (8/12)
 
 **1. Brief my manager**
 
@@ -243,7 +259,21 @@ Draft a customer holding statement for legal review from this brief.
 **6. Notification deadlines**
 
 ```text
-We became aware of this breach at 09:30 UTC today. Which notification deadlines could apply?
+We became aware of a personal data breach at 09:30 UTC today. When are the GDPR and NIS2 deadlines?
+```
+
+**7. Brief from our records**
+
+Needs `TeamsMessages`, `OneDriveAndSharePoint`: leave it out if that is off.
+
+```text
+Brief my manager on our latest incident from its channel, meetings and records.
+```
+
+**8. What a brief needs**
+
+```text
+What goes in a manager brief, and what do you need from me to write one?
 ```
 
 ## 10. About this agent

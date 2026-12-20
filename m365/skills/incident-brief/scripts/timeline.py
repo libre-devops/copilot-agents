@@ -21,8 +21,10 @@ Usage:
     python scripts/timeline.py SOURCE [SOURCE ...] [--tz ZONE] [--out FILE] [--gap-hours 24]
 
 Writes a Markdown table (time in UTC, event, source, kind, author, time as written) to `--out`, or
-prints it first. The FAIL, CHECK and INFO lines and the Passes line always come last. Exit 0 with
-no FAIL, 1 with any FAIL, 2 when a file cannot be read or written.
+prints it first. The FAIL, CHECK and INFO lines and the Passes line always come last. A date or
+time that is not a real one (31 Feb, 25:10) and a line over 10,000 characters are CHECKs, and the
+line is left out. Files may be UTF-8 or UTF-16 with a byte order mark. Exit 0 with no FAIL, 1 with
+any FAIL, 2 when a file cannot be read or written.
 """
 from __future__ import annotations
 
@@ -33,6 +35,11 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
+
+MAX_BYTES = inputs.MAX_BYTES
+MAX_LINE = 10_000
 KINDS = ("channel", "meeting", "mail", "record", "report", "note", "ticket")
 REQUIRED = ("kind", "title", "author", "date")
 HEADER_KEYS = (*REQUIRED, "zone")
@@ -72,6 +79,18 @@ STOP_WORDS = {"a", "an", "the", "at", "on", "in", "of", "to", "was", "were", "is
               "by", "for", "utc", "gmt"}
 
 
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def safe(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
 class Report:
     """Collects findings and prints them in a fixed order: FAIL, CHECK, INFO, then Passes."""
 
@@ -80,7 +99,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        line = f"{level} {where}: {message}"
+        line = safe(f"{level} {where}: {message}")
         if line not in self.lines[level]:
             self.lines[level].append(line)
 
@@ -171,18 +190,18 @@ def zone_from_text(value: str) -> tuple[dt.tzinfo, str]:
     if match:
         minutes = int(match.group(2)) * 60 + int(match.group(3) or 0)
         if minutes > 14 * 60:
-            raise ValueError(f"{text} is more than 14 hours from UTC")
+            raise ValueError(f"{text!r} is more than 14 hours from UTC")
         sign = -1 if match.group(1) == "-" else 1
         return dt.timezone(dt.timedelta(minutes=sign * minutes)), text
     if text.upper() in AMBIGUOUS:
-        raise ValueError(f"{text} can mean more than one zone")
+        raise ValueError(f"{text!r} can mean more than one zone")
     if text.upper() in ZONES:
         return dt.timezone(dt.timedelta(minutes=ZONES[text.upper()])), text.upper()
     try:
         from zoneinfo import ZoneInfo
         return ZoneInfo(text), text
     except (ImportError, KeyError, ValueError, OSError) as exc:
-        raise ValueError(f"{text} is not a zone name this Python knows (it may have no time zone "
+        raise ValueError(f"{text!r} is not a zone name this Python knows (it may have no time zone "
                          "data): give an offset such as +01:00") from exc
 
 
@@ -238,6 +257,34 @@ def read_time(line: str):
     return None
 
 
+def unreal(line: str, year: int | None) -> tuple[str, str] | None:
+    """A date or a time on the line that cannot be a real one, as ("date" or "time", text), or None."""
+    for match in ISO_STAMP.finditer(line):
+        try:
+            dt.date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return "date", match.group(0)
+        if int(match.group(4)) > 23 or int(match.group(5)) > 59 or int(match.group(6) or 0) > 59:
+            return "time", match.group(0)
+    for match in ISO_DATE.finditer(line):
+        try:
+            dt.date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return "date", match.group(0)
+    # With no year known, a leap year lets 29 February through.
+    for pattern, day_group, month_group in ((DAY_MONTH, 1, 2), (MONTH_DAY, 2, 1)):
+        for match in pattern.finditer(line):
+            try:
+                dt.date(int(match.group(3) or year or 2000), MONTHS[match.group(month_group).lower()],
+                        int(match.group(day_group)))
+            except ValueError:
+                return "date", match.group(0)
+    for match in CLOCK.finditer(line):
+        if int(match.group(1)) > 23 or int(match.group(2)) > 59 or int(match.group(3) or 0) > 59:
+            return "time", match.group(0)
+    return None
+
+
 def clean_event(line: str, spans: list[tuple[int, int]]) -> str:
     for start, end in sorted(spans, reverse=True):
         line = line[:start] + "\x00" + line[end:]
@@ -245,7 +292,8 @@ def clean_event(line: str, spans: list[tuple[int, int]]) -> str:
     line = re.sub(r"\b(?:at|on)\s+\x00", "\x00", line, flags=re.I)
     line = re.sub(r"\x00(?:[\s,]*\x00)*", " ", line)
     line = re.sub(r"^[\s\-*|\[\]().,:;\u2013\u2014]+", "", line)
-    line = re.sub(r"[\s\-|\[\](,:;\u2013\u2014]+$", "", line)
+    # rstrip, not a regular expression anchored at the end, which rescans a long run at every start.
+    line = line.rstrip(" \t\r\n\f\v-|[](,:;\u2013\u2014")
     return re.sub(r"\s+([,.;:])", r"\1", " ".join(line.split()))
 
 
@@ -269,7 +317,7 @@ def stamp(when: dt.datetime) -> str:
 
 def load(path: Path, report: Report) -> Source | None:
     """Read one source file and its header. Raises OSError when the file cannot be read."""
-    text = path.read_text(encoding="utf-8")
+    text = read_text(str(path))
     name = path.name
     header, body = read_header(text)
     if header is None:
@@ -279,12 +327,12 @@ def load(path: Path, report: Report) -> Source | None:
     problems = [f"no '{key}'" for key in REQUIRED if not header.get(key, "").strip()]
     kind = header.get("kind", "").strip().lower()
     if kind and kind not in KINDS:
-        problems.append(f"kind '{kind}' is not one of {', '.join(KINDS)}")
+        problems.append(f"kind {kind!r} is not one of {', '.join(KINDS)}")
     source = Source(name=name, header=header, body=body)
     if header.get("date", "").strip():
         found = find_date(header["date"])
         if found is None:
-            problems.append(f"date '{header['date']}' is not a date it reads: write 18 Dec 2026 "
+            problems.append(f"date {header['date']!r} is not a date it reads: write 18 Dec 2026 "
                             "or 2026-12-18")
         else:
             source.date = found[0]
@@ -303,10 +351,22 @@ def entries_of(source: Source, default: tuple[dt.tzinfo, str] | None, report: Re
     day = source.date
     unzoned: list[int] = []
     for number, raw in source.body:
-        line = LIST_MARKER.sub("", raw)
+        if len(raw) > MAX_LINE:
+            report.add("CHECK", f"{source.name} line {number}", f"over {MAX_LINE} characters, so it is "
+                       "not read: split it if it holds an event")
+            continue
+        line = LIST_MARKER.sub("", safe(raw.replace("\t", " ")))
         if not line.strip() or line.strip().startswith("```"):
             continue
+        bad = unreal(line, day.year if day else None)
         timed = read_time(line)
+        if bad and (timed is None or bad[0] == "date"):
+            report.add("CHECK", f"{source.name} line {number}", f"{bad[1]!r} is not a real {bad[0]}, so "
+                       "the line is left out: correct it in the source")
+            continue
+        if bad:
+            report.add("CHECK", f"{source.name} line {number}", f"{bad[1]!r} looks like a time but is "
+                       "not one: the line is read from its other time")
         if timed is None:
             found = find_date(line, day.year if day else None)
             if found:
@@ -380,8 +440,8 @@ def check(paths: list[Path], tz_arg: str | None, gap_hours: float, report: Repor
             report.add("CHECK", source.name, "no line holds a clock time, so the source adds "
                        "nothing to the timeline")
         header = source.header
-        report.add("INFO", source.name, f"{header['kind']} '{header['title']}' by {header['author']}, "
-                   f"{header['date']}: entries {len(found)}, lines with no time left out {source.untimed}")
+        report.add("INFO", source.name, f"{header['kind']!r} {header['title']!r} by {header['author']!r}, "
+                   f"{header['date']!r}: entries {len(found)}, lines with no time left out {source.untimed}")
     report.passed("time zones", before)
 
     before = report.count()
@@ -413,8 +473,8 @@ def check(paths: list[Path], tz_arg: str | None, gap_hours: float, report: Repor
         hint = ", a whole number of hours, which is often a time zone read wrongly" if (
             apart.total_seconds() % 3600 == 0) else ""
         report.add("CHECK", "same event", f"{first.event[:60]!r} is at {stamp(first.when)} UTC in "
-                   f"'{first.source.header['title']}' and {stamp(last.when)} UTC in "
-                   f"'{last.source.header['title']}': {duration(apart)} apart{hint}")
+                   f"{first.source.header['title']!r} and {stamp(last.when)} UTC in "
+                   f"{last.source.header['title']!r}: {duration(apart)} apart{hint}")
     report.passed("same event at the same time", before)
 
     before = report.count()
@@ -443,7 +503,7 @@ def check(paths: list[Path], tz_arg: str | None, gap_hours: float, report: Repor
 
 
 def cell(text: str) -> str:
-    return text.replace("|", "\\|").strip()
+    return safe(text).replace("|", "\\|").strip()
 
 
 def table(entries: list[Entry]) -> str:
@@ -467,8 +527,8 @@ def main(argv: list[str] | None = None) -> int:
     report = Report()
     try:
         entries = check([Path(p) for p in args.sources], args.tz, args.gap_hours, report)
-    except (OSError, UnicodeDecodeError) as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(safe(f"FAIL file: cannot read it: {exc}"))
         print("Passes: none")
         return 2
     output = table(entries)

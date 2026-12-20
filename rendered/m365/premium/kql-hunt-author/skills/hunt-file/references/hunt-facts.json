@@ -5,7 +5,7 @@
  "days": {
   "default": 30,
   "isoc": 90,
-  "quote": "Advanced hunting is a query-based threat hunting tool that you use to explore up to 30 days of raw Defender data, or up to 90 days of supported data with an eligible Integrated Security Operations Center (ISOC) license."
+  "fact": "Advanced hunting reads up to 30 days of Defender data, or up to 90 days of supported data with an eligible ISOC licence."
  },
  "technique_tactics": {
   "source": "https://github.com/Azure/Azure-Sentinel/blob/master/.script/tests/detectionTemplateSchemaValidation/Models/ModelValidationAttributes/KillChainTechniquesHelper.cs",

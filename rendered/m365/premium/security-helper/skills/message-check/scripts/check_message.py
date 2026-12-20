@@ -15,6 +15,14 @@ Usage:
     python scripts/check_message.py - < message.txt
     python scripts/check_message.py --fields FIELDS.json [--org-domain example.com ...]
 
+Links are read in every form a pasted message carries them: HTML anchors, Markdown
+`[text](url)`, the `text <url>` form Outlook writes in plain text, and bare addresses. A link whose
+text shows one domain and opens another is a FAIL.
+
+Input is data and may be hostile: the file is read as UTF-8 or UTF-16 (with or without a byte
+order mark) up to 5,000,000 bytes, every pattern is bounded so it cannot run away, and control
+characters in anything echoed are escaped, so a message cannot add a line of its own to the output.
+
 Prints FAIL (a red flag), CHECK (a weaker sign, for a person to judge) and INFO lines, then a
 Passes line. Exit 0 with no FAIL, 1 with any FAIL, 2 when the file cannot be read.
 """
@@ -22,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import codecs
+import contextlib
 import email
 import email.policy
 import ipaddress
@@ -32,12 +41,28 @@ import unicodedata
 from email.utils import getaddresses, parseaddr
 from html.parser import HTMLParser
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
 from urllib.parse import urlsplit
 
 REFERENCES = Path(__file__).resolve().parents[1] / "references"
-URL = re.compile(r"\b(?:https?|ftp)://[^\s<>\"')\]]+", re.IGNORECASE)
-DOMAINISH = re.compile(r"^(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?:[/:?#].*)?$", re.I)
-EMAIL_IN_TEXT = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
+MAX_BYTES = inputs.MAX_BYTES
+# The most of one body part the checks read; the rest is reported as a CHECK, never dropped quietly.
+MAX_PART = 1_000_000
+URL = re.compile(r"\b(?:https?|ftp)://[^\s<>\"')\]]{1,2000}", re.IGNORECASE)
+# A link text that is a domain or an address and nothing else, such as "login.example.com/reset".
+DOMAINISH = re.compile(r"(?:https?://)?(?:www\.)?((?:[\w-]{1,63}\.){1,10}[\w-]{2,63})(?:[/:?#]\S{0,2000})?",
+                       re.I)
+# A web address written inside a longer link text, such as "Sign in at https://login.example.com".
+URL_IN_TEXT = re.compile(r"(?:https?://|www\.)((?:[\w-]{1,63}\.){1,10}[\w-]{2,63})", re.I)
+EMAIL_IN_TEXT = re.compile(r"[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){1,10})")
+MARKDOWN_LINK = re.compile(r"\[([^\[\]\n]{0,500})\]\([ \t]{0,5}<?([^\s()<>]{1,2000})>?"
+                           r"(?:[ \t]{1,5}\"[^\"\n]{0,200}\")?[ \t]{0,5}\)")
+ANGLE_URL = re.compile(r"<((?:https?|ftp)://[^\s<>]{1,2000})>", re.I)
+SCHEME = re.compile(r"[a-z][a-z0-9+.-]{0,30}:", re.I)
+TAG = re.compile(r"<[^<>]{0,2000}>")
+LOOKS_HTML = re.compile(r"<(?:a\s[^<>]{0,2000}href|html|body|p|div|br|table|span|font)\b", re.I)
 HEADER_LINE = re.compile(r"^[A-Za-z][A-Za-z0-9-]*:\s")
 FIELDS = ("from", "from_name", "reply_to", "to", "subject", "received", "body", "links", "attachments")
 SAFE_NOTE = "A check that found nothing does not make the message safe."
@@ -51,6 +76,32 @@ CYRILLIC = str.maketrans({
     "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y",
     "\u0445": "x", "\u0456": "i", "\u0458": "j", "\u0455": "s", "\u0501": "d", "\u04bb": "h",
 })
+
+
+def escape(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def depth(value, limit: int = 20) -> bool:
+    """True when JSON nests no deeper than `limit`."""
+    stack = [(value, 1)]
+    while stack:
+        item, level = stack.pop()
+        if level > limit:
+            return False
+        if isinstance(item, dict):
+            stack.extend((v, level + 1) for v in item.values())
+        elif isinstance(item, list):
+            stack.extend((v, level + 1) for v in item)
+    return True
 
 
 def skeleton(host: str) -> str:
@@ -76,7 +127,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        line = f"{level} {where}: {message}"
+        line = escape(f"{level} {where}: {message}")
         if line not in self.lines[level]:
             self.lines[level].append(line)
 
@@ -181,21 +232,31 @@ class LinkParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.links: list[tuple[str, str]] = []
+        self.visible: list[str] = []
         self._href: str | None = None
         self._text: list[str] = []
 
     def handle_starttag(self, tag, attrs):
         if tag.lower() == "a":
+            self.close()
             self._href = dict(attrs).get("href") or ""
             self._text = []
+        elif tag.lower() in ("br", "p", "div", "tr", "li"):
+            self.visible.append("\n")
 
     def handle_data(self, data):
+        self.visible.append(data)
         if self._href is not None:
             self._text.append(data)
 
     def handle_endtag(self, tag):
-        if tag.lower() == "a" and self._href is not None:
-            self.links.append((self._href.strip(), " ".join("".join(self._text).split())))
+        if tag.lower() == "a":
+            self.close()
+
+    def close(self) -> None:
+        """Record the open anchor, if any: also used at the end, for an anchor never closed."""
+        if self._href is not None:
+            self.links.append((self._href.strip(), " ".join("".join(self._text).split())[:500]))
             self._href = None
 
 
@@ -237,7 +298,7 @@ def check_sender(from_name: str, from_addr: str, reply_to: list[str], org: list[
     before = report.count()
     from_domain = from_addr.rpartition("@")[2].lower() if "@" in from_addr else ""
     if from_name:
-        shown = EMAIL_IN_TEXT.search(from_name)
+        shown = EMAIL_IN_TEXT.search(from_name[:1000])
         if shown and shown.group(0).lower() != from_addr.lower():
             report.add("FAIL", "From", f"the display name shows {shown.group(0)} but the message is "
                        f"from {from_addr}")
@@ -287,24 +348,89 @@ def check_authentication(message, report: Report) -> None:
     report.passed("authentication results", before)
 
 
-def check_links(parts, org: list[str], report: Report, listed: list[tuple[str, str]] | None = None) -> None:
-    before = report.count()
-    links: list[tuple[str, str]] = list(listed or [])
+def text_links(text: str) -> list[tuple[str, str]]:
+    """Links written in text: Markdown, Outlook's `text <url>` form, and bare addresses."""
+    found = [(m.group(2), " ".join(m.group(1).split())) for m in MARKDOWN_LINK.finditer(text)]
+    for match in ANGLE_URL.finditer(text):
+        before = text[max(0, match.start() - 500):match.start()].rstrip(" \t")
+        token = before.split()[-1] if before.split() and not before.endswith("\n") else ""
+        found.append((match.group(1), token))
+    found.extend((u, "") for u in URL.findall(text))
+    return found
+
+
+def is_html(content_type: str, text: str) -> bool:
+    return content_type == "text/html" or bool(LOOKS_HTML.search(text))
+
+
+def extract_links(parts, report: Report) -> list[tuple[str, str]]:
+    """Every (target, text shown) pair in the parts, in every form a pasted message carries."""
+    links: list[tuple[str, str]] = []
     for content_type, text in parts:
-        if content_type == "text/html":
+        if len(text) > MAX_PART:
+            report.add("CHECK", "message", f"a part of {len(text):,} characters is longer than "
+                       f"{MAX_PART:,}: only the first {MAX_PART:,} are checked, so read the rest")
+            text = text[:MAX_PART]
+        if is_html(content_type, text):
             parser = LinkParser()
             parser.feed(text)
+            parser.close()
             links.extend(parser.links)
-            links.extend((u, "") for u in URL.findall(re.sub(r"<[^>]+>", " ", text)))
+            links.extend(text_links("".join(parser.visible)))
         else:
-            links.extend((u, "") for u in URL.findall(text))
+            links.extend(text_links(text))
+    return links
+
+
+def target(href: str) -> str:
+    """An address as a browser reads it: one with no scheme is taken as a web address."""
+    href = href.strip()
+    if SCHEME.match(href) or href.startswith(("#", "/", "?")):
+        return href
+    return "//" + href
+
+
+def shown_domain(shown: str) -> str | None:
+    """The domain a link's text shows, when the text is an address or holds one."""
+    shown = shown.strip().strip(".,;:!?()[]{}\"'")[:500]
+    match = DOMAINISH.fullmatch(shown) or URL_IN_TEXT.search(shown)
+    if not match:
+        return None
+    domain = match.group(1).lower().rstrip(".")
+    labels = domain.split(".")
+    if all(label.isdigit() for label in labels):
+        return domain if ip_host(domain) else None
+    if not any(c.isalpha() for c in labels[-1]):
+        return None
+    if not domain.isascii():
+        with contextlib.suppress(UnicodeError):
+            domain = domain.encode("idna").decode("ascii")
+    return domain
+
+
+def check_links(parts, org: list[str], report: Report, listed: list[tuple[str, str]] | None = None) -> None:
+    before = report.count()
+    links = [(target(u), s) for u, s in list(listed or []) + extract_links(parts, report)]
     unique = list(dict.fromkeys(links))
     report.add("INFO", "links", f"{len({u for u, _ in unique})} link(s) found")
     for href, shown in unique:
-        parts_ = urlsplit(href)
-        if parts_.scheme.lower() in ("mailto", "tel") or not parts_.netloc:
+        try:
+            parts_ = urlsplit(href)
+            host = (parts_.hostname or "").lower()
+        except ValueError:
+            report.add("CHECK", f"link {href[:80]!r}", "the address cannot be read as a URL: open it "
+                       "nowhere, and read it as text")
             continue
-        host = (parts_.hostname or "").lower()
+        scheme = parts_.scheme.lower()
+        if scheme in ("javascript", "vbscript", "data"):
+            report.add("FAIL", f"link {href[:80]}", f"a {scheme}: address runs or opens content "
+                       "straight from the message, not a web page")
+            continue
+        if scheme in ("mailto", "tel") or not parts_.netloc:
+            continue
+        if not host.isascii():
+            with contextlib.suppress(UnicodeError):
+                host = host.encode("idna").decode("ascii")
         where = f"link {href[:80]}"
         if "@" in parts_.netloc:
             report.add("FAIL", where, f"the address holds an @, so the browser goes to {host}, not "
@@ -316,9 +442,9 @@ def check_links(parts, org: list[str], report: Report, listed: list[tuple[str, s
                        f"{skeleton(host)!r} in Latin letters: it can imitate another name")
         if parts_.scheme.lower() == "http":
             report.add("CHECK", where, "the link is not encrypted (http, not https)")
-        match = DOMAINISH.match(shown) if shown else None
-        if match and host and registrable(match.group(1)) != registrable(host):
-            report.add("FAIL", where, f"the text shows {match.group(1)} but the link goes to {host}")
+        domain = shown_domain(shown) if shown else None
+        if domain and host and registrable(domain) != registrable(host):
+            report.add("FAIL", where, f"the text shows {domain} but the link goes to {host}")
         if org and host:
             imitated = lookalike(host, org)
             if imitated:
@@ -327,7 +453,7 @@ def check_links(parts, org: list[str], report: Report, listed: list[tuple[str, s
 
 
 def check_words(subject: str, parts, report: Report) -> None:
-    body = " ".join(re.sub(r"<[^>]+>", " ", t) for _, t in parts)
+    body = " ".join(TAG.sub(" ", t[:MAX_PART]) for _, t in parts)
     text = " ".join(f"{subject} {body}".lower().split())
     before = report.count()
     for category, phrases in word_list("lure-phrases.txt").items():
@@ -349,6 +475,7 @@ def check_attachments(attachments: list[str], report: Report) -> None:
     before = report.count()
     endings = [e for group in word_list("risky-attachments.txt").values() for e in group]
     for name in attachments:
+        name = name[:255]
         lowered = name.lower()
         report.add("INFO", "attachment", name)
         if any(lowered.endswith(e) for e in endings):
@@ -418,10 +545,7 @@ def check_fields(data: dict, org: list[str], report: Report) -> None:
             report.add("FAIL", "fields", f"the link {str(link)[:60]!r} needs a 'url' and, if shown, a "
                        "'text', both as text, so it is not checked")
             continue
-        url = url.strip()
-        if "://" not in url and not url.lower().startswith(("mailto:", "tel:")):
-            url = "//" + url
-        listed.append((url, " ".join((text or "").split())))
+        listed.append((url.strip(), " ".join((text or "").split())[:500]))
 
     name, address = parseaddr(values["from"])
     from_name = values["from_name"] or name
@@ -438,15 +562,10 @@ def check_fields(data: dict, org: list[str], report: Report) -> None:
     if values["from"]:
         check_sender(from_name, address, [parseaddr(v)[1] for v in lists["reply_to"]], org, report)
     body = values["body"]
-    kind = "text/html" if re.search(r"<a\s[^>]*href|<html|<p>|<br", body, re.I) else "text/plain"
-    parts = [(kind, body)]
+    parts = [("text/html" if is_html("text/plain", body) else "text/plain", body)]
     check_links(parts, org, report, listed)
     check_words(values["subject"], parts + [("text/plain", " ".join(t for _, t in listed))], report)
     check_attachments(lists["attachments"], report)
-
-
-def read_input(name: str) -> str:
-    return sys.stdin.read() if name == "-" else Path(name).read_text(encoding="utf-8", errors="replace")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -460,19 +579,26 @@ def main(argv: list[str] | None = None) -> int:
     if (args.message is None) == (args.fields is None):
         parser.error("give either a message file or --fields, not both")
     try:
-        text = read_input(args.fields or args.message)
+        text = read_text(args.fields or args.message)
         data = json.loads(text) if args.fields else None
         if args.fields and not isinstance(data, dict):
             raise ValueError("the file must hold one JSON object")
-    except (OSError, ValueError) as exc:
-        print(f"FAIL file: cannot read it: {exc}")
+        if data is not None and not depth(data):
+            raise ValueError("the JSON nests deeper than 20 levels")
+    except (OSError, ValueError, RecursionError) as exc:
+        print(escape(f"FAIL file: cannot read it: {exc}"))
         print(f"Passes: none. {SAFE_NOTE}")
         return 2
     report = Report()
-    if data is not None:
-        check_fields(data, args.org_domain, report)
-    else:
-        check(text, args.org_domain, report)
+    try:
+        if data is not None:
+            check_fields(data, args.org_domain, report)
+        else:
+            check(text, args.org_domain, report)
+    except (ValueError, TypeError, LookupError, AttributeError, RecursionError) as exc:
+        print(escape(f"FAIL message: cannot be checked ({type(exc).__name__}: {exc}); read it by hand"))
+        print(f"Passes: none. {SAFE_NOTE}")
+        return 2
     return report.emit()
 
 

@@ -66,7 +66,7 @@ def test_clause_lookup_is_exact():
 def test_unknown_clause_fails():
     code, lines = run("--clause", "ISP", "9.9")
     assert code == 1
-    assert lines[0] == "FAIL clause: ISP 9.9 is not in the library: never cite it"
+    assert lines[0] == "FAIL clause: 'ISP 9.9' is not in the library: never cite it"
 
 
 def test_example_library_is_well_formed():

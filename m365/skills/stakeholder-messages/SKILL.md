@@ -6,8 +6,8 @@ description: >-
   fact the source does not hold, no speculation or blame, the house word limit, and the legal
   review marker on a customer holding statement. Use when asked to tell staff, update leadership,
   write a holding statement or customer notice, or draft incident communications. Drafts only;
-  never sends. Skill version 1.0.
-license: MIT
+  never sends. Skill version 1.1.
+license: MIT; data is our own work under MIT, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -32,6 +32,7 @@ decide what may be disclosed, and cannot confirm anything the source does not st
 | `references/injection-phrases.txt` | Text aimed at an assistant: house list |
 | `references/source-triage-note.md` | A fictional source |
 | `references/good-*.md`, `references/bad-*.md` | Drafts that pass and drafts that fail |
+| `references/sources.md` | Where each file comes from, its licence and its sha256 |
 
 ## Steps
 
@@ -53,9 +54,10 @@ decide what may be disclosed, and cannot confirm anything the source does not st
 
 - `FAIL`: a fact not in the source, a missing section, a placeholder left in, a missing legal
   review marker, a draft over the house word limit, a technical detail in a customer statement, or
-  a speculation, blame or premature promise word.
-- `CHECK`: an email address or host name in a customer statement, or text in a source aimed at an
-  assistant.
+  a speculation, blame or premature promise word, or a draft line over 10,000 characters (not
+  checked). A damaged `audience-rules.json` is a `FAIL` naming the field, and nothing is checked.
+- `CHECK`: an email address or host name in a customer statement, text in a source aimed at an
+  assistant, or a source line over 10,000 characters (not read).
 - `INFO`: the word count against the limit, and any fact allowed with `--allow`.
 - `Passes:` the checks that found nothing to report.
 

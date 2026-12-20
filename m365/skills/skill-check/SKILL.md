@@ -6,8 +6,8 @@ description: >-
   description length), SKILL.md size, supported file and script types, directory depth, file
   counts and sizes, scripts kept under scripts/, development folders left out, and scripts that
   need a network the sandbox does not have. Takes a skill folder, a folder of skills, a zip, a
-  SKILL.md or a file listing. Use when asked to check, lint or package a skill. Skill version 1.0.
-license: MIT
+  SKILL.md or a file listing. Use when asked to check, lint or package a skill. Skill version 1.1.
+license: MIT; facts from Microsoft Learn and the Agent Skills specification, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -28,6 +28,7 @@ only. It cannot say whether the skill's instructions work; that needs test cases
 | `references/skill-rules.json` | Limits, file types and front matter rules, with sources, sha256 and read date |
 | `references/good-SKILL.md`, `references/bad-SKILL.md` | Front matter that passes, and front matter with the defects the check finds |
 | `references/good-listing.tsv`, `references/bad-listing.tsv` | Package listings that pass and fail, one `path<TAB>bytes` line per file |
+| `references/sources.md` | Where each reference and asset file comes from, its licence, read date and sha256 |
 
 ## Steps
 

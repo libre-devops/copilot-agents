@@ -6,8 +6,8 @@ description: >-
   Use when someone asks whether they are allowed to do something, what a policy says, what the rule
   is for USB storage, passwords, sharing files, AI tools, lost devices or suspicious email, or how
   to ask for an exception. Searches the organisation's own policy documents when they are saved as
-  files. Never grants or promises an exception. Skill version 1.1.
-license: MIT
+  files. Never grants or promises an exception. Skill version 1.2.
+license: MIT, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 

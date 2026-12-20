@@ -29,9 +29,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import inputs  # noqa: E402
 from yamlish import YamlError, load  # noqa: E402
 
 REFERENCES = HERE.parent / "references"
+MAX_BYTES = inputs.MAX_BYTES
 INDEX_COLUMNS = ["control_id", "evidence_item", "owner", "location", "collected", "method",
                  "collect", "source", "notes"]
 
@@ -44,7 +46,7 @@ class Report:
         self.clean: list[str] = []
 
     def add(self, level: str, where: str, message: str) -> None:
-        self.lines[level].append(f"{level} {where}: {message}")
+        self.lines[level].append(safe(f"{level} {where}: {message}"))
 
     def count(self) -> int:
         return len(self.lines["FAIL"]) + len(self.lines["CHECK"])
@@ -59,6 +61,45 @@ class Report:
                 print(line)
         print("Passes: " + (", ".join(self.clean) if self.clean else "none"))
         return 1 if self.lines["FAIL"] else 0
+
+
+def safe(text: str) -> str:
+    """`text` as one output line, escaped by the shared helper in inputs.py."""
+    return inputs.line(text)
+
+
+def read_text(path) -> str:
+    """A text file, or standard input for "-", read by the shared reader in inputs.py."""
+    if str(path) == "-":
+        return inputs.decode(sys.stdin.buffer.read(inputs.MAX_BYTES + 1))
+    return inputs.read_text(Path(path))
+
+
+def cell(value: object) -> str:
+    """A CSV cell a spreadsheet will not run as a formula."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+def check_controls(controls: object) -> None:
+    """Raise ValueError unless the control list has the shape this script reads."""
+    try:
+        for name in ("800-53", "csf"):
+            fw = controls["frameworks"][name]
+            if not isinstance(fw["controls"], dict) or not isinstance(fw["title"], str):
+                raise TypeError(name)
+            for cid, entry in fw["controls"].items():
+                if not isinstance(entry, dict) or not isinstance(entry["withdrawn"], bool):
+                    raise TypeError(cid)
+                if name == "800-53" and not isinstance(entry.get("baselines", []), list):
+                    raise TypeError(cid)
+                if name == "csf" and not (isinstance(entry.get("function"), str)
+                                          and isinstance(entry.get("category"), str)):
+                    raise TypeError(cid)
+        if not isinstance(controls["read"], str):
+            raise TypeError("read")
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError(f"the control list is not in the expected shape (at {exc!s:.60})") from None
 
 
 def normalise_800_53(text: str) -> str:
@@ -99,35 +140,50 @@ def evidence_line(item: dict) -> str:
 METHODS = ("graph", "powershell", "azcli", "kql", "portal", "record")
 
 
-def validate_map(controls: dict, emap: dict, report: Report) -> None:
-    """Fail an evidence map entry that names an unknown control or lacks what a plan needs."""
+def validate_map(controls: dict, emap: object, report: Report) -> dict:
+    """Fail an evidence map entry that names an unknown control or lacks what a plan needs.
+
+    Returns the entries a plan can use: each a mapping with a list of CSF ids (text) and a list
+    of evidence items (mappings). Everything left out has been reported.
+    """
     before = report.count()
     known = controls["frameworks"]["800-53"]["controls"]
     csf = controls["frameworks"]["csf"]["controls"]
     if not isinstance(emap, dict) or not isinstance(emap.get("controls"), dict):
         report.add("FAIL", "map", "the evidence map must hold a `controls` mapping")
-        emap["controls"] = {}
-        return
+        return {}
+    usable: dict[str, dict] = {}
     for control, entry in emap["controls"].items():
         where = f"map {control}"
-        if control not in known or known[control]["withdrawn"]:
+        if not isinstance(control, str) or control not in known or known[control]["withdrawn"]:
             report.add("FAIL", where, "not a current SP 800-53 Rev 5 control id")
         if not isinstance(entry, dict) or not isinstance(entry.get("evidence"), list) \
                 or not entry["evidence"]:
             report.add("FAIL", where, "needs an `evidence` list with at least one item")
             continue
-        for sub in entry.get("csf", []) or []:
-            if sub not in csf or csf[sub]["withdrawn"]:
-                report.add("FAIL", where, f"{sub} is not a current CSF 2.0 subcategory")
+        subs = entry.get("csf") or []
+        if not isinstance(subs, list):
+            report.add("FAIL", where, f"`csf` must be a list of subcategory ids, not a "
+                       f"{type(subs).__name__}")
+            subs = []
+        for sub in subs:
+            if not isinstance(sub, str):
+                report.add("FAIL", where, f"`csf` holds {sub!r}, which is not a subcategory id")
+            elif sub not in csf or csf[sub]["withdrawn"]:
+                report.add("FAIL", where, f"{sub!r} is not a current CSF 2.0 subcategory")
+        items = []
         for n, item in enumerate(entry["evidence"], 1):
             at = f"{where} item {n}"
             if not isinstance(item, dict):
                 report.add("FAIL", at, "an item must be a mapping")
                 continue
+            items.append(item)
             for key in ("item", "product", "method", "collect", "source"):
                 if not item.get(key):
                     report.add("FAIL", at, f"no `{key}`")
-            if item.get("method") and item["method"] not in METHODS:
+                elif not isinstance(item[key], str):
+                    report.add("FAIL", at, f"`{key}` must be text, not a {type(item[key]).__name__}")
+            if isinstance(item.get("method"), str) and item["method"] not in METHODS:
                 report.add("FAIL", at, f"method {item['method']!r} is not one of "
                            f"{', '.join(METHODS)}")
             if item.get("source") and not str(item["source"]).startswith("https://"):
@@ -138,10 +194,13 @@ def validate_map(controls: dict, emap: dict, report: Report) -> None:
                 report.add("FAIL", at, "`verified` must be a date, UNVERIFIED or not applicable")
             if item.get("method") != "record" and not item.get("verify"):
                 report.add("FAIL", at, "no `verify` term, so nothing checks the source names it")
+        if isinstance(control, str):
+            usable[control] = {"csf": [s for s in subs if isinstance(s, str)], "evidence": items}
     report.passed("evidence map well formed", before)
+    return usable
 
 
-def plan(args, controls: dict, emap: dict, report: Report) -> list[dict]:
+def plan(args, controls: dict, emap: dict[str, dict], report: Report) -> list[dict]:
     fw = controls["frameworks"][args.framework]
     known = fw["controls"]
     report.add("INFO", "framework", f"{fw['title']}, version {fw.get('version')}, control list "
@@ -198,12 +257,12 @@ def plan(args, controls: dict, emap: dict, report: Report) -> list[dict]:
     report.add("INFO", "scope", f"{len(scope)} control(s) in scope")
 
     mapping: dict[str, list[tuple[str, dict]]] = {}
-    for control, entry in emap["controls"].items():
-        for item in entry.get("evidence", []):
+    for control, entry in emap.items():
+        for item in entry["evidence"]:
             if args.framework == "800-53":
                 mapping.setdefault(control, []).append((control, item))
             else:
-                for sub in entry.get("csf", []):
+                for sub in entry["csf"]:
                     mapping.setdefault(sub, []).append((control, item))
 
     rows: list[dict] = []
@@ -233,12 +292,12 @@ def plan(args, controls: dict, emap: dict, report: Report) -> list[dict]:
             if item.get("method") == "record":
                 report.add("CHECK", cid, f"{item.get('item')}: an organisation record, which "
                            "no Microsoft tool can collect; name its owner")
-            rows.append({
+            rows.append({key: cell(value) for key, value in {
                 "control_id": cid, "evidence_item": item.get("item", ""), "owner": "",
                 "location": "", "collected": "", "method": item.get("method", ""),
                 "collect": item.get("collect", ""), "source": item.get("source", ""),
                 "notes": "",
-            })
+            }.items()})
     for group, ids in sorted(unmapped.items()):
         report.add("CHECK", group, f"{len(ids)} control(s) in scope have no mapped evidence: "
                    f"{', '.join(ids)}. Plan these by hand from the control text")
@@ -267,13 +326,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     report = Report()
     try:
-        controls = json.loads(Path(args.controls).read_text(encoding="utf-8"))
-        emap = load(Path(args.map).read_text(encoding="utf-8"))
-    except (OSError, ValueError, YamlError) as exc:
-        print(f"FAIL data: cannot read the control list or the evidence map: {exc}")
+        controls = json.loads(read_text(args.controls))
+        check_controls(controls)
+        emap = load(read_text(args.map))
+    except (OSError, ValueError, YamlError, RecursionError) as exc:
+        print(safe(f"FAIL data: cannot read the control list or the evidence map: {exc}"))
         print("Passes: none")
         return 2
-    validate_map(controls, emap, report)
+    emap = validate_map(controls, emap, report)
     rows = plan(args, controls, emap, report)
     if args.csv and rows:
         with open(args.csv, "w", newline="", encoding="utf-8") as handle:

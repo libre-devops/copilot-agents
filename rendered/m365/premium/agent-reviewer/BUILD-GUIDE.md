@@ -170,9 +170,9 @@ unscoped source grants far more than most people expect.
 Agent Builder takes one zip per skill, with `SKILL.md` at the root of the zip and no
 enclosing folder, up to 50 MB. Build the zips with `just package default`, then upload each of these:
 
-- `dist/default/m365/skills/manifest-check-1.0.zip` (manifest-check)
-- `dist/default/m365/skills/skill-check-1.0.zip` (skill-check)
-- `dist/default/m365/skills/scc-check-1.0.zip` (scc-check)
+- `dist/default/m365/skills/manifest-check-1.1.zip` (manifest-check)
+- `dist/default/m365/skills/skill-check-1.1.zip` (skill-check)
+- `dist/default/m365/skills/scc-check-1.1.zip` (scc-check)
 
 Skills cannot be reused across agents, so upload them again for every agent that lists
 them. In a tenant with Purview Information Barriers, users cannot add skills: an admin
