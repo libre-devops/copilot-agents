@@ -44,15 +44,18 @@ they show in the busiest list but not in the noise ranking.
 
 ## Identity and permissions
 
-The agent runs as the user account chosen at setup (custom agents cannot use an agent identity): a
-dedicated account, not PIM-activated, no Temporary Access Pass, under Conditional Access, with a
-long sign-in lifetime.
+The agent runs as an existing user account chosen at setup. It uses that account's credentials
+and inherits its access and permissions while it is active; creating an Entra agent identity is
+offered only for Microsoft-built agents
+([agents overview](https://learn.microsoft.com/en-us/copilot/security/agents-overview),
+[manage agents](https://learn.microsoft.com/en-us/copilot/security/agents-manage)).
+Use a dedicated account with only the roles below, protected by Conditional Access.
 
 | Plane | Role |
 |---|---|
 | Security Copilot | Contributor, to run the agent. An Owner publishes it to the workspace. |
-| Microsoft Sentinel | Microsoft Sentinel Reader on the workspace (incidents, health). |
-| Defender XDR | Unified RBAC read access to security data, for the default `alerts` adapter. |
+| Microsoft Sentinel | Microsoft Sentinel Reader on the workspace (incidents, alerts, health). |
+| Defender XDR | Unified RBAC read access to security data, only if the profile reads `alerts` from Defender. |
 
 ## Cost
 

@@ -352,6 +352,21 @@ A KQL skill with `Target: Sentinel` needs `TenantId`, `SubscriptionId`, `Resourc
 **Decision:** the renderer adds the four settings to any agent with a Sentinel skill and writes
 inline `Template`. The linter warns on a `LogAnalytics` skill until its settings are documented.
 
+### Microsoft's Threat Intelligence skill is a bare child skill
+
+Checked **2026-12-20** against the
+[agent manifest reference](https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest)
+(updated 2026-06-04).
+
+The reference's sample lists `GetDnsResolutionsByIndicators` as a bare `ChildSkills` entry, with
+`ThreatIntelligence.DTI` in `RequiredSkillsets`, and says the tool is not invoked without that
+skillset. The other Threat Intelligence skill names we have seen come from a community export
+of the portal's list, not from a Microsoft page.
+
+**Decision:** `FIRST_PARTY_SKILLS` in `tools/sca/linting.py` comes from this sample: the linter
+accepts `GetDnsResolutionsByIndicators` as a child skill when `ThreatIntelligence.DTI` is required,
+and fails it otherwise. threat-hunting uses it to pivot from a hostname to its addresses.
+
 ### Security Store review rules
 
 Checked **2026-12-20** against

@@ -22,7 +22,7 @@ Sources: <https://learn.microsoft.com/en-us/copilot/security/developer/build-age
 
 ## Identity and permissions
 
-A custom agent runs as an existing user account chosen at setup: create a dedicated, least-privilege account that is not activated through PIM and does not sign in with a Temporary Access Pass. The agent stops when that account's sign-in expires.
+A custom agent runs as an existing user account chosen at setup: it uses that account's credentials and inherits its access and permissions while it is active. Creating an Entra agent identity is offered only for Microsoft-built agents. Use a dedicated account with only the roles below, protected by Conditional Access.
 Source: <https://learn.microsoft.com/en-us/copilot/security/agents-overview>.
 
 The account needs:
