@@ -26,6 +26,7 @@ GUIDE_NAME = "BUILD-GUIDE.md"
 # Render-time placeholders. Anything else in double braces is the platform's own ({{Input}}).
 FILE_RE = re.compile(r"^\{\{\s*file:\s*([^{}]+?)\s*\}\}$")
 FILE_ANY_RE = re.compile(r"\{\{\s*file:")
+FILE_INLINE_RE = re.compile(r"\{\{\s*file:\s*([^{}]+?)\s*\}\}")
 PROFILE_RE = re.compile(r"\{\{\s*profile\.([A-Za-z0-9_.\-]+)\s*\}\}")
 PROFILE_WHOLE_RE = re.compile(r"^\{\{\s*profile\.([A-Za-z0-9_.\-]+)\s*\}\}$")
 DATASET_RE = re.compile(r"\{\{\s*dataset:\s*([A-Za-z0-9_\-]+)\s*\}\}")

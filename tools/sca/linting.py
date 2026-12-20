@@ -117,6 +117,9 @@ def lint(profile: dict, root: Path, rendered_dir: Path) -> tuple[list[str], list
         return [str(exc)], warnings
 
     errors += validate_datasets(root, datasets)
+    for name in sorted(view.get("datasets") or {}):
+        if name not in datasets:
+            warnings.append(f"profile {view['id']}: datasets.{name} names no datasets/{name}.yaml")
     _lint_dataset_tests(root, view, datasets, tests_validator, errors, warnings)
 
     sop_dir = root / SOP_DIR
@@ -170,7 +173,8 @@ def _lint_dataset_tests(root, view, datasets, validator, errors, warnings) -> No
             warnings.append(
                 f"{where}: no {backend!r} adapter or profile query for these cases in profile {view['id']}"
             )
-        _rows_and_no_rows(cases, where, errors)
+        # An adapter for a list that is empty by default has nothing to return, so this is advice.
+        _rows_and_no_rows(cases, where, warnings)
 
 
 def _rows_and_no_rows(cases: list[dict], where: str, errors: list[str]) -> None:

@@ -106,6 +106,13 @@ def test_profile_query_override_with_and_without_target(repo, profile):
     assert "(OwnAlerts_CL)" in skill(manifest, "GetOpenAlerts")["Settings"]["Template"]
 
 
+def test_a_one_line_query_with_a_comment_keeps_its_closing_parenthesis(repo, profile):
+    profile["datasets"] = {"alerts": {"query": "OwnAlerts_CL // the organisation's own table"}}
+    _, manifest, _ = render(profile, repo)
+    template = skill(manifest, "GetOpenAlerts")["Settings"]["Template"]
+    assert "(\n    OwnAlerts_CL // the organisation's own table\n)" in template
+
+
 def test_list_from_values_is_a_datatable(repo, profile):
     _, manifest, _ = render(profile, repo)
     template = skill(manifest, "GetSignInContext")["Settings"]["Template"]
@@ -341,6 +348,42 @@ def test_glob_include_joins_files_in_order_and_skips_readme(repo, profile):
     write_agent(repo, data)
     _, manifest, _ = render(profile, repo)
     assert skill(manifest, "GetSopGuidance")["Settings"]["Template"] == "first\n\nsecond"
+
+
+def test_folder_and_nested_inline_includes(repo, profile):
+    sop = repo / "security-copilot" / "sop"
+    sop.mkdir(parents=True)
+    (sop / "b.md").write_text("second", encoding="utf-8")
+    (sop / "a.md").write_text("first", encoding="utf-8")
+    (sop / "README.md").write_text("not content", encoding="utf-8")
+    prompts = agent_dir(repo) / "prompts"
+    prompts.mkdir()
+    (prompts / "GetSop.md").write_text("Library:\n\n{{file:../../../sop}}\n\nEnd.", encoding="utf-8")
+    data = read_agent(repo)
+    data["SkillGroups"].append(
+        {
+            "Format": "GPT",
+            "Skills": [
+                {
+                    "Name": "GetSopGuidance",
+                    "Description": "Returns the SOP library.",
+                    "Settings": {"ModelName": "gpt-4.1", "Template": "{{file:prompts/GetSop.md}}"},
+                }
+            ],
+        }
+    )
+    write_agent(repo, data)
+    _, manifest, _ = render(profile, repo)
+    assert skill(manifest, "GetSopGuidance")["Settings"]["Template"] == "Library:\n\nfirst\n\nsecond\n\nEnd."
+
+
+def test_self_including_file_stops(repo, profile):
+    (agent_dir(repo) / "loop.md").write_text("again {{file:loop.md}}", encoding="utf-8")
+    data = read_agent(repo)
+    skill(data, "TriageAlert")["Settings"]["Instructions"] = "{{file:loop.md}}"
+    write_agent(repo, data)
+    with pytest.raises(sca.ScaError, match="nested more than 5 deep"):
+        render(profile, repo)
 
 
 @pytest.mark.parametrize(

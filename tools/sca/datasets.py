@@ -107,17 +107,13 @@ def validate_datasets(root: Path, datasets: dict[str, Dataset]) -> list[str]:
         for opt in ds.data.get("optional_columns") or []:
             if opt not in names:
                 errors.append(f"{where}: optional column {opt!r} is not in columns (give it a type there)")
-        adapters = ds.adapters
-        if adapters and all(a is None for a in adapters.values()):
-            errors.append(
-                f"{where}: every adapter is null, so no profile can turn it on without its own query"
-            )
     return errors
 
 
 def _parenthesise(query: str) -> str:
     body = query.strip().rstrip(";").strip()
-    if "\n" in body:
+    # A // comment on a single line would swallow the closing parenthesis, so it goes on its own line.
+    if "\n" in body or "//" in body:
         indented = "\n".join(("    " + line) if line.strip() else "" for line in body.splitlines())
         return "(\n" + indented + "\n)"
     return f"({body})"

@@ -3,8 +3,10 @@
 The source is the manifest in the platform's own shape (Descriptor, SkillGroups,
 AgentDefinitions) plus a `version` key and four render-time substitutions:
 
-- a value that is exactly "{{file:<path>}}" becomes that file's rendered contents (a glob, such as
-  ../../sop/*.md, joins every match except README.md in name order, a blank line between files);
+- a value that is exactly "{{file:<path>}}" becomes that file's rendered contents. The path is
+  relative to the agent's folder and may be a file, a folder or a glob (a folder or glob joins
+  every file but README.md in name order, a blank line between files). An included file may
+  include others inline with {{file:<path>}}, relative to its own folder;
 - {{profile.<dotted path>}} anywhere becomes the profile value;
 - {{dataset:<name>}} in KQL becomes the profile's adapter for the dataset, in parentheses;
 - {{list:<name>}} in KQL becomes the profile's reference list, a one-column `Value` table.
@@ -33,6 +35,7 @@ from .common import (
     DASHES,
     DATASET_RE,
     FILE_ANY_RE,
+    FILE_INLINE_RE,
     FILE_RE,
     GUIDE_NAME,
     LIST_RE,
@@ -126,28 +129,44 @@ def iter_skills(manifest: dict):
                 yield group, skill
 
 
-def _read_include(spec: str, agent_dir: Path, root: Path, where: str) -> str:
+MAX_INCLUDE_DEPTH = 5
+
+
+def _matches(spec: str, base: Path, root: Path, where: str) -> list[Path]:
     pattern = spec.strip()
+    path = base / pattern
     if any(ch in pattern for ch in "*?["):
-        # A folder's README describes the folder; it is never part of what the agent reads.
-        matches = sorted(
-            Path(p)
-            for p in glob.glob(str(agent_dir / pattern))
-            if Path(p).is_file() and Path(p).name != "README.md"
-        )
-        if not matches:
-            raise ScaError(f"{where}: {{{{file:{spec}}}}} matches no file")
+        found = [Path(p) for p in glob.glob(str(path))]
+    elif path.is_dir():
+        found = list(path.iterdir())
+    elif path.is_file():
+        found = [path]
     else:
-        matches = [agent_dir / pattern]
-        if not matches[0].is_file():
-            raise ScaError(f"{where}: {{{{file:{spec}}}}} not found ({rel(matches[0], root)})")
-    texts = []
-    for path in matches:
+        raise ScaError(f"{where}: {{{{file:{spec}}}}} not found ({rel(path, root)})")
+    # A folder's README describes the folder; it is never part of what the agent reads.
+    matches = sorted(p for p in found if p.is_file() and p.name != "README.md" and not p.name.startswith("."))
+    if not matches:
+        raise ScaError(f"{where}: {{{{file:{spec}}}}} matches no file")
+    for match in matches:
         try:
-            path.resolve().relative_to(root.resolve())
+            match.resolve().relative_to(root.resolve())
         except ValueError:
             raise ScaError(f"{where}: {{{{file:{spec}}}}} points outside the repository") from None
-        texts.append(path.read_text(encoding="utf-8-sig").strip("\n"))
+    return matches
+
+
+def _read_include(spec: str, base: Path, root: Path, where: str, depth: int = 0) -> str:
+    """The text of a file, a folder (every file but README.md) or a glob, joined by a blank line.
+    An included file may include others inline, relative to its own folder."""
+    if depth > MAX_INCLUDE_DEPTH:
+        raise ScaError(f"{where}: {{{{file:{spec}}}}} is nested more than {MAX_INCLUDE_DEPTH} deep")
+    texts = []
+    for path in _matches(spec, base, root, where):
+        text = path.read_text(encoding="utf-8-sig").strip("\n")
+        text = FILE_INLINE_RE.sub(
+            lambda m, parent=path.parent: _read_include(m.group(1), parent, root, where, depth + 1), text
+        )
+        texts.append(text)
     return "\n\n".join(texts)
 
 

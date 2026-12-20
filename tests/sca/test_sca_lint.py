@@ -325,10 +325,11 @@ def test_adapter_without_cases_and_orphan_cases_warn(repo, profile):
     assert "no dataset 'nothing' for these cases" in joined(warnings)
 
 
-def test_adapter_cases_need_rows_and_no_rows(repo, profile):
+def test_adapter_cases_without_rows_and_no_rows_warn(repo, profile):
     edit_file(repo / "datasets" / "tests" / "signins.sentinel.yaml", "expect: no_rows", "expect: rows")
-    errors, _ = run(profile, repo)
-    assert "signins.sentinel.yaml: needs at least one no_rows lookalike case" in joined(errors)
+    errors, warnings = run(profile, repo)
+    assert errors == []
+    assert "signins.sentinel.yaml: needs at least one no_rows lookalike case" in joined(warnings)
 
 
 def test_stale_and_missing_and_hand_edited_output_fail(repo, profile):
@@ -386,3 +387,9 @@ def test_render_errors_become_lint_errors(repo, profile):
     profile["lists"] = {}
     errors, _ = run(profile, repo, render=False)
     assert "list 'privileged_accounts' is not declared" in joined(errors)
+
+
+def test_profile_entry_for_an_unknown_dataset_warns(repo, profile):
+    profile["datasets"] = {"alertz": None}
+    _, warnings = run(profile, repo)
+    assert "profile default: datasets.alertz names no datasets/alertz.yaml" in joined(warnings)
