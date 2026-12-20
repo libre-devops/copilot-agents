@@ -41,13 +41,17 @@ SkillGroups:
             Description: The lowest alert severity to triage, one of High, Medium or Low.
             DefaultValue: Medium
             Required: false
+          - Name: MinAlertAgeMinutes
+            Description: Leaves out alerts younger than this many minutes, so Perception and the sync to Sentinel act first.
+            DefaultValue: 15
+            Required: false
         Settings:
           Target: Defender
           Template: |-
             // Scope: the one place that decides which alerts this agent picks up. The organisation's own
             // detections, at or above the minimum severity, highest severity and newest first, capped per run.
             // Never re-triage another's work: alerts already resolved or dismissed, alerts the Perception
-            // Triage Agent covers, and alerts younger than the profile's delay (so Perception and the sync to
+            // Triage Agent covers, and alerts younger than MinAlertAgeMinutes (so Perception and the sync to
             // Sentinel act first) are left out. Incident signals are checked by CheckHandledElsewhere.
             (
                 AlertInfo
@@ -58,7 +62,7 @@ SkillGroups:
                     Status = ""
             )
             | where TimeGenerated > ago({{LookbackHours}}h)
-            | where TimeGenerated < ago(15m)
+            | where TimeGenerated < ago({{MinAlertAgeMinutes}}m)
             | where IsOwnDetection
             | where Status !in ("Resolved", "Dismissed")
             | where Title !in ((datatable(Value: string) []))
@@ -715,6 +719,8 @@ SkillGroups:
             - A tool error, a missing table or a missing column is "not assessed", never "no findings".
             - A ticket state of "not assessed" means the ticket ledger has no row for the incident. Never
               say the incident has no ticket.
+            - A ticket state of "merged" means the incident was merged into another incident and its ticket
+              closed as merged. Say "merged", never "closed" or "resolved", with the TicketReason.
             - An agent's verdict or tag is quoted as the agent's, never as yours.
             - Containment, account changes and ticket actions are proposals for a person to approve. Never
               say anything was done.

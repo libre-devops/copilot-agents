@@ -31,6 +31,12 @@ SkillGroups:
             Description: The lowest alert severity to triage, one of High, Medium or Low.
             Required: false
             DefaultValue: Medium
+          - Name: MinAlertAgeMinutes
+            Description: >-
+              Leaves out alerts younger than this many minutes, so Perception and the sync to
+              Sentinel act first.
+            Required: false
+            DefaultValue: "{{profile.triage.min_alert_age_minutes}}"
         Settings:
           Template: "{{file:kql/FetchAlertsToTriage.kql}}"
 

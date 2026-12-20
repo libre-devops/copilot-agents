@@ -32,8 +32,8 @@ re-triages another's work. It leaves out:
 
 - alerts already Resolved or Dismissed (Sentinel alerts only: Defender's alert table has no status);
 - alerts whose title is in the `perception_triage_titles` list (the Perception Triage Agent's);
-- alerts younger than `triage.min_alert_age_minutes` (profile, default 15), so Perception and the
-  sync to Sentinel act first.
+- alerts younger than `MinAlertAgeMinutes` (default from `triage.min_alert_age_minutes` in the
+  profile, 15), so Perception and the sync to Sentinel act first.
 
 Incident signals are checked per alert by `CheckHandledElsewhere`, the first thing the triage skill
 calls: an incident already classified, closed, carrying `perception.agent_tag` (profile, default
