@@ -1,0 +1,36 @@
+{
+ "source": {
+  "url": "https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/bb9ba2fd2eb76d168b667f522aeda0d3c22fadc1/concepts/includes/msgraph-permissions-limits.md",
+  "licence": "CC BY 4.0",
+  "sha256": "413bcd8b23489b59467083b1ccdbd7031160163c7fb93f481dc6b3286ae9636c",
+  "page": "https://learn.microsoft.com/en-us/graph/permissions-overview#limits-on-requested-permissions-per-app",
+  "read": "2026-12-20",
+  "extracted_by": "extract/build_permissions.py"
+ },
+ "limits": [
+  {
+   "sign_in_audience": "AzureADMyOrg",
+   "max_permissions": 400,
+   "max_graph_permissions": 400,
+   "max_in_one_consent": "About 155 delegated permissions and about 300 application permissions"
+  },
+  {
+   "sign_in_audience": "AzureADMultipleOrgs",
+   "max_permissions": 400,
+   "max_graph_permissions": 400,
+   "max_in_one_consent": "About 155 delegated permissions and about 300 application permissions"
+  },
+  {
+   "sign_in_audience": "PersonalMicrosoftAccount",
+   "max_permissions": 30,
+   "max_graph_permissions": 30,
+   "max_in_one_consent": "30"
+  },
+  {
+   "sign_in_audience": "AzureADandPersonalMicrosoftAccount",
+   "max_permissions": 30,
+   "max_graph_permissions": 30,
+   "max_in_one_consent": "30"
+  }
+ ]
+}

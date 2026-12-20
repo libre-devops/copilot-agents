@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "bee80ea6-4372-5e23-835e-c6f418e74012",
+  "developer": {
+    "name": "Libre DevOps",
+    "websiteUrl": "https://libredevops.org",
+    "privacyUrl": "https://github.com/libre-devops/copilot-agents#privacy",
+    "termsOfUseUrl": "https://github.com/libre-devops/copilot-agents/blob/main/LICENSE"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "LDO Azure Custom Roles",
+    "full": "Libre DevOps Azure Custom Role Author"
+  },
+  "description": {
+    "short": "Least privilege Azure custom roles, checked operation by operation.",
+    "full": "Writes and reviews least privilege Azure custom role definitions. Checks every Actions, NotActions, DataActions and NotDataActions string against the published operations list, expands wildcards, keeps control and data plane apart, flags escalation paths, and checks the assignable scope rules and limits. Compares with the built-in roles and uses one when it fits. Writes the role for the Azure CLI, the azurerm provider or a Terraform module."
+  },
+  "accentColor": "#15803D",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "azure-custom-role-author",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  }
+}

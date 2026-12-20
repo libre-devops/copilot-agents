@@ -1,0 +1,4 @@
+# An agreed set: application permissions for a daemon, delegated for a signed-in user.
+Mail.Send:Application
+User.ReadBasic.All:Application
+User.Read:Delegated

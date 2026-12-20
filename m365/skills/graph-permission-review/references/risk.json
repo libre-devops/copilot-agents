@@ -1,0 +1,270 @@
+{
+ "source": {
+  "blocked_for_agents": {
+   "url": "https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/bb9ba2fd2eb76d168b667f522aeda0d3c22fadc1/api-reference/beta/resources/agentid-platform-overview.md",
+   "licence": "CC BY 4.0",
+   "sha256": "c726b6a065e3dc0fed7782cfc33681dc63522d2a882052a08e302142955fe164"
+  },
+  "use_with_caution": {
+   "url": "https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/bb9ba2fd2eb76d168b667f522aeda0d3c22fadc1/concepts/permissions-overview.md",
+   "licence": "CC BY 4.0",
+   "sha256": "ff4a4f90cf2ac1bd3fc3898a229991a9f3a4d612db35d3863bf7bfeb0380a3a1"
+  },
+  "tenant_wide": {
+   "url": "https://github.com/MicrosoftDocs/entra-docs/blob/b38714994adddaa78114e6550c2adaa5c6c340df/docs/identity/enterprise-apps/grant-admin-consent.md",
+   "licence": "CC BY 4.0",
+   "sha256": "4a74da975f273fec6e69484e32e04d08869e3fea95b365413cad86657c8ef480"
+  },
+  "read": "2026-12-20",
+  "extracted_by": "extract/build_permissions.py"
+ },
+ "blocked_for_agents": {
+  "AgentIdentity.Create": {
+   "delegated": false,
+   "application": true
+  },
+  "AgentIdentity.Create.All": {
+   "delegated": false,
+   "application": true
+  },
+  "AgentIdentity.CreateAsManager": {
+   "delegated": false,
+   "application": true
+  },
+  "AgentIdentityBlueprint.Create": {
+   "delegated": false,
+   "application": true
+  },
+  "AgentIdentityBlueprint.CreateAsManager": {
+   "delegated": false,
+   "application": true
+  },
+  "AgentIdentityBlueprint.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "AgentIdentityBlueprintPrincipal.Create": {
+   "delegated": false,
+   "application": true
+  },
+  "Application.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Application.ReadWrite.OwnedBy": {
+   "delegated": false,
+   "application": true
+  },
+  "AppRoleAssignment.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "BitlockerKey.Read.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Calendars.Read": {
+   "delegated": false,
+   "application": true
+  },
+  "ChannelMessage.Read.All": {
+   "delegated": false,
+   "application": true
+  },
+  "ChannelMessage.Read.Group": {
+   "delegated": false,
+   "application": true
+  },
+  "Chat.Read.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Chat.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "ConsentRequest.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "CustomSecAttributeAssignment.ReadWrite.All": {
+   "delegated": true,
+   "application": true
+  },
+  "CustomSecAttributeDefinition.ReadWrite.All": {
+   "delegated": true,
+   "application": true
+  },
+  "DelegatedPermissionGrant.ReadWrite.All": {
+   "delegated": true,
+   "application": true
+  },
+  "Device.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Device.Write.Restricted": {
+   "delegated": true,
+   "application": true
+  },
+  "DeviceManagementConfiguration.Read.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Directory.AccessAsUser.All": {
+   "delegated": true,
+   "application": false
+  },
+  "Directory.ReadWrite.All": {
+   "delegated": true,
+   "application": true
+  },
+  "Directory.Write.Restricted": {
+   "delegated": true,
+   "application": true
+  },
+  "Domain.ReadWrite.All": {
+   "delegated": true,
+   "application": true
+  },
+  "EduRoster.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "EntitlementManagement.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Files.Read.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Files.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Group.Create": {
+   "delegated": false,
+   "application": true
+  },
+  "Group.ReadWrite.All": {
+   "delegated": true,
+   "application": true
+  },
+  "Group.Write.Restricted": {
+   "delegated": true,
+   "application": false
+  },
+  "GroupMember.ReadWrite.All": {
+   "delegated": true,
+   "application": true
+  },
+  "IdentityProvider.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "LifecycleManagement.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Organization.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Policy.ReadWrite.AuthenticationMethod": {
+   "delegated": false,
+   "application": true
+  },
+  "Policy.ReadWrite.CrossTenantAccess": {
+   "delegated": false,
+   "application": true
+  },
+  "Policy.ReadWrite.PermissionGrant": {
+   "delegated": false,
+   "application": true
+  },
+  "Policy.ReadWrite.SecurityDefaults": {
+   "delegated": false,
+   "application": true
+  },
+  "PrintJob.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "PrivilegedAccess.ReadWrite.AzureAD": {
+   "delegated": false,
+   "application": true
+  },
+  "PrivilegedAccess.ReadWrite.AzureResources": {
+   "delegated": false,
+   "application": true
+  },
+  "RoleManagement.ReadWrite.All": {
+   "delegated": true,
+   "application": false
+  },
+  "RoleManagement.ReadWrite.Directory": {
+   "delegated": true,
+   "application": true
+  },
+  "Sites.FullControl.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Sites.Manage.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Sites.Read.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Sites.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "Tasks.ReadWrite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "User-PasswordProfile.ReadWrite.All": {
+   "delegated": true,
+   "application": true
+  },
+  "User.DeleteRestore.All": {
+   "delegated": true,
+   "application": true
+  },
+  "User.EnableDisableAccount.All": {
+   "delegated": true,
+   "application": true
+  },
+  "User.Invite.All": {
+   "delegated": false,
+   "application": true
+  },
+  "User.ReadWrite.All": {
+   "delegated": true,
+   "application": true
+  },
+  "UserAuthenticationMethod.Read.All": {
+   "delegated": true,
+   "application": false
+  },
+  "UserAuthenticationMethod.ReadWrite.All": {
+   "delegated": true,
+   "application": true
+  }
+ },
+ "use_with_caution": [
+  "Directory.AccessAsUser.All",
+  "Directory.Read.All",
+  "Directory.ReadWrite.All"
+ ],
+ "tenant_wide_phrases": [
+  "in all mailboxes",
+  "all site collections",
+  "as any user"
+ ],
+ "high_privilege_level": 4
+}

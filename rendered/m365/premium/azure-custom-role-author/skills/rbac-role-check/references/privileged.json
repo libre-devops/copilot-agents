@@ -1,0 +1,21 @@
+{
+ "source": {
+  "url": "https://github.com/MicrosoftDocs/azure-docs/blob/f7b00714dc559976c34e092517f43fa29f577669/articles/role-based-access-control/role-definitions.md",
+  "licence": "CC BY 4.0",
+  "sha256": "807afdd698db63acdd2cf9602cb218abc2001e7e7c13b8e9d4ce7009e01880c9",
+  "read": "2026-12-20",
+  "extracted_by": "extract/build_operations.py",
+  "page": "https://learn.microsoft.com/en-us/azure/role-based-access-control/role-definitions#privileged-administrator-role-definition"
+ },
+ "actions": [
+  "*",
+  "*/delete",
+  "*/write",
+  "Microsoft.Authorization/denyAssignments/delete",
+  "Microsoft.Authorization/denyAssignments/write",
+  "Microsoft.Authorization/roleAssignments/delete",
+  "Microsoft.Authorization/roleAssignments/write",
+  "Microsoft.Authorization/roleDefinitions/delete",
+  "Microsoft.Authorization/roleDefinitions/write"
+ ]
+}

@@ -1,0 +1,7 @@
+{
+  "Name": "",
+  "Description": "A role with no name, the root scope and no permissions.",
+  "Actions": [],
+  "DataActions": [],
+  "AssignableScopes": ["/"]
+}

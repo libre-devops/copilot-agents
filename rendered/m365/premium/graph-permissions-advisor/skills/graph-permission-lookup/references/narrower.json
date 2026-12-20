@@ -1,0 +1,137 @@
+{
+ "source": {
+  "page": "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac",
+  "updated_at": "2026-10-27T23:28:00Z",
+  "read": "2026-12-20",
+  "sha256": "0422dbc29d436841d761244714c68ab031aa9770b13b90cbf47b56bd87541004",
+  "extracted_by": "extract/build_narrower.py",
+  "selected_scopes_source": "https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/bb9ba2fd2eb76d168b667f522aeda0d3c22fadc1/concepts/permissions-selected-overview.md",
+  "selected_scopes_licence": "CC BY 4.0",
+  "selected_scopes_sha256": "7e0684b9b98aaa2827431b4e4bf3d942296a6cd6066664cea7a9f5e2ebf40438",
+  "administrative_units_source": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/manage-roles-portal",
+  "note": "Role names and the Graph permissions they carry, from the Supported Application Roles table. Constraint names from the Graph permissions overview naming table. Selected scope names from the Selected permissions overview Scopes table."
+ },
+ "sharepoint_selected_scopes": [
+  "Sites.Selected",
+  "Lists.SelectedOperations.Selected",
+  "ListItems.SelectedOperations.Selected",
+  "Files.SelectedOperations.Selected"
+ ],
+ "administrative_unit_resources": [
+  "User",
+  "Group",
+  "GroupMember",
+  "Device"
+ ],
+ "exchange_application_roles": {
+  "Application Mail.Read": [
+   "Mail.Read"
+  ],
+  "Application Mail.ReadBasic": [
+   "Mail.ReadBasic"
+  ],
+  "Application Mail.ReadWrite": [
+   "Mail.ReadWrite"
+  ],
+  "Application Mail.Send": [
+   "Mail.Send"
+  ],
+  "Application MailboxSettings.Read": [
+   "MailboxSettings.Read"
+  ],
+  "Application MailboxSettings.ReadWrite": [
+   "MailboxSettings.ReadWrite"
+  ],
+  "Application Calendars.Read": [
+   "Calendars.Read"
+  ],
+  "Application Calendars.ReadWrite": [
+   "Calendars.ReadWrite"
+  ],
+  "Application Contacts.Read": [
+   "Contacts.Read"
+  ],
+  "Application Contacts.ReadWrite": [
+   "Contacts.ReadWrite"
+  ],
+  "Application MailboxFolder.Read": [
+   "MailboxFolder.Read.All"
+  ],
+  "Application MailboxFolder.ReadWrite": [
+   "MailboxFolder.ReadWrite.All"
+  ],
+  "Application MailboxItem.Read": [
+   "MailboxItem.Read.All"
+  ],
+  "Application MailboxItem.ReadWrite": [
+   "MailboxItem.ReadWrite.All"
+  ],
+  "Application MailboxItem.Export": [
+   "MailboxItem.Export.All"
+  ],
+  "Application MailboxItem.ImportExport": [
+   "MailboxItem.ImportExport.All"
+  ],
+  "Application Mail Full Access": [
+   "Mail.ReadWrite",
+   "Mail.Send"
+  ],
+  "Application Exchange Full Access": [
+   "Mail.ReadWrite",
+   "Mail.Send",
+   "MailboxSettings.ReadWrite",
+   "Calendars.ReadWrite",
+   "Contacts.ReadWrite"
+  ],
+  "Application SMTP.SendAsApp": [
+   "SMTP.SendAsApp"
+  ],
+  "Application MailboxConfigItem.Read": [
+   "MailboxConfigItem.Read"
+  ],
+  "Application MailboxConfigItem.ReadWrite": [
+   "MailboxConfigItem.ReadWrite"
+  ],
+  "Application MailTips.ReadBasic.All": [
+   "MailTips.ReadBasic.All"
+  ],
+  "Application Mail-Advanced.ReadWrite.All": [
+   "Mail-Advanced.ReadWrite.All"
+  ]
+ },
+ "exchange_scoped_permissions": [
+  "Calendars.Read",
+  "Calendars.ReadWrite",
+  "Contacts.Read",
+  "Contacts.ReadWrite",
+  "Mail-Advanced.ReadWrite.All",
+  "Mail.Read",
+  "Mail.ReadBasic",
+  "Mail.ReadWrite",
+  "Mail.Send",
+  "MailTips.ReadBasic.All",
+  "MailboxConfigItem.Read",
+  "MailboxConfigItem.ReadWrite",
+  "MailboxFolder.Read.All",
+  "MailboxFolder.ReadWrite.All",
+  "MailboxItem.Export.All",
+  "MailboxItem.ImportExport.All",
+  "MailboxItem.Read.All",
+  "MailboxItem.ReadWrite.All",
+  "MailboxSettings.Read",
+  "MailboxSettings.ReadWrite",
+  "SMTP.SendAsApp"
+ ],
+ "narrow_constraints": [
+  "AppFolder",
+  "OwnedBy",
+  "Selected",
+  "Shared"
+ ],
+ "me_endpoint": {
+  "sentence": "Calling the `/me` endpoint requires a signed-in user and therefore a delegated permission. Application permissions aren't supported when using the `/me` endpoint.",
+  "source": "https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/bb9ba2fd2eb76d168b667f522aeda0d3c22fadc1/api-reference/v1.0/includes/me-apis-sign-in-note.md",
+  "licence": "CC BY 4.0",
+  "sha256": "897c1affb911d95c516be327368a6bbb53a8e8f730a7428ed14e0f6e1234f1e8"
+ }
+}

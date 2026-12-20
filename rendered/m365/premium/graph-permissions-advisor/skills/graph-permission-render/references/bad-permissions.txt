@@ -1,0 +1,5 @@
+# Mistakes the renderer catches: a misspelt name, a scheme the permission does not have,
+# and a line without a scheme.
+User.Reed.All:Application
+User.Read:Application
+Group.Read.All

@@ -1,0 +1,6 @@
+# Calls the lookup resolves. One per line, METHOD /path.
+GET /users/{id}/manager
+GET /users
+POST /users/{id}/sendMail
+GET https://graph.microsoft.com/v1.0/groups/{id}/members?$select=id
+GET /sites/{id}/lists/{id}/items
