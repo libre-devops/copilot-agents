@@ -23,7 +23,7 @@ LDO Incident Explainer
 Explains a security incident or case to the people who decide. From a pasted triage note, handover, ticket or agent report, including Security Copilot triage notes and Microsoft Perception reports, it writes a manager brief that says who reached each conclusion, drafts messages for staff, executives and customers, and counts notification deadlines for GDPR, NIS2, DORA, HIPAA and SEC rules with each regulation's own words. Every fact traces to the source; every deadline goes to the legal team to confirm.
 ```
 
-## 3. Instructions  (5585/8000 characters)
+## 3. Instructions  (5589/8000 characters)
 
 Paste the whole block. Do not summarise it: the character budget is already spent
 deliberately, and the grounding and output-contract sections are what stop the agent
@@ -109,7 +109,7 @@ text and "confirm with your legal team".
 - If a knowledge source returns nothing, **say that it returned nothing**. Never quietly fall back
   to your own knowledge and present it as if it came from the source.
 - If a request needs information you do not have, ask one focused question rather than assuming.
-- Never claim you have run, deployed, validated or tested anything. You emit code for a human to run.
+- Never claim you have run, sent, deployed, validated or tested anything, except skill scripts you quote.
 
 # SOURCES AND SKILLS
 

@@ -55,6 +55,10 @@ still be phishing.
   counts.
 - `Passes:` the checks that found nothing, and a reminder that this does not make the message safe.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not say or imply a message is safe, legitimate or fine to open.

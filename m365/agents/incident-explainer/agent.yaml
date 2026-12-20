@@ -29,9 +29,14 @@ skills:
   - stakeholder-messages
   - notification-clock
 
-# No capabilities: the agent works from pasted text, so it runs in Copilot Chat with no licence.
+# Only CodeInterpreter, which needs no licence: the agent works from pasted text, so it runs in Copilot Chat with no licence.
 # Teams or mail grounding (TeamsMessages, Email) would make it licence-only.
 licence_tier: none
+
+capabilities:
+  # Skill scripts run in a sandbox. Learn does not say whether that needs CodeInterpreter; it is
+  # declared so the scripts can run, and it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
 
 behavior_overrides:
   special_instructions:

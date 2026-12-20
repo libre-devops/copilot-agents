@@ -54,6 +54,10 @@ Regimes: `gdpr-eu`, `uk-gdpr`, `nis2`, `dora`, `hipaa`, `sec-8k-1.05`. Run
 - `INFO`: each deadline, the phrase that sets it, and the citation.
 - `Passes:` the checks that found nothing. It does not mean the organisation is compliant.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not compute a deadline yourself or adjust one the script printed.

@@ -29,7 +29,7 @@ skills:
   - test-cases
   - kql-column-check
 
-# WebSearch needs no licence and no metering, so the agent runs in Copilot Chat. The table schemas
+# WebSearch and CodeInterpreter need no licence and no metering, so the agent runs in Copilot Chat. The table schemas
 # and rule limits travel in the skills, which is why there are no knowledge files.
 licence_tier: none
 
@@ -41,6 +41,9 @@ capabilities:
       - url: https://learn.microsoft.com/en-us/azure
       - url: https://learn.microsoft.com/en-us/kusto
       - url: https://{{docs_url}}
+  # Skill scripts run in a sandbox. Learn does not say whether that needs CodeInterpreter; it is
+  # declared so the scripts can run, and it needs no licence (docs/platform-notes.md).
+  - name: CodeInterpreter
 
 user_overrides:
   - path: "$.capabilities[?(@.name == 'WebSearch')]"

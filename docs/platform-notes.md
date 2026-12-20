@@ -91,6 +91,23 @@ deepest allowed), and the 20,000 limit is applied to the whole `SKILL.md`, the s
 Skills are listed per agent in `agent_skills`. The app manifest's `agentSkills` registers Copilot
 Chat skills, a different surface, so it is not used and the linter fails if it appears.
 
+### Skill scripts and `CodeInterpreter`: not documented
+
+Checked **2026-12-20** against
+[skills in declarative agents](https://learn.microsoft.com/en-us/plugins/declarative-agent-skills)
+(updated 2026-11-19) and
+[build skills for Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/plugins/build-copilot-chat-skills)
+(updated 2026-12-15).
+
+Skill scripts run in a sandbox with no network. Neither page says whether an agent needs the
+`CodeInterpreter` capability for them to run. `CodeInterpreter` works for unlicensed Copilot Chat
+users, so declaring it costs no reach.
+
+**Decision:** every agent whose skills carry scripts declares `CodeInterpreter`, and its tier stays
+`none`. Every `SKILL.md` with a script says what to do when it cannot run: answer from
+`references/` and mark the result "not checked by script". Open question: retest in a tenant with
+and without the capability, and drop it if scripts run without it.
+
 ### Store text policy 1140.9
 
 Checked **2026-12-20** against the

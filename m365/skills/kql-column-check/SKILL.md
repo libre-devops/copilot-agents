@@ -60,6 +60,10 @@ does not run the query and cannot say whether the logic is right.
 - `Passes:` the checks that found nothing. A pass means the names exist, not that the query is
   right.
 
+## If the script cannot run
+
+Answer from the files in `references/` instead, and mark the result "not checked by script".
+
 ## Do not
 
 - Do not say a query ran, returned rows or was tested. Nothing here runs KQL.
