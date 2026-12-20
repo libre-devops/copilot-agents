@@ -5,7 +5,8 @@ description: >-
   numbered clauses that apply with a script, and quoting each with its policy id and clause number.
   Use when someone asks whether they are allowed to do something, what a policy says, what the rule
   is for USB storage, passwords, sharing files, AI tools, lost devices or suspicious email, or how
-  to ask for an exception. Never grants or promises an exception. Skill version 1.0.
+  to ask for an exception. Searches the organisation's own policy documents when they are saved as
+  files. Never grants or promises an exception. Skill version 1.1.
 license: MIT
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
@@ -34,7 +35,12 @@ with its own; `references/library-guide.md` says how.
 ## Steps
 
 1. **Search.** Run `python scripts/find_clause.py "<the question in the user's words>"`. If the
-   question has several parts, search each part.
+   question has several parts, search each part. When the organisation's policy library is
+   available, find the policies that may cover the question, save each as a file in the format in
+   `references/library-guide.md` (title, policy id, version, owner and review date from the
+   document, `Source:` with the document's title and library, clauses numbered as the document
+   numbers them), check them with `--check-library --file <file>`, and search them with
+   `--file <file>` (repeat for each file). The organisation's documents outrank the example.
 2. **Read the clauses.** Read every `INFO clause` line and keep only the clauses that answer the
    question. A high score is not an answer: the words must say it.
 3. **Quote exactly.** For each clause used, print `python scripts/find_clause.py --clause <id>

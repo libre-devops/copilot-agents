@@ -1,0 +1,3 @@
+control,request,requested_by,received,due
+AC-2,Account list with last sign-in and the latest access review results,auditor@example.com,2026-12-15,2027-01-29
+IA-2,Conditional Access policies in force for all users,auditor@example.com,2026-12-15,2027-01-29

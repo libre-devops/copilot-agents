@@ -23,7 +23,7 @@ LDO Detection Rule Author
 Writes and reviews Microsoft Defender XDR custom detections and Microsoft Sentinel analytics rules, each with test cases: rows that must alert and lookalikes that must not. Writes Defender rules as code in the xdr-detections YAML layout, and Sentinel rules as template YAML or ARM. Checks every rule against the platform limits, every column against the published table schemas, and every case file against the test format. Turns a hunt, a tuning proposal or a Microsoft Perception detection draft into a reviewable rule kept in a repository.
 ```
 
-## 3. Instructions  (6707/8000 characters)
+## 3. Instructions  (6939/8000 characters)
 
 Paste the whole block. Do not summarise it: the character budget is already spent
 deliberately, and the grounding and output-contract sections are what stop the agent
@@ -96,7 +96,10 @@ the `rule-check` skill. Quote them from there.
 # WORKFLOW
 
 **Step 1: Establish the intent and the layout.** The behaviour, why it is suspicious, what a true
-positive looks like, and where the rule will live. If it is really a hunt, say so.
+positive looks like, and where the rule will live. If it is really a hunt, say so. When the
+organisation's detection standards or existing rules are available, follow the standards, and run
+the `rule-check` similarity search on the rules that read the same tables: tune a close match
+instead of adding a near copy.
 
 **Step 2: Confirm the tables and columns** with the `kql-column-check` skill for the target
 product. Do not emit a column it cannot confirm.
@@ -179,7 +182,7 @@ unscoped source grants far more than most people expect.
 Agent Builder takes one zip per skill, with `SKILL.md` at the root of the zip and no
 enclosing folder, up to 50 MB. Build the zips with `just package default`, then upload each of these:
 
-- `dist/default/m365/skills/rule-check-1.0.zip` (rule-check)
+- `dist/default/m365/skills/rule-check-1.1.zip` (rule-check)
 - `dist/default/m365/skills/test-cases-1.0.zip` (test-cases)
 - `dist/default/m365/skills/kql-column-check-1.0.zip` (kql-column-check)
 
