@@ -1,0 +1,167 @@
+# Shift handover: one triggered run per shift, no fetch skill, so the process skill runs once.
+# Shape: https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest
+version: 1.0.0
+
+Descriptor:
+  Name: "{{profile.security_copilot.descriptor_prefix}}ShiftHandover"
+  DisplayName: Shift Handover
+  Description: >-
+    Writes the SOC shift handover: the open queue aged against SLA, incidents that need a person,
+    what closed and how it was classified, alert volume, and tickets that are missing or out of
+    step. Every figure cites its query. It reads only.
+
+SkillGroups:
+  - Format: KQL
+    Skills:
+      - Name: GetIncidentQueue
+        DisplayName: Get the open incident queue
+        Description: >-
+          Counts open incidents by severity and status, with how many are unassigned, past their
+          SLA, or due within two hours, and the oldest age.
+        Inputs:
+          - Name: SlaHoursHigh
+            Description: Hours a High incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "4"
+          - Name: SlaHoursMedium
+            Description: Hours a Medium incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "24"
+          - Name: SlaHoursLow
+            Description: Hours a Low incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "72"
+        Settings:
+          Template: "{{file:kql/GetIncidentQueue.kql}}"
+
+      - Name: GetIncidentsNeedingAttention
+        DisplayName: Get incidents that need attention
+        Description: >-
+          Lists open incidents a person must look at: past or near their SLA, High and
+          unassigned, or reopened, with the reasons.
+        Inputs:
+          - Name: SlaHoursHigh
+            Description: Hours a High incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "4"
+          - Name: SlaHoursMedium
+            Description: Hours a Medium incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "24"
+          - Name: SlaHoursLow
+            Description: Hours a Low incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "72"
+        Settings:
+          Template: "{{file:kql/GetIncidentsNeedingAttention.kql}}"
+
+      - Name: GetClosedIncidents
+        DisplayName: Get incidents closed this shift
+        Description: >-
+          Groups the incidents closed during the shift by classification and reason.
+        Inputs:
+          - Name: ShiftHours
+            Description: Length of the shift in hours.
+            Required: false
+            DefaultValue: "12"
+        Settings:
+          Template: "{{file:kql/GetClosedIncidents.kql}}"
+
+      - Name: GetAlertVolume
+        DisplayName: Get alert volume this shift
+        Description: >-
+          Counts alerts raised during the shift by severity, with how many came from the
+          organisation's own rules and which of those fired.
+        Inputs:
+          - Name: ShiftHours
+            Description: Length of the shift in hours.
+            Required: false
+            DefaultValue: "12"
+        Settings:
+          Template: "{{file:kql/GetAlertVolume.kql}}"
+
+      - Name: GetIncidentTicketStates
+        DisplayName: Get tickets out of step
+        Description: >-
+          Lists open incidents whose ticket is not plainly open: failed, skipped, pending, closed
+          while the incident is open, or not assessed when the ticket ledger has no row.
+        Settings:
+          Template: "{{file:kql/GetIncidentTicketStates.kql}}"
+
+  - Format: Agent
+    Skills:
+      - Name: WriteShiftHandover
+        DisplayName: Write the shift handover
+        Description: >-
+          The handover entry point. Runs the queue, attention, closed, alert and ticket queries
+          and writes the fixed-format handover report.
+        Interfaces:
+          - Agent
+        Inputs:
+          - Name: ShiftHours
+            Description: Length of the shift in hours.
+            Required: false
+            DefaultValue: "12"
+          - Name: SlaHoursHigh
+            Description: Hours a High incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "4"
+          - Name: SlaHoursMedium
+            Description: Hours a Medium incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "24"
+          - Name: SlaHoursLow
+            Description: Hours a Low incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "72"
+        Settings:
+          Model: gpt-4.1
+          Instructions: "{{file:instructions.md}}"
+        ChildSkills:
+          - GetIncidentQueue
+          - GetIncidentsNeedingAttention
+          - GetClosedIncidents
+          - GetAlertVolume
+          - GetIncidentTicketStates
+
+AgentDefinitions:
+  - Name: ShiftHandoverAgent
+    DisplayName: Shift Handover
+    Description: >-
+      Writes the SOC shift handover once per shift: queue and SLA, incidents needing a person,
+      closures and classifications, alert volume, and tickets out of step.
+    Publisher: "{{profile.security_copilot.publisher}}"
+    Product: "{{profile.security_copilot.product}}"
+    RequiredSkillsets:
+      - "{{profile.security_copilot.descriptor_prefix}}ShiftHandover"
+    AgentSingleInstanceConstraint: Workspace
+    Settings:
+      - Name: ShiftHours
+        Label: Shift length (hours)
+        Description: Length of the shift in hours; also the window for closures and alerts.
+        HintText: "12"
+        SettingType: String
+        Required: false
+      - Name: SlaHoursHigh
+        Label: SLA for High (hours)
+        Description: Hours a High incident may stay open before its SLA is breached.
+        HintText: "4"
+        SettingType: String
+        Required: false
+      - Name: SlaHoursMedium
+        Label: SLA for Medium (hours)
+        Description: Hours a Medium incident may stay open before its SLA is breached.
+        HintText: "24"
+        SettingType: String
+        Required: false
+      - Name: SlaHoursLow
+        Label: SLA for Low (hours)
+        Description: Hours a Low incident may stay open before its SLA is breached.
+        HintText: "72"
+        SettingType: String
+        Required: false
+    Triggers:
+      - Name: ShiftHandover
+        # 0 is off. Set one run per shift, for example 43200 for twelve-hour shifts.
+        DefaultPollPeriodSeconds: "{{profile.security_copilot.cadence_seconds.shift-handover}}"
+        ProcessSkill: "{{profile.security_copilot.descriptor_prefix}}ShiftHandover.WriteShiftHandover"

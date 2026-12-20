@@ -1,0 +1,15 @@
+// The open incident queue by severity and status, aged against the SLA hours for each severity.
+{{dataset:incidents}}
+| where Status in ("New", "Active")
+| extend AgeHours = round((now() - CreatedTime) / 1h, 1)
+| extend SlaHours = case(Severity == "High", toreal("{{SlaHoursHigh}}"),
+    Severity == "Medium", toreal("{{SlaHoursMedium}}"),
+    Severity == "Low", toreal("{{SlaHoursLow}}"), real(null))
+| summarize Open = count(), Unassigned = countif(isempty(Owner)),
+    BreachedSla = countif(AgeHours > SlaHours),
+    DueWithinTwoHours = countif(AgeHours <= SlaHours and AgeHours > SlaHours - 2),
+    OldestAgeHours = max(AgeHours)
+    by Severity, Status
+| extend SeverityRank = case(Severity == "High", 3, Severity == "Medium", 2, Severity == "Low", 1, 0)
+| order by SeverityRank desc, Status asc
+| project-away SeverityRank

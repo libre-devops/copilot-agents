@@ -1,0 +1,21 @@
+cases:
+  - name: Incidents closed in the shift are grouped by classification
+    inputs: {ShiftHours: "12"}
+    expect: rows
+    count: 2
+    columns: [Classification, ClassificationReason, Closed, IncidentNumbers]
+    output:
+      - {Classification: FalsePositive, Closed: 2}
+      - {Classification: TruePositive, Closed: 1}
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: Closed, CreatedTime: -20h, ClosedTime: -2h, Classification: FalsePositive, ClassificationReason: IncorrectAlertLogic}
+        - {IncidentId: i2, IncidentNumber: 2, Title: A, Severity: High, Status: Closed, CreatedTime: -20h, ClosedTime: -3h, Classification: FalsePositive, ClassificationReason: IncorrectAlertLogic}
+        - {IncidentId: i3, IncidentNumber: 3, Title: B, Severity: Medium, Status: Closed, CreatedTime: -20h, ClosedTime: -4h, Classification: TruePositive, ClassificationReason: SuspiciousActivity}
+        - {IncidentId: i4, IncidentNumber: 4, Title: C, Severity: Medium, Status: Closed, CreatedTime: -40h, ClosedTime: -30h, Classification: BenignPositive}
+  - name: Incidents closed before the shift are not counted
+    inputs: {ShiftHours: "12"}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: i4, IncidentNumber: 4, Title: C, Severity: Medium, Status: Closed, CreatedTime: -40h, ClosedTime: -30h, Classification: BenignPositive}

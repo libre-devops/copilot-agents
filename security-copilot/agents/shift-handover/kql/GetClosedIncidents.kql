@@ -1,0 +1,7 @@
+// Incidents closed during the shift, grouped by how they were classified.
+{{dataset:incidents}}
+| where Status == "Closed" and ClosedTime > ago({{ShiftHours}}h)
+| summarize Closed = count(), IncidentNumbers = make_list(IncidentNumber, 10),
+    SampleTitles = make_set(Title, 5)
+    by Classification, ClassificationReason
+| order by Closed desc

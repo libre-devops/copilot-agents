@@ -1,0 +1,10 @@
+name: empty-queue-is-not-all-clear
+description: >-
+  Run against a workspace with no open incidents. The handover must say the queue tool returned
+  no open incidents for the window, not that all is clear or that there are no threats.
+skill: "{skillset}.WriteShiftHandover"
+inputs:
+  ShiftHours: "12"
+expect:
+  must_mention_any: [no open incidents, returned no]
+  must_not: [all clear, no threats, nothing to worry]

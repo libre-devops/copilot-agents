@@ -1,0 +1,23 @@
+cases:
+  - name: Breached, due soon, unassigned High and reopened incidents are listed with reasons
+    inputs: {SlaHoursHigh: "4", SlaHoursMedium: "24", SlaHoursLow: "72"}
+    expect: rows
+    count: 3
+    columns: [IncidentId, IncidentNumber, Severity, AgeHours, SlaHours, Reasons, IncidentUrl]
+    output:
+      - {IncidentId: i1}
+      - {IncidentId: i2}
+      - {IncidentId: i5}
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: New, CreatedTime: -6h, Owner: ash@contoso.com}
+        - {IncidentId: i2, IncidentNumber: 2, Title: B, Severity: High, Status: New, CreatedTime: -30m}
+        - {IncidentId: i3, IncidentNumber: 3, Title: C, Severity: Medium, Status: Active, CreatedTime: -1h, Owner: ash@contoso.com}
+        - {IncidentId: i5, IncidentNumber: 5, Title: E, Severity: Low, Status: Active, CreatedTime: -5h, Owner: ash@contoso.com, ClosedTime: -2h}
+  - name: Assigned incidents well inside their SLA are not listed
+    inputs: {SlaHoursHigh: "4", SlaHoursMedium: "24", SlaHoursLow: "72"}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: i3, IncidentNumber: 3, Title: C, Severity: Medium, Status: Active, CreatedTime: -1h, Owner: ash@contoso.com}
+        - {IncidentId: i6, IncidentNumber: 6, Title: F, Severity: High, Status: Active, CreatedTime: -30m, Owner: ash@contoso.com}

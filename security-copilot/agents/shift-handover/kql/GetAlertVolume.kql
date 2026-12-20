@@ -1,0 +1,9 @@
+// Alerts raised during the shift by severity, with the organisation's own rules that fired most.
+{{dataset:alerts}}
+| where TimeGenerated > ago({{ShiftHours}}h)
+| summarize Alerts = count(), OwnDetections = countif(IsOwnDetection),
+    OwnRules = make_set_if(RuleName, IsOwnDetection, 5)
+    by Severity
+| extend SeverityRank = case(Severity == "High", 3, Severity == "Medium", 2, Severity == "Low", 1, 0)
+| order by SeverityRank desc
+| project-away SeverityRank

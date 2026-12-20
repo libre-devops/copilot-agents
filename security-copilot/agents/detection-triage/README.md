@@ -86,13 +86,15 @@ limits live here:
 - The schedule ships off (`cadence_seconds` 0). Turn it on per profile, for example one run per
   shift.
 - Each run triages at most `max_items` alerts (default 5), Medium and above.
-- Estimate: runs a month x alerts a run x SCUs an alert. No measured figure exists for this agent
-  yet; plan with 1 to 2 SCUs an alert until you have measured it (Microsoft's Conditional Access
-  agent averages under one SCU a run,
-  [source](https://learn.microsoft.com/en-us/entra/security-copilot/conditional-access-agent-optimization);
-  this agent calls more tools). Two runs a day at five alerts
-  is up to 600 SCUs a month at 2 SCUs an alert, more than the 400 a month that 1,000 Microsoft 365
-  E5 seats include ([inclusion](https://learn.microsoft.com/en-us/copilot/security/security-copilot-inclusion)).
+- Estimate: runs a month x alerts a run x SCUs an alert (each alert is one run of the triage
+  skill). No measured figure exists for this agent. The planning figure for a multi-step run is
+  2 to 6 SCUs (an assumption, not a measurement); Microsoft's only published per-run figure is
+  under one SCU for its Conditional Access agent
+  ([source](https://learn.microsoft.com/en-us/entra/security-copilot/conditional-access-agent-optimization)),
+  and this agent calls more tools. Two runs a day at five alerts is 300 alerts a month: 600 to
+  1,800 SCUs at the planning figure, against the 400 a month that 1,000 Microsoft 365 E5 seats
+  include ([inclusion](https://learn.microsoft.com/en-us/copilot/security/security-copilot-inclusion)).
+  Start with High only and a low `max_items`.
 - Measure: run it three to five times, read the usage dashboard (Owner role) and take the average.
 
 ## Paired Microsoft 365 agent
