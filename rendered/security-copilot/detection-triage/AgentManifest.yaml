@@ -46,7 +46,11 @@ SkillGroups:
             DefaultValue: '15'
             Required: false
         Settings:
-          Target: Defender
+          Target: Sentinel
+          TenantId: '{{TenantId}}'
+          SubscriptionId: '{{SubscriptionId}}'
+          ResourceGroupName: '{{ResourceGroupName}}'
+          WorkspaceName: '{{WorkspaceName}}'
           Template: |-
             // Scope: the one place that decides which alerts this agent picks up. The organisation's own
             // detections, at or above the minimum severity, highest severity and newest first, capped per run.
@@ -54,12 +58,17 @@ SkillGroups:
             // Triage Agent covers, and alerts younger than MinAlertAgeMinutes (so Perception and the sync to
             // Sentinel act first) are left out. Incident signals are checked by CheckHandledElsewhere.
             (
-                AlertInfo
-                | summarize arg_max(Timestamp, *) by AlertId
-                | project AlertId, TimeGenerated = Timestamp, Title, Severity, Category, DetectionSource,
-                    ServiceSource, AttackTechniques, RuleName = Title, RuleId = "",
-                    IsOwnDetection = DetectionSource == "Custom detection",
-                    Status = ""
+                SecurityAlert
+                | summarize arg_max(TimeGenerated, *) by SystemAlertId
+                | extend Properties = todynamic(ExtendedProperties)
+                | extend RuleIdList = todynamic(tostring(Properties["Analytic Rule Ids"]))
+                | project AlertId = SystemAlertId, TimeGenerated, Title = AlertName, Severity = AlertSeverity,
+                    Category = Tactics, DetectionSource = ProviderName, ServiceSource = ProductName,
+                    AttackTechniques = Techniques,
+                    RuleName = coalesce(tostring(Properties["Analytic Rule Name"]), AlertName),
+                    RuleId = tolower(tostring(split(tostring(RuleIdList[0]), "/")[-1])),
+                    IsOwnDetection = ProductName == "Azure Sentinel" and ProviderName == "ASI Scheduled Alerts",
+                    Status
             )
             | where TimeGenerated > ago({{LookbackHours}}h)
             | where TimeGenerated < ago({{MinAlertAgeMinutes}}m)
@@ -144,13 +153,24 @@ SkillGroups:
             Description: The alert id from the fetch skill.
             Required: true
         Settings:
-          Target: Defender
+          Target: Sentinel
+          TenantId: '{{TenantId}}'
+          SubscriptionId: '{{SubscriptionId}}'
+          ResourceGroupName: '{{ResourceGroupName}}'
+          WorkspaceName: '{{WorkspaceName}}'
           Template: |-
             // The entities in one alert's evidence, with addresses the organisation lists as its own scanners.
             (
-                AlertEvidence
-                | project AlertId, TimeGenerated = Timestamp, EntityType, AccountUpn = tolower(AccountUpn),
-                    DeviceName, RemoteIP, Url = RemoteUrl, FileSha256 = SHA256
+                SecurityAlert
+                | summarize arg_max(TimeGenerated, *) by SystemAlertId
+                | mv-expand Entity = todynamic(Entities)
+                | extend Name = tostring(Entity.Name), Suffix = tostring(Entity.UPNSuffix)
+                // Name holds only the UPN prefix from July 2026; older alerts may hold the whole UPN.
+                | project AlertId = SystemAlertId, TimeGenerated, EntityType = tostring(Entity.Type),
+                    AccountUpn = tolower(case(Name has "@", Name, isnotempty(Suffix), strcat(Name, "@", Suffix), "")),
+                    DeviceName = tostring(Entity.HostName), RemoteIP = tostring(Entity.Address),
+                    Url = tostring(Entity.Url),
+                    FileSha256 = iff(tostring(Entity.Algorithm) =~ "SHA256", tostring(Entity.Value), "")
             )
             | where AlertId == "{{AlertId}}"
             | summarize by EntityType, AccountUpn, DeviceName, RemoteIP, Url, FileSha256

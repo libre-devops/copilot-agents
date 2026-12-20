@@ -79,6 +79,8 @@ class SkillInfo:
     datasets: list[str] = field(default_factory=list)
     lists: list[str] = field(default_factory=list)
     source_template: str | None = None  # after file includes, before any substitution
+    declared_target: str | None = None  # Settings.Target in the source, if any
+    list_resolutions: dict[str, Resolution] = field(default_factory=dict)  # per skill: follows its target
 
 
 @dataclass
@@ -96,9 +98,21 @@ class BuiltAgent:
     kql: dict[str, str] = field(default_factory=dict)  # test mode: skill name -> KQL
     tables: dict[str, list[dict]] = field(default_factory=dict)  # test mode: canonical tables
 
+    def reads(self, info: SkillInfo) -> list[Resolution]:
+        """What one skill reads: its datasets, then its lists as resolved for its target."""
+        return [self.resolutions[("dataset", n)] for n in info.datasets] + [
+            info.list_resolutions[n] for n in info.lists
+        ]
+
     @property
     def off(self) -> list[Resolution]:
-        return sorted((r for r in self.resolutions.values() if not r.on), key=lambda r: (r.name, r.kind))
+        found: dict[tuple[str, str], Resolution] = {}
+        for r in list(self.resolutions.values()) + [
+            r for info in self.skills.values() for r in info.list_resolutions.values()
+        ]:
+            if not r.on:
+                found.setdefault((r.name, r.kind), r)
+        return [found[k] for k in sorted(found)]
 
 
 def map_strings(node: Any, fn: Callable[[str], Any]) -> Any:
@@ -259,6 +273,9 @@ def build_agent(
         fmt = str(group.get("Format", "")).upper()
         info = SkillInfo(name, fmt)
         template = (skill.get("Settings") or {}).get("Template") if fmt == "KQL" else None
+        if fmt == "KQL":
+            declared = (skill.get("Settings") or {}).get("Target")
+            info.declared_target = declared if isinstance(declared, str) and declared else None
         if isinstance(template, str):
             info.datasets = list(dict.fromkeys(DATASET_RE.findall(template)))
             info.lists = list(dict.fromkeys(LIST_RE.findall(template)))
@@ -282,12 +299,23 @@ def build_agent(
                     resolutions[("dataset", name)] = resolve_dataset(name, datasets, view)
                 except ScaError as exc:
                     raise ScaError(f"{where}: skill {info.name}: {exc}") from None
+    # A list follows the target of the skill that reads it: its datasets' target, else the
+    # skill's declared Target. Two datasets on different targets fail later, with the details.
+    list_cache: dict[tuple[str, str | None], Resolution] = {}
+    for info in skills.values():
+        targets = {
+            resolutions[("dataset", n)].target
+            for n in info.datasets
+            if resolutions[("dataset", n)].on and resolutions[("dataset", n)].target not in (None, NEUTRAL)
+        }
+        hint = next(iter(targets)) if len(targets) == 1 else (None if targets else info.declared_target)
         for name in info.lists:
-            if ("list", name) not in resolutions:
+            if (name, hint) not in list_cache:
                 try:
-                    resolutions[("list", name)] = resolve_list(name, datasets, view)
+                    list_cache[(name, hint)] = resolve_list(name, datasets, view, target=hint)
                 except ScaError as exc:
                     raise ScaError(f"{where}: skill {info.name}: {exc}") from None
+            info.list_resolutions[name] = list_cache[(name, hint)]
 
     built = BuiltAgent(agent_id, version, source, skills, resolutions)
     known = set(skills)
@@ -297,15 +325,7 @@ def build_agent(
         return built
 
     skillset = str((manifest.get("Descriptor") or {}).get("Name", ""))
-    off_by_skill = {
-        info.name: [
-            resolutions[(k, n)]
-            for k, names in (("dataset", info.datasets), ("list", info.lists))
-            for n in names
-            if not resolutions[(k, n)].on
-        ]
-        for info in skills.values()
-    }
+    off_by_skill = {info.name: [r for r in built.reads(info) if not r.on] for info in skills.values()}
     removed = sorted(name for name, off in off_by_skill.items() if off)
     built.removed = removed
 
@@ -349,13 +369,13 @@ def build_agent(
         if info.format != "KQL":
             continue
         settings = skill.setdefault("Settings", {})
-        reads = [resolutions[("dataset", n)] for n in info.datasets] + [
-            resolutions[("list", n)] for n in info.lists
-        ]
+        reads = built.reads(info)
         template = settings.get("Template")
         if isinstance(template, str):
             template = DATASET_RE.sub(lambda m: resolutions[("dataset", m.group(1))].expression, template)
-            template = LIST_RE.sub(lambda m: resolutions[("list", m.group(1))].expression, template)
+            template = LIST_RE.sub(
+                lambda m, info=info: info.list_resolutions[m.group(1)].expression, template
+            )
             settings["Template"] = template
         targets = sorted({r.target for r in reads if r.target and r.target != NEUTRAL})
         if len(targets) > 1:

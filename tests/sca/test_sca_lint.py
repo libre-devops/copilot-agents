@@ -178,9 +178,8 @@ def test_mixed_targets_fail_lint(repo, profile):
     edit_file(
         agent_dir(repo) / "kql" / "GetOpenAlerts.kql",
         "| where IsOwnDetection",
-        "| where AccountUpn in ({{list:privileged_accounts}})",
+        "| join kind=leftanti ({{dataset:signins}}) on $left.AccountUpn == $right.TargetUsername",
     )
-    profile["lists"] = {"privileged_accounts": {"watchlist": "PrivilegedAccounts"}}
     errors, _ = run(profile, repo, render=False)
     assert "mixes KQL targets" in joined(errors)
 
@@ -514,3 +513,4 @@ def test_a_non_string_default_value_in_the_output_fails(repo, profile):
     path.write_text(text.replace("DefaultValue: '24'", "DefaultValue: 24", 1), encoding="utf-8")
     errors, _ = run(profile, repo, render=False)
     assert "DefaultValue: 24 is not of type 'string'" in joined(errors).replace("schema: SkillGroups", "")
+

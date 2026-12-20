@@ -27,7 +27,6 @@ Source: <https://learn.microsoft.com/en-us/copilot/security/agents-overview>.
 
 The account needs:
 
-- Defender skills: Defender XDR unified RBAC read access to advanced hunting data, for example Security data basics (read).
 - Sentinel skills: Microsoft Sentinel Reader (Azure RBAC) on the workspace in the setup settings.
 
 ## Schedule

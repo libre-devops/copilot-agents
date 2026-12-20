@@ -83,6 +83,10 @@ triage:
   min_alert_age_minutes: 15
 
 datasets:
+  # Same backend as incidents, so the triage gate can match an alert to its incident
+  # (Defender and Sentinel give one alert different ids).
+  alerts: {adapter: sentinel}
+  alert_entities: {adapter: sentinel}
   ticket_ledger: {adapter: azure_soc_accelerator}
   detection_catalogue: null
   cases: null

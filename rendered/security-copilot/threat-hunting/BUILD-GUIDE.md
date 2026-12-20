@@ -13,7 +13,12 @@ Sources: <https://learn.microsoft.com/en-us/copilot/security/developer/build-age
 
 ## Setup settings
 
-None.
+| Setting | Label | What to enter |
+|---|---|---|
+| `TenantId` | Tenant ID | Microsoft Entra tenant ID of the Microsoft Sentinel workspace. |
+| `SubscriptionId` | Subscription ID | Azure subscription ID that holds the Microsoft Sentinel workspace. |
+| `ResourceGroupName` | Resource group | Resource group that holds the Microsoft Sentinel workspace. |
+| `WorkspaceName` | Workspace name | Name of the Log Analytics workspace Microsoft Sentinel runs on. |
 
 ## Identity and permissions
 
@@ -23,6 +28,7 @@ Source: <https://learn.microsoft.com/en-us/copilot/security/agents-overview>.
 The account needs:
 
 - Defender skills: Defender XDR unified RBAC read access to advanced hunting data, for example Security data basics (read).
+- Sentinel skills: Microsoft Sentinel Reader (Azure RBAC) on the workspace in the setup settings.
 - `ThreatIntelligence.DTI`: the roles and licences that plugin's own service needs.
 
 ## Schedule
