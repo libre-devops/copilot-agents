@@ -1,4 +1,5 @@
 """Tests for the logic-app-workflow-check skill: the check over its examples, shapes and edge cases."""
+
 from __future__ import annotations
 
 import copy
@@ -17,8 +18,9 @@ GOOD = json.loads((REFS / "good-workflow.json").read_text(encoding="utf-8"))
 
 
 def run(path: Path, *args: str) -> tuple[int, str]:
-    done = subprocess.run([sys.executable, str(SCRIPT), str(path), *args], capture_output=True, text=True,
-                          check=False)
+    done = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path), *args], capture_output=True, text=True, check=False
+    )
     return done.returncode, done.stdout
 
 
@@ -40,8 +42,9 @@ def test_good_workflow_passes():
     code, out = run(REFS / "good-workflow.json")
     assert code == 0, out
     assert "FAIL" not in out and "CHECK" not in out
-    assert out.splitlines()[-1] == ("Passes: structure, run after, control flow, variables, expressions, "
-                                    "parameters, secrets, connections")
+    assert out.splitlines()[-1] == (
+        "Passes: structure, run after, control flow, variables, expressions, parameters, secrets, connections"
+    )
 
 
 def test_bad_workflow_fails_for_each_mistake():
@@ -85,8 +88,14 @@ def test_every_quoted_rule_is_on_record():
 def test_shapes_unwrap(tmp_path):
     definition = GOOD["definition"]
     values = GOOD["parameters"]
-    arm = {"resources": [{"type": "Microsoft.Logic/workflows",
-                          "properties": {"definition": definition, "parameters": values}}]}
+    arm = {
+        "resources": [
+            {
+                "type": "Microsoft.Logic/workflows",
+                "properties": {"definition": definition, "parameters": values},
+            }
+        ]
+    }
     code, out = run(write(tmp_path, arm))
     assert code == 0, out
     assert "INFO shape: ARM template; hosting consumption" in out
@@ -100,8 +109,10 @@ def test_shapes_unwrap(tmp_path):
 def test_standard_stateless_limits(tmp_path):
     definition = copy.deepcopy(GOOD["definition"])
     definition["triggers"]["Recurrence_-_hourly"] = {
-        "type": "Recurrence", "description": "Runs every hour.",
-        "recurrence": {"frequency": "Hour", "interval": 1}}
+        "type": "Recurrence",
+        "description": "Runs every hour.",
+        "recurrence": {"frequency": "Hour", "interval": 1},
+    }
     until = definition["actions"]["Scope_-_try"]["actions"]["Until_-_summary_acknowledged"]
     until["limit"]["count"] = 200
     code, out = run(write(tmp_path, {"definition": definition, "kind": "Stateless"}))
@@ -114,22 +125,41 @@ def test_standard_stateless_limits(tmp_path):
 
 
 def test_run_after_cycle(tmp_path):
-    definition = {"triggers": {}, "actions": {
-        "First": {"type": "Compose", "description": "a", "inputs": 1, "runAfter": {"Second": ["Succeeded"]}},
-        "Second": {"type": "Compose", "description": "b", "inputs": 2, "runAfter": {"First": ["Succeeded"]}},
-    }}
+    definition = {
+        "triggers": {},
+        "actions": {
+            "First": {
+                "type": "Compose",
+                "description": "a",
+                "inputs": 1,
+                "runAfter": {"Second": ["Succeeded"]},
+            },
+            "Second": {
+                "type": "Compose",
+                "description": "b",
+                "inputs": 2,
+                "runAfter": {"First": ["Succeeded"]},
+            },
+        },
+    }
     code, out = run(write(tmp_path, definition))
     assert code == 1
     assert "runAfter makes a loop: First -> Second -> First" in out
 
 
 def test_reference_hints(tmp_path):
-    definition = {"triggers": {"manual": {"type": "Request", "description": "HTTP request.", "kind": "Http"}},
-                  "actions": {
-        "Get_incident": {"type": "Compose", "description": "a", "inputs": 1, "runAfter": {}},
-        "Use_it": {"type": "Compose", "description": "b", "runAfter": {"Get_incident": ["Succeeded"]},
-                   "inputs": "@{body('Get incident')} @{body('manual')} @{items('Get_incident')}"},
-    }}
+    definition = {
+        "triggers": {"manual": {"type": "Request", "description": "HTTP request.", "kind": "Http"}},
+        "actions": {
+            "Get_incident": {"type": "Compose", "description": "a", "inputs": 1, "runAfter": {}},
+            "Use_it": {
+                "type": "Compose",
+                "description": "b",
+                "runAfter": {"Get_incident": ["Succeeded"]},
+                "inputs": "@{body('Get incident')} @{body('manual')} @{items('Get_incident')}",
+            },
+        },
+    }
     _, out = run(write(tmp_path, definition))
     assert "body('Get incident') names no action: the stored key is 'Get_incident'" in out
     assert "body('manual') names no action: that is the trigger, use triggerBody() or triggerOutputs()" in out
@@ -150,7 +180,9 @@ def test_expression_reader():
     assert module.expressions("@body('a')") == ["body('a')"]
     assert module.expressions("x @{concat('a}', 'b')} y @{utcNow()}") == ["concat('a}', 'b')", "utcNow()"]
     assert module.calls("concat('it''s (not) a call', body('Get_x')?['value'])") == [
-        ("concat", "it's (not) a call"), ("body", "Get_x")]
+        ("concat", "it's (not) a call"),
+        ("body", "Get_x"),
+    ]
 
 
 def test_references_record_their_sources():

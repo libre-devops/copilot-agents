@@ -3,6 +3,10 @@
 Writes, repairs and reviews Azure Logic App workflow definitions in Workflow Definition Language,
 to the [Libre DevOps Azure Logic App Standard](https://libredevops.org/docs/documents/azure-logic-app-standards/).
 
+> **Not yet run live.** Nothing here has been run in a Microsoft 365 tenant, and the skill
+> scripts have not run in Copilot's sandbox. They pass their tests locally (`just test`); treat
+> the agent as untested until you have tried it in your own tenant.
+
 ## Why this agent exists
 
 WDL punishes guessing. Most mistakes are accepted at save time and fail later, at deploy or silently

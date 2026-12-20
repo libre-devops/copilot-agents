@@ -143,7 +143,8 @@
         "knowledge/terraform-standards.txt": "5b628c51265342dee0b42da6e0412593bbc0373fba927e66bca7fda6f218b246",
         "manifest.json": "616f78e5098c6f556e9c0050613be548fa3b13d25a8e0cc15b1c9577ad4f3829",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
-        "skills/azure-name-check/SKILL.md": "db9fcfa642dc298ad0241e6fff37f42174eef56519ec2bb057002c72778c43c2",
+        "skills/azure-name-check/SKILL.md": "e84fc50af97a91192993aa46097f32cdf1eccf79d2c7518809f55cb0e4b4c7d8",
+        "skills/azure-name-check/references/LICENSE-libredevops-dot-org.txt": "cdbff4946d0bf748b7b3c17ff855568eda9188b39a5deac38be8fcc0b7e4eb33",
         "skills/azure-name-check/references/bad-names.txt": "9fcb0ff91e6e826df40623719c5f484197fdc659e22cf4dc1e20edcc70a2f20a",
         "skills/azure-name-check/references/good-names.txt": "dc4e7e5af7123b48bb96d2a5a42cf7ee59e43b06dd00e0a0cbb03bf595f17baa",
         "skills/azure-name-check/references/house-convention.json": "53e1b54162237b071a061500f417ed4613f1dc44a53460c961ad0f398e2c8346",
@@ -151,12 +152,17 @@
         "skills/azure-name-check/references/microsoft-name-rules.json": "085c4943494564118ce4d23570161fc27f7f5e8bd3e9e28dbe4034ad201028f4",
         "skills/azure-name-check/references/names-terraform.txt": "922cf738013e17ca17146b50c88f5879b139b6bd48c358c552588f10a2e75b93",
         "skills/azure-name-check/references/reserved-words.json": "96aa204a5b7949377ace5ec49428157433d6bcafa2a919e4de615066fba3eab2",
-        "skills/azure-name-check/scripts/check_names.py": "6267db2fb249b3edd894a71fce24c121cae540a3abeb146179038d7d0485fcbb",
-        "skills/azure-name-check/scripts/hcl_lite.py": "677f47dc8c5abab68ed94adc1a8e397b9b99284c0a2c70bd83d811732c26ed96",
-        "skills/azure-region-check/SKILL.md": "794edc876ee10f7dce6da953be3f4681839066c5dfa5877e28b7714dc815a7b0",
+        "skills/azure-name-check/references/sources.md": "951f0221c488741fa38d7f4e4ecdc4691b6289f5047223f95863a6b3e63f0acb",
+        "skills/azure-name-check/scripts/check_names.py": "f8f847bf3322bd171526259e27af3135148c440262fe83957c6754e0c7419380",
+        "skills/azure-name-check/scripts/hcl_lite.py": "7c06ed244f88ead5a98df571d083a18be51a9696b8837df812f96d0ebf55c0af",
+        "skills/azure-name-check/scripts/inputs.py": "399c58e91b06d425c512688fa8b8db59d766c807148bdf3eab1d627547ea2f7a",
+        "skills/azure-region-check/SKILL.md": "5be722671de8eab9f13318054ac5d8de37dc87340779c2aa89f4c2ecdc38684e",
+        "skills/azure-region-check/references/LICENSE-avm-utl-regions.txt": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
         "skills/azure-region-check/references/how-it-works.md": "ac3d176941042709e368c1ac47af35547913600d6e28db18e7e49ec97ef99cc5",
         "skills/azure-region-check/references/regions.json": "1607ca3c1333da65886b4373e0dff51a11e1f66f42d1fc6071b5c9ef6b552703",
-        "skills/azure-region-check/scripts/check_regions.py": "ebb88f70c35492965d73c9137a316f84d21b2143064b3aa820f0537784110241"
+        "skills/azure-region-check/references/sources.md": "dd0aebb9ccc187e304ff7070f21ecf8739d57545d574b62dacef18e08063efcf",
+        "skills/azure-region-check/scripts/check_regions.py": "d3e55200a5e173d7cf1b5655ccddcc4d48b39a12096f117603191f92a5e02d83",
+        "skills/azure-region-check/scripts/inputs.py": "399c58e91b06d425c512688fa8b8db59d766c807148bdf3eab1d627547ea2f7a"
       }
     },
     "detection-rule-author": {
@@ -388,12 +394,16 @@
         "knowledge/wdl-triggers-and-actions.txt": "d27bd8ee46e652ee89bd3416d135906d1f90e638464d4a632305529aea71e6a0",
         "manifest.json": "5a7ced6fa0cc90916abf4ec14cd73d5d1bca21a1a73d4c639d9ef4644c3abc04",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
-        "skills/logic-app-workflow-check/SKILL.md": "f54fb8ed78dc60df0269f0a91afaff68e2a5b623387c1584e48488d392723d2a",
+        "skills/logic-app-workflow-check/SKILL.md": "86a6cbb0ea881adf0acb1089171ae5695e6b37b88182b0432b187ff62bc4f3e3",
+        "skills/logic-app-workflow-check/references/LICENSE-libredevops-dot-org.txt": "cdbff4946d0bf748b7b3c17ff855568eda9188b39a5deac38be8fcc0b7e4eb33",
+        "skills/logic-app-workflow-check/references/LICENSE-terraform-azapi-logic-app-workflow.txt": "44000a364d60b26c97d5537f37a4114f310d4044ab7e8df0ea7753841bec0e9b",
         "skills/logic-app-workflow-check/references/bad-workflow.json": "e60dc817af90e0d12512e296a3413c19ae56c64ea86bfa4c4677634723655c87",
         "skills/logic-app-workflow-check/references/good-workflow.json": "112140534b012bb676b1a20df36ae3115ee540221552403375f07b7dfc337e8d",
         "skills/logic-app-workflow-check/references/how-it-works.md": "2ffebaad6ea78a3d09f2ba83f3b023d5641822c4fef3c0fa944a143e239e16fb",
+        "skills/logic-app-workflow-check/references/sources.md": "2cbb3e06f2dedd318385692feffd3bcf235455dc7d74ca003e3d24f43066b833",
         "skills/logic-app-workflow-check/references/workflow-rules.json": "e3cbcccac35170d65ecbd495c3d1357d827570f25e59f49a7d09d0a0bc3ee6eb",
-        "skills/logic-app-workflow-check/scripts/check_workflow.py": "ba5e4772b7b42a34735217c3245a709bbaa1d53b2d4f92094628010f75a8f3e8"
+        "skills/logic-app-workflow-check/scripts/check_workflow.py": "617c76f1439a43e84dd9c043af2e8379380572c09fc04bbd3457dd2297393670",
+        "skills/logic-app-workflow-check/scripts/inputs.py": "399c58e91b06d425c512688fa8b8db59d766c807148bdf3eab1d627547ea2f7a"
       }
     },
     "mde-exclusion-reviewer": {
@@ -414,12 +424,14 @@
         "knowledge/mde-exclusions-to-avoid.txt": "ad4a2998635bcd9d0ecf770508ebad1f838be9718278fb6c7a1272f46a7a969e",
         "manifest.json": "02c9195b66524207c254f9bac4079651c2bd5d15c8721002cf09691f45f9b199",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
-        "skills/mde-exclusion-check/SKILL.md": "0b3dcdf24338d883957c331afefad8d11425acff069e58be9b5cb933a59f2268",
+        "skills/mde-exclusion-check/SKILL.md": "ca82b3660bc28b7fc050cc4ede70ce2421f7377a8c73f889eec9b902b914f913",
         "skills/mde-exclusion-check/references/bad-exclusions.csv": "1a6fb2e70e8a1aa54228df496d6531e9f1e43aaaded91bbc600e1294190f80e1",
         "skills/mde-exclusion-check/references/exclusion-rules.json": "01f9f241226ef4897751a53ca88035bc58c73d960da243855b5a1d0d9fb61e07",
         "skills/mde-exclusion-check/references/good-exclusions.csv": "d2c11342d993308f73724ddf16d86209db56eb61fb9422bbc4c01eeff27279dc",
         "skills/mde-exclusion-check/references/how-it-works.md": "af3b57d068427728f4fa76ec7b87b250b710d89c74cd660080cb86546008de68",
-        "skills/mde-exclusion-check/scripts/check_exclusions.py": "fa9cfe3f65d9eb169852e494d80c310d2ac40c70fc281d7cd6dbb763fee1f858"
+        "skills/mde-exclusion-check/references/sources.md": "ee3178623d1c86e2cc7343b4de4347cec80e9127b83ccbd82af11033b0cc9d9a",
+        "skills/mde-exclusion-check/scripts/check_exclusions.py": "edc04c2c05b3824b85a40f7ed5235746846f4db4050bd4990d3e95aaa37b14c3",
+        "skills/mde-exclusion-check/scripts/inputs.py": "399c58e91b06d425c512688fa8b8db59d766c807148bdf3eab1d627547ea2f7a"
       }
     },
     "powershell-author": {
@@ -436,12 +448,17 @@
         "knowledge/powershell-standards.txt": "ba1559b6bd09276b0514147b50b2526027c255bf7dc388db8fdcdcc8f231da12",
         "manifest.json": "77259c9189038a3078cef49ef6275319e6c11b3fde00311d0dd79a1463362a3b",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
-        "skills/powershell-script-check/SKILL.md": "acb7a39161c5b61306419eb4c7e3b06c4a1ec64f730aae0b47c44ef2a0b02842",
+        "skills/powershell-script-check/SKILL.md": "80a68d59bf80687d4f351d77af67939adb3cae8f51517b596f3bd82889ee3808",
+        "skills/powershell-script-check/references/LICENSE-PSScriptAnalyzer.txt": "646f8936b8ddcd14e13e578ff6857e368780b0d1a4f6066bee89211923a373e2",
+        "skills/powershell-script-check/references/LICENSE-PowerShell.txt": "7c77a44a8acd9b41fdc209864a8016b3d430b5d0e09309818d5b7444336df744",
+        "skills/powershell-script-check/references/LICENSE-libredevops-dot-org.txt": "cdbff4946d0bf748b7b3c17ff855568eda9188b39a5deac38be8fcc0b7e4eb33",
         "skills/powershell-script-check/references/bad-script.txt": "e62c6d1a0419dd950645760892c75181e2b0b75d9f181fb6bfa574f600469537",
         "skills/powershell-script-check/references/good-script.txt": "827a37609d44c733fc0cef3e9fcf953cc368bcc03284a6e9621a4af5635ee308",
         "skills/powershell-script-check/references/how-it-works.md": "f1db3953b242e4769c26fa3820f747b3cf93351e21a402efaa4a2a5d2c6a49e4",
         "skills/powershell-script-check/references/powershell-rules.json": "eb0e13fd6c0de3575f152569af275382b488a907d34a5d81502b84de982ad855",
-        "skills/powershell-script-check/scripts/check_powershell.py": "ed6118257efc37d468d81840d99959c39204e303a14c2bfc1f4f5d710320811f"
+        "skills/powershell-script-check/references/sources.md": "a42f0a516c50a1921006af48ac8a4ef531086b949bdd42fd07b684176a6d8c77",
+        "skills/powershell-script-check/scripts/check_powershell.py": "2f865b847b0818654b959785073f71ec1c7a86111d1a9b6b77a1bb32581cfd3d",
+        "skills/powershell-script-check/scripts/inputs.py": "399c58e91b06d425c512688fa8b8db59d766c807148bdf3eab1d627547ea2f7a"
       }
     },
     "security-helper": {
@@ -505,7 +522,8 @@
         "knowledge/terraform-standards.txt": "5b628c51265342dee0b42da6e0412593bbc0373fba927e66bca7fda6f218b246",
         "manifest.json": "e5ef1cbb5836f852de8de54efc9a2c8ab2900874f8f055382971a08b54d4ce88",
         "outline.png": "0a7e8819db1acbe0b5dafe5353b5f4d60cf7a18d74d55b1b8d0de9e8f29f6672",
-        "skills/azure-name-check/SKILL.md": "db9fcfa642dc298ad0241e6fff37f42174eef56519ec2bb057002c72778c43c2",
+        "skills/azure-name-check/SKILL.md": "e84fc50af97a91192993aa46097f32cdf1eccf79d2c7518809f55cb0e4b4c7d8",
+        "skills/azure-name-check/references/LICENSE-libredevops-dot-org.txt": "cdbff4946d0bf748b7b3c17ff855568eda9188b39a5deac38be8fcc0b7e4eb33",
         "skills/azure-name-check/references/bad-names.txt": "9fcb0ff91e6e826df40623719c5f484197fdc659e22cf4dc1e20edcc70a2f20a",
         "skills/azure-name-check/references/good-names.txt": "dc4e7e5af7123b48bb96d2a5a42cf7ee59e43b06dd00e0a0cbb03bf595f17baa",
         "skills/azure-name-check/references/house-convention.json": "53e1b54162237b071a061500f417ed4613f1dc44a53460c961ad0f398e2c8346",
@@ -513,15 +531,20 @@
         "skills/azure-name-check/references/microsoft-name-rules.json": "085c4943494564118ce4d23570161fc27f7f5e8bd3e9e28dbe4034ad201028f4",
         "skills/azure-name-check/references/names-terraform.txt": "922cf738013e17ca17146b50c88f5879b139b6bd48c358c552588f10a2e75b93",
         "skills/azure-name-check/references/reserved-words.json": "96aa204a5b7949377ace5ec49428157433d6bcafa2a919e4de615066fba3eab2",
-        "skills/azure-name-check/scripts/check_names.py": "6267db2fb249b3edd894a71fce24c121cae540a3abeb146179038d7d0485fcbb",
-        "skills/azure-name-check/scripts/hcl_lite.py": "677f47dc8c5abab68ed94adc1a8e397b9b99284c0a2c70bd83d811732c26ed96",
-        "skills/terraform-standard-check/SKILL.md": "e660941305a4e29e2a6bcb42817e91f8ebcf0529ab4b65bb194c60100a6e2833",
+        "skills/azure-name-check/references/sources.md": "951f0221c488741fa38d7f4e4ecdc4691b6289f5047223f95863a6b3e63f0acb",
+        "skills/azure-name-check/scripts/check_names.py": "f8f847bf3322bd171526259e27af3135148c440262fe83957c6754e0c7419380",
+        "skills/azure-name-check/scripts/hcl_lite.py": "7c06ed244f88ead5a98df571d083a18be51a9696b8837df812f96d0ebf55c0af",
+        "skills/azure-name-check/scripts/inputs.py": "399c58e91b06d425c512688fa8b8db59d766c807148bdf3eab1d627547ea2f7a",
+        "skills/terraform-standard-check/SKILL.md": "f51f387c9c3e6de238e30640b828019e5be826ce064ba771f8f1a1d60cf999d0",
+        "skills/terraform-standard-check/references/LICENSE-libredevops-dot-org.txt": "cdbff4946d0bf748b7b3c17ff855568eda9188b39a5deac38be8fcc0b7e4eb33",
         "skills/terraform-standard-check/references/bad-module.txt": "74110505e9d5081465a8fe55b6858c4dfcf7bf58d9b2f947571498e54c3151e7",
         "skills/terraform-standard-check/references/good-module.txt": "1742c1a9b73aa04f92fcf89c0d6d3110d6daa003e738745f348b324a3fa9085d",
         "skills/terraform-standard-check/references/how-it-works.md": "e91eca93c263095f810dac5e9fe11d2db71e5802545c44ade511867b19f56b6d",
+        "skills/terraform-standard-check/references/sources.md": "1b7fa61b2e731b07680ac6eb4f421cd088b01db9d4146e3c8cd3b5068cfc7bc3",
         "skills/terraform-standard-check/references/standard-rules.json": "23b22393fac80c7e6ec351ae3355a5349d69cc47cd5d26d79e7c14a18c7b0814",
-        "skills/terraform-standard-check/scripts/check_terraform.py": "752a3c22a770fe03f74a6668c4cc04df078284dd1acc961608eef1794cd073e4",
-        "skills/terraform-standard-check/scripts/hcl_lite.py": "677f47dc8c5abab68ed94adc1a8e397b9b99284c0a2c70bd83d811732c26ed96"
+        "skills/terraform-standard-check/scripts/check_terraform.py": "7f11fa7db3e3b202b8782120c674137ccc15389e244de6bfcb33a6a0d5b7e2ba",
+        "skills/terraform-standard-check/scripts/hcl_lite.py": "7c06ed244f88ead5a98df571d083a18be51a9696b8837df812f96d0ebf55c0af",
+        "skills/terraform-standard-check/scripts/inputs.py": "399c58e91b06d425c512688fa8b8db59d766c807148bdf3eab1d627547ea2f7a"
       }
     }
   }

@@ -23,6 +23,9 @@ import math
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from inputs import emit  # noqa: E402
+
 REFS = Path(__file__).resolve().parent.parent / "references"
 DATA = json.loads((REFS / "regions.json").read_text(encoding="utf-8"))
 REGIONS = {r["name"]: r for r in DATA["regions"]}
@@ -48,9 +51,9 @@ class Report:
     def emit(self) -> int:
         for level in ("FAIL", "CHECK", "INFO"):
             for line in self.lines[level]:
-                print(line)
+                emit(line)
         clean = [g for g in GROUPS if g in self.used and g not in self.dirty]
-        print("Passes: " + (", ".join(clean) if clean else "none"))
+        emit("Passes: " + (", ".join(clean) if clean else "none"))
         return 1 if self.lines["FAIL"] else 0
 
 
@@ -83,10 +86,18 @@ def facts(r: dict) -> str:
     )
 
 
+MAX_NAME = 100
+
+
 def resolve(names: list[str], report: Report) -> list[dict]:
     report.used.add("regions known")
     found = []
     for name in names:
+        if len(name) > MAX_NAME:
+            report.add(
+                "FAIL", "regions known", name[:40] + "...", f"longer than {MAX_NAME} characters: not a region"
+            )
+            continue
         r = find(name)
         if r:
             found.append(r)

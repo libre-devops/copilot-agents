@@ -9,7 +9,7 @@ description: >-
   ConvertTo-SecureString -AsPlainText, aliases (including those that only exist on Windows),
   Write-Host, Invoke-Expression, empty catch blocks, formatting inside functions and unpinned module
   installs. Use when writing, reviewing or fixing PowerShell. Skill version 1.0.
-license: MIT
+license: MIT; data CC BY 4.0 and MIT, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -26,6 +26,7 @@ tell whether a cmdlet or parameter exists, and it does not replace `Invoke-Scrip
 |---|---|
 | `scripts/check_powershell.py` | The check. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
 | `references/powershell-rules.json` | Approved and reserved verbs with their synonyms, state-changing verbs, password parameter names, built-in aliases, and the sentence behind each rule |
+| `references/sources.md` | Where each data file comes from, its licence, read date and sha256 |
 | `references/how-it-works.md` | Every check, its source, and what the check cannot see |
 | `references/good-script.txt` | A script that passes: help, typed parameters, a ShouldProcess gate, no secret |
 | `references/bad-script.txt` | A script with the mistakes the check catches |

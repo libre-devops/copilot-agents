@@ -9,7 +9,7 @@ description: >-
   review date and justification, and one list per workload, and states each exclusion's blast
   radius on ASR rules, network protection and indicators. Use for any exclusion request, audit or
   question about what an exclusion switches off. Skill version 1.0.
-license: MIT
+license: MIT; data is facts from pages of unconfirmed licence, in our own words, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -25,6 +25,7 @@ whether the evidence is real or which server roles are installed.
 |---|---|
 | `scripts/check_exclusions.py` | The check. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
 | `references/exclusion-rules.json` | The never-exclude lists, system variables, wildcard and contextual rules, ASR rules and how each treats exclusions, server role exclusions, and each rule in our words with the page and section that hold it |
+| `references/sources.md` | Where each data file comes from, its licence, read date and sha256 |
 | `references/how-it-works.md` | Every check, how paths are matched, and what the check cannot see |
 | `references/good-exclusions.csv` | Two narrow exclusions with owner, review date and evidence: they pass |
 | `references/bad-exclusions.csv` | Exclusions with the mistakes the check catches |

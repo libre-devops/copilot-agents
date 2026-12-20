@@ -4,6 +4,10 @@ Writes and reviews Terraform to the
 [Libre DevOps Terraform Standard](https://libredevops.org/docs/documents/terraform-standards/) and
 the [Azure Naming Convention](https://libredevops.org/docs/documents/azure-naming-convention/).
 
+> **Not yet run live.** Nothing here has been run in a Microsoft 365 tenant, and the skill
+> scripts have not run in Copilot's sandbox. They pass their tests locally (`just test`); treat
+> the agent as untested until you have tried it in your own tenant.
+
 ## What it enforces
 
 - The file split as the contract: `main.tf` holds resources only, `variables.tf` holds inputs only.

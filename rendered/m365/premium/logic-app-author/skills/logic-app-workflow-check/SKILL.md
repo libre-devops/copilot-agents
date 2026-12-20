@@ -9,7 +9,7 @@ description: >-
   literal secrets, Key Vault reads without secure outputs, secure inputs and outputs on actions that
   cannot have them, descriptions, and Microsoft's workflow limits. Use when writing, reviewing or
   debugging a Logic App or Sentinel playbook. Skill version 1.0.
-license: MIT
+license: MIT; data CC BY 4.0 and MIT, see references/sources.md
 compatibility: Python 3.10 or later, standard library only. The sandbox Python version is not published.
 ---
 
@@ -26,6 +26,7 @@ its inputs, or whether an expression returns what the next action expects.
 |---|---|
 | `scripts/check_workflow.py` | The check. Prints `FAIL`, `CHECK` and `INFO` lines, then `Passes:` with the checks that found nothing |
 | `references/workflow-rules.json` | Limits, function names, operation types, statuses, the actions that cannot secure inputs or outputs, and the sentences behind each rule |
+| `references/sources.md` | Where each data file comes from, its licence, read date and sha256 |
 | `references/how-it-works.md` | Every check, its source, and what the check cannot see |
 | `references/good-workflow.json` | A Sentinel playbook that passes: try and catch scopes, a sequential loop, a Key Vault read with secure outputs |
 | `references/bad-workflow.json` | A workflow with the mistakes the check catches, a plain-text password among them |

@@ -8,6 +8,10 @@ to add to it, and **enterprise PowerShell in general**, meaning how to write Pow
 to run unattended, in CI, against production. Where the two disagree the house standard wins and it
 says so.
 
+> **Not yet run live.** Nothing here has been run in a Microsoft 365 tenant, and the skill
+> scripts have not run in Copilot's sandbox. They pass their tests locally (`just test`); treat
+> the agent as untested until you have tried it in your own tenant.
+
 ## What it enforces
 
 - **Approved verbs, singular nouns, and the `Ldo` prefix on every exported noun.** The prefix is
