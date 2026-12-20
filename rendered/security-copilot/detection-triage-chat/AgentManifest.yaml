@@ -43,7 +43,7 @@ SkillGroups:
             Required: false
           - Name: MinAlertAgeMinutes
             Description: Leaves out alerts younger than this many minutes, so Perception and the sync to Sentinel act first.
-            DefaultValue: 15
+            DefaultValue: '15'
             Required: false
         Settings:
           Target: Defender

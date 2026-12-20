@@ -33,7 +33,9 @@ DATASET_RE = re.compile(r"\{\{\s*dataset:\s*([A-Za-z0-9_\-]+)\s*\}\}")
 LIST_RE = re.compile(r"\{\{\s*list:\s*([A-Za-z0-9_\-]+)\s*\}\}")
 NOT_CONFIGURED_RE = re.compile(r"\{\{\s*not_configured\s*\}\}")
 PLATFORM_RE = re.compile(r"\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}")
-REPO_PLACEHOLDER_RE = re.compile(r"\{\{\s*(?:file:|profile\.|dataset:|list:|not_configured)")
+REPO_PLACEHOLDER_RE = re.compile(
+    r"\{\{\s*(?:file:|profile\.|dataset:|list:|not_configured|if\s+(?:not\s+)?skill:)"
+)
 
 SEMVER_RE = re.compile(
     r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.\-]+)?(?:\+[0-9A-Za-z.\-]+)?$"
