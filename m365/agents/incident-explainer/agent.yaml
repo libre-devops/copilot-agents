@@ -34,8 +34,8 @@ skills:
 licence_tier: none
 
 capabilities:
-  # Skill scripts run in a sandbox. Learn does not say whether that needs CodeInterpreter; it is
-  # declared so the scripts can run, and it needs no licence (docs/platform-notes.md).
+  # Skill scripts run in a sandbox. Whether that needs CodeInterpreter is not documented, so it is
+  # declared; it needs no licence (docs/platform-notes.md).
   - name: CodeInterpreter
 
 behavior_overrides:
