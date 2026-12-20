@@ -51,14 +51,22 @@ maps these datasets to Sentinel adds the workspace settings at setup.
 
 ## Identity and permissions
 
-Chat runs as the signed-in analyst; set up in **Active agents**, it runs as the account chosen at
-setup (custom agents cannot use an agent identity).
+Chat runs as the signed-in analyst. Set up in **Active agents**, it runs as an existing user account
+chosen at setup, using that account's credentials and inheriting its access and permissions while
+it is active; creating an Entra agent identity is offered only for Microsoft-built agents
+([agents overview](https://learn.microsoft.com/en-us/copilot/security/agents-overview),
+[manage agents](https://learn.microsoft.com/en-us/copilot/security/agents-manage)).
 
 | Plane | Role |
 |---|---|
 | Security Copilot | Contributor, to use the agent. An Owner publishes it to the workspace. |
 | Defender XDR | Unified RBAC read access to security data (advanced hunting). |
+| Microsoft Sentinel | Microsoft Sentinel Reader on the workspace, for GetIndicatorSightings. |
 | Microsoft Threat Intelligence | Included for every Security Copilot user. |
+
+With the default profile, GetIndicatorSightings reads `SecurityAlert` from the Sentinel workspace:
+both shipped profiles map `alerts` and `alert_entities` to Sentinel so the triage gate can match
+alert ids. So this agent needs the four workspace settings at setup as well as Sentinel Reader.
 
 Each hunt names its tables, and so its licences: Defender for Endpoint for device events,
 Defender for Office 365 for mail and clicks, Microsoft Entra ID P2 for `EntraIdSignInEvents`.

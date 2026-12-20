@@ -44,11 +44,10 @@ calls. It always gives a Decision, and the agent triages only on "go ahead":
 - "not assessed": no incident holds the alert id. The run ends NOT ASSESSED, never triaged.
 - "go ahead": an incident holds the alert and none of the above apply.
 
-Alert ids match only when alerts and incidents come from the same source. The default profile reads
-alerts from Defender and incidents from Sentinel, so the gate finds no incident and every run ends
-NOT ASSESSED. To triage, map `alerts` and `alert_entities` to the backend `incidents` uses
-(`sentinel`) in the profile's `datasets`. The gate is a separate skill because one KQL skill runs
-on one target. That check spends a little; the fetch skill's checks spend nothing.
+Alert ids match only when alerts and incidents come from the same source, so both shipped profiles
+read `alerts` and `alert_entities` from Sentinel, as `incidents` is. A profile that reads alerts
+from Defender gets NOT ASSESSED on every run. The gate is a separate skill because one KQL skill
+runs on one target. That check spends a little; the fetch skill's checks spend nothing.
 
 ## Datasets it reads
 
@@ -86,16 +85,17 @@ its Sentinel adapter too.
 
 ## Identity and permissions
 
-Custom agents run as an existing user account chosen at setup; agent identities are only for
-Microsoft-built agents ([agents overview](https://learn.microsoft.com/en-us/copilot/security/agents-overview)). Use a dedicated account that is not PIM-activated and does not sign in
-with a Temporary Access Pass, protect it with Conditional Access, and give it a long sign-in
-lifetime: the agent stops when the sign-in expires. Plugins read data on behalf of that account,
-so it needs every role below.
+The agent runs as an existing user account chosen at setup. It uses that account's credentials
+and inherits its access and permissions while it is active; creating an Entra agent identity is
+offered only for Microsoft-built agents
+([agents overview](https://learn.microsoft.com/en-us/copilot/security/agents-overview),
+[manage agents](https://learn.microsoft.com/en-us/copilot/security/agents-manage)).
+Use a dedicated account with only the roles below, protected by Conditional Access.
 
 | Plane | Role |
 |---|---|
 | Security Copilot | Contributor, to run the agent. An Owner publishes it to the workspace. |
-| Defender XDR | Unified RBAC read access to security data, for the Defender adapters. |
+| Defender XDR | Unified RBAC read access to security data, for the Defender adapters (accounts, devices, mail). |
 | Microsoft Sentinel | Microsoft Sentinel Reader on the workspace. |
 
 ## Cost
@@ -131,9 +131,8 @@ Paste the report into it; the JSON block at the end carries the verdict and ids.
 
 ## Limits
 
-- Defender alert ids and Sentinel alert ids differ. With alerts from Defender and incidents from
-  Sentinel, GetIncidentForAlert finds the incident only when the incident record lists the
-  Defender alert id; otherwise it reports the incident as not found.
+- Defender alert ids and Sentinel alert ids differ, so alerts and incidents must come from the same
+  source. With alerts from Defender and incidents from Sentinel, every run ends NOT ASSESSED.
 - Sentinel analytics rule alerts read through Defender are not marked as your own detections by
   the default adapter (their DetectionSource value is not confirmed). Map `alerts` with your own
   query to include them.
