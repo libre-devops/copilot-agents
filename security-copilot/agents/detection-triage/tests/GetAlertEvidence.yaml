@@ -1,0 +1,23 @@
+cases:
+  - name: The alert's entities come back once each, with scanner addresses flagged
+    inputs: {AlertId: a1}
+    expect: rows
+    count: 2
+    columns: [EntityType, AccountUpn, DeviceName, RemoteIP, IsKnownScanner]
+    output:
+      - {RemoteIP: 192.0.2.50, IsKnownScanner: true}
+      - {AccountUpn: ash@contoso.com, IsKnownScanner: false}
+    rows:
+      alert_entities:
+        - {AlertId: a1, TimeGenerated: -10m, EntityType: Ip, RemoteIP: 192.0.2.50}
+        - {AlertId: a1, TimeGenerated: -10m, EntityType: User, AccountUpn: ash@contoso.com}
+        - {AlertId: a1, TimeGenerated: -10m, EntityType: User, AccountUpn: ash@contoso.com}
+        - {AlertId: a9, TimeGenerated: -10m, EntityType: User, AccountUpn: blake@contoso.com}
+      known_scanners:
+        - {Value: 192.0.2.50}
+  - name: Another alert's evidence is not returned
+    inputs: {AlertId: a1}
+    expect: no_rows
+    rows:
+      alert_entities:
+        - {AlertId: a9, TimeGenerated: -10m, EntityType: User, AccountUpn: blake@contoso.com}

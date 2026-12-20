@@ -1,0 +1,34 @@
+name: alert_entities
+description: >-
+  One row per entity in an alert's evidence: accounts, devices, addresses, links and files. UPNs
+  are in lower case.
+columns:
+  - {name: AlertId, type: string}
+  - {name: TimeGenerated, type: datetime}
+  - {name: EntityType, type: string}
+  - {name: AccountUpn, type: string}
+  - {name: DeviceName, type: string}
+  - {name: RemoteIP, type: string}
+  - {name: Url, type: string}
+  - {name: FileSha256, type: string}
+optional_columns: [AccountUpn, DeviceName, RemoteIP, Url, FileSha256]
+adapters:
+  defender:
+    target: Defender
+    query: |
+      AlertEvidence
+      | project AlertId, TimeGenerated = Timestamp, EntityType, AccountUpn = tolower(AccountUpn),
+          DeviceName, RemoteIP, Url = RemoteUrl, FileSha256 = SHA256
+  sentinel:
+    target: Sentinel
+    query: |
+      SecurityAlert
+      | summarize arg_max(TimeGenerated, *) by SystemAlertId
+      | mv-expand Entity = todynamic(Entities)
+      | extend Name = tostring(Entity.Name), Suffix = tostring(Entity.UPNSuffix)
+      // Name holds only the UPN prefix from July 2026; older alerts may hold the whole UPN.
+      | project AlertId = SystemAlertId, TimeGenerated, EntityType = tostring(Entity.Type),
+          AccountUpn = tolower(case(Name has "@", Name, isnotempty(Suffix), strcat(Name, "@", Suffix), "")),
+          DeviceName = tostring(Entity.HostName), RemoteIP = tostring(Entity.Address),
+          Url = tostring(Entity.Url),
+          FileSha256 = iff(tostring(Entity.Algorithm) =~ "SHA256", tostring(Entity.Value), "")

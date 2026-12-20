@@ -1,0 +1,28 @@
+cases:
+  - name: A privileged account in the directory, matched whatever the case of the UPN
+    inputs: {AccountUpn: Ash@Contoso.com}
+    expect: rows
+    count: 1
+    columns: [AccountUpn, InDirectory, IsAccountEnabled, AssignedRoles, IsPrivileged, IsVip]
+    output:
+      - {AccountUpn: ash@contoso.com, InDirectory: true, IsPrivileged: true, IsVip: false}
+    rows:
+      identities:
+        - {AccountObjectId: u1, AccountUpn: ash@contoso.com, IsAccountEnabled: true, TenantMembershipType: Member, AssignedRoles: ["Global Administrator"]}
+      privileged_accounts:
+        - {Value: ash@contoso.com}
+  - name: A VIP listed by the organisation but not in the directory is still reported
+    inputs: {AccountUpn: ceo@contoso.com}
+    expect: rows
+    count: 1
+    output:
+      - {AccountUpn: ceo@contoso.com, InDirectory: false, IsVip: true}
+    rows:
+      vip_users:
+        - {Value: ceo@contoso.com}
+  - name: An account nobody knows gives no rows
+    inputs: {AccountUpn: nobody@contoso.com}
+    expect: no_rows
+    rows:
+      identities:
+        - {AccountObjectId: u1, AccountUpn: ash@contoso.com, IsAccountEnabled: true}

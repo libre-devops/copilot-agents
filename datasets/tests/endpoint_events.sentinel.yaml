@@ -1,0 +1,17 @@
+cases:
+  - name: Process and network events arrive with their category
+    expect: rows
+    count: 2
+    columns: [Timestamp, EventCategory, DeviceName, ActionType, ProcessCommandLine, RemoteIP]
+    output:
+      - {EventCategory: process, DeviceName: ws-01, AccountUpn: ash@contoso.com}
+      - {EventCategory: network, RemoteIPType: Public}
+    rows:
+      DeviceProcessEvents:
+        - {TimeGenerated: -1h, DeviceId: d1, DeviceName: ws-01, ActionType: ProcessCreated, FileName: powershell.exe, ProcessCommandLine: powershell -enc AAAA, AccountUpn: Ash@contoso.com}
+      DeviceNetworkEvents:
+        - {TimeGenerated: -1h, DeviceId: d1, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIP: 203.0.113.7, RemotePort: 443, RemoteIPType: Public, InitiatingProcessFileName: rundll32.exe}
+  - name: No device events, no rows
+    expect: no_rows
+    rows:
+      DeviceProcessEvents: []

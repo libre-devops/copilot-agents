@@ -1,0 +1,689 @@
+cases:
+- name: A ticket opened by the responder gives open, with its number and link
+  expect: rows
+  count: 1
+  columns:
+  - CorrelationId
+  - Stage
+  - Decision
+  - Responder
+  - TicketNumber
+  - TicketUrl
+  - Failed
+  - TicketState
+  - TicketReason
+  - Steps
+  output:
+  - CorrelationId: inc-a
+    Stage: opened
+    Decision: open
+    Responder: servicenow
+    TicketNumber: INC0010001
+    Failed: false
+    TicketState: open
+    TicketReason: ''
+    Steps: 4
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -60m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--60m
+      Decision: open
+    - TimeGenerated: -59m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: claimed
+      Workflow: dispatcher
+      RunId: run-claimed--59m
+      Decision: open
+    - TimeGenerated: -58m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--58m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -55m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--55m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+- name: A ticket closed by sync gives closed
+  expect: rows
+  count: 1
+  output:
+  - TicketState: closed
+    Stage: closed
+    Decision: sync
+    Responder: sync
+    TicketNumber: INC0010001
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -60m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--60m
+      Decision: open
+    - TimeGenerated: -59m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: claimed
+      Workflow: dispatcher
+      RunId: run-claimed--59m
+      Decision: open
+    - TimeGenerated: -58m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--58m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -55m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--55m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+    - TimeGenerated: -10m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: Closed
+      ProviderIncidentId: '88'
+      Stage: closed
+      Workflow: sync
+      RunId: run-closed--10m
+      Decision: sync
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
+- name: A noted row after closed (the incident was reopened) gives open
+  expect: rows
+  count: 1
+  output:
+  - TicketState: open
+    Stage: noted
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -60m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--60m
+      Decision: open
+    - TimeGenerated: -59m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: claimed
+      Workflow: dispatcher
+      RunId: run-claimed--59m
+      Decision: open
+    - TimeGenerated: -58m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--58m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -55m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--55m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+    - TimeGenerated: -30m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: Closed
+      ProviderIncidentId: '88'
+      Stage: closed
+      Workflow: sync
+      RunId: run-closed--30m
+      Decision: sync
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+    - TimeGenerated: -5m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: noted
+      Workflow: sync
+      RunId: run-noted--5m
+      Decision: sync
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
+- name: A failed run after the ticket opened leaves it open and flags the run
+  expect: rows
+  count: 1
+  output:
+  - TicketState: open
+    Stage: failed
+    Failed: true
+    TicketReason: ''
+    Decision: open
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -60m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--60m
+      Decision: open
+    - TimeGenerated: -59m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: claimed
+      Workflow: dispatcher
+      RunId: run-claimed--59m
+      Decision: open
+    - TimeGenerated: -58m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--58m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -55m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--55m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+    - TimeGenerated: -5m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: failed
+      Workflow: sweep
+      RunId: run-failed--5m
+      Detail: Ticket update returned 503
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
+- name: No ticket row and failed as the latest attempt gives failed with the reason
+  expect: rows
+  count: 1
+  output:
+  - TicketState: failed
+    TicketReason: Responder did not finish in 30 minutes
+    Failed: true
+    Decision: open
+    Responder: servicenow
+    TicketNumber: ''
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -60m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--60m
+      Decision: open
+    - TimeGenerated: -59m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: claimed
+      Workflow: dispatcher
+      RunId: run-claimed--59m
+      Decision: open
+    - TimeGenerated: -58m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--58m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -20m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: failed
+      Workflow: sweep
+      RunId: run-failed--20m
+      Detail: Responder did not finish in 30 minutes
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
+- name: A skipped incident gives skipped with the reason
+  expect: rows
+  count: 1
+  output:
+  - TicketState: skipped
+    TicketReason: Informational severity is not ticketed
+    Decision: skip
+    Responder: ''
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -60m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--60m
+      Decision: skip
+    - TimeGenerated: -59m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: skipped
+      Workflow: dispatcher
+      RunId: run-skipped--59m
+      Decision: skip
+      Detail: Informational severity is not ticketed
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
+- name: Received with nothing after it gives pending
+  expect: rows
+  count: 1
+  output:
+  - TicketState: pending
+    Stage: claimed
+    Responder: ''
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -5m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--5m
+      Decision: open
+    - TimeGenerated: -4m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: claimed
+      Workflow: dispatcher
+      RunId: run-claimed--4m
+      Decision: open
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
+- name: Failed, redriven, then received again (a retry in flight) gives pending
+  expect: rows
+  count: 1
+  output:
+  - TicketState: pending
+    Stage: dispatched
+    Failed: false
+    TicketReason: ''
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -90m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--90m
+      Decision: open
+    - TimeGenerated: -89m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: claimed
+      Workflow: dispatcher
+      RunId: run-claimed--89m
+      Decision: open
+    - TimeGenerated: -88m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--88m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -50m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: failed
+      Workflow: sweep
+      RunId: run-failed--50m
+      Detail: Responder did not finish in 30 minutes
+    - TimeGenerated: -49m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: redriven
+      Workflow: sweep
+      RunId: run-redriven--49m
+    - TimeGenerated: -48m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--48m
+      Decision: open
+    - TimeGenerated: -47m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: claimed
+      Workflow: dispatcher
+      RunId: run-claimed--47m
+      Decision: open
+    - TimeGenerated: -46m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--46m
+      Decision: open
+      Responder: servicenow
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
+- name: Duplicate rows are ignored
+  expect: rows
+  count: 1
+  output:
+  - TicketState: pending
+    Stage: claimed
+    Steps: 2
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -10m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--10m
+      Decision: open
+    - TimeGenerated: -9m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: claimed
+      Workflow: dispatcher
+      RunId: run-claimed--9m
+      Decision: open
+    - TimeGenerated: -8m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: duplicate
+      Workflow: dispatcher
+      RunId: run-duplicate--8m
+      Decision: open
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
+- name: Each incident gets its own row; one the SOAR never saw has none
+  expect: rows
+  count: 2
+  output:
+  - CorrelationId: inc-a
+    TicketState: open
+  - CorrelationId: inc-b
+    TicketState: pending
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -60m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--60m
+      Decision: open
+    - TimeGenerated: -59m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: claimed
+      Workflow: dispatcher
+      RunId: run-claimed--59m
+      Decision: open
+    - TimeGenerated: -58m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--58m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -55m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--55m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+    - TimeGenerated: -5m
+      CorrelationId: inc-b
+      IncidentNumber: 502
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--5m
+      Decision: open
+  columns:
+  - CorrelationId
+  - TicketState
+  - TicketReason
+- name: An empty table (the platform stack made it, no SOAR runs) gives no rows
+  expect: no_rows
+  rows:
+    SocIncidents_CL: []

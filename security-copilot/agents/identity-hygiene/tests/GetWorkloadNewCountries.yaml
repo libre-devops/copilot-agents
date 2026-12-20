@@ -1,0 +1,21 @@
+cases:
+  - name: A service principal signing in from a country new this week is listed
+    inputs: {RecentDays: "7", BaselineDays: "23"}
+    expect: rows
+    count: 1
+    columns: [ServicePrincipalId, ServicePrincipalName, SrcGeoCountry, SignIns, FirstSeen]
+    output:
+      - {ServicePrincipalName: Backup app, SrcGeoCountry: RU, SignIns: 1}
+    rows:
+      workload_signins:
+        - {TimeGenerated: -20d, ServicePrincipalId: sp1, ServicePrincipalName: Backup app, AppId: app1, SrcIpAddr: 198.51.100.1, SrcGeoCountry: GB, EventResult: Success, IsManagedIdentity: false}
+        - {TimeGenerated: -2d, ServicePrincipalId: sp1, ServicePrincipalName: Backup app, AppId: app1, SrcIpAddr: 198.51.100.1, SrcGeoCountry: GB, EventResult: Success, IsManagedIdentity: false}
+        - {TimeGenerated: -1d, ServicePrincipalId: sp1, ServicePrincipalName: Backup app, AppId: app1, SrcIpAddr: 203.0.113.5, SrcGeoCountry: RU, EventResult: Success, IsManagedIdentity: false}
+  - name: Known countries and failed sign-ins from new ones are not listed
+    inputs: {RecentDays: "7", BaselineDays: "23"}
+    expect: no_rows
+    rows:
+      workload_signins:
+        - {TimeGenerated: -20d, ServicePrincipalId: sp1, ServicePrincipalName: Backup app, AppId: app1, SrcGeoCountry: GB, EventResult: Success}
+        - {TimeGenerated: -2d, ServicePrincipalId: sp1, ServicePrincipalName: Backup app, AppId: app1, SrcGeoCountry: GB, EventResult: Success}
+        - {TimeGenerated: -1d, ServicePrincipalId: sp1, ServicePrincipalName: Backup app, AppId: app1, SrcGeoCountry: RU, EventResult: Failure}

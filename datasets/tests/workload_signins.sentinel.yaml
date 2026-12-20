@@ -1,0 +1,14 @@
+cases:
+  - name: A service principal sign-in keeps its country and result
+    expect: rows
+    count: 1
+    columns: [ServicePrincipalId, ServicePrincipalName, SrcGeoCountry, EventResult]
+    output:
+      - {ServicePrincipalName: build-agent, SrcGeoCountry: NL, EventResult: Failure}
+    rows:
+      AADServicePrincipalSignInLogs:
+        - {TimeGenerated: -1h, ServicePrincipalId: sp1, ServicePrincipalName: build-agent, AppId: app1, IPAddress: 203.0.113.9, Location: NL, ResultType: "7000215"}
+  - name: No sign-ins, no rows
+    expect: no_rows
+    rows:
+      AADServicePrincipalSignInLogs: []

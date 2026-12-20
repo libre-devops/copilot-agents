@@ -1,0 +1,28 @@
+cases:
+  - name: An enabled member with no sign-in in the window is dormant, role holders first
+    inputs: {DormantDays: "30"}
+    expect: rows
+    count: 2
+    columns: [AccountUpn, AccountDisplayName, CreatedDateTime, AssignedRoles]
+    output:
+      - {AccountUpn: old-admin@contoso.com}
+      - {AccountUpn: old-user@contoso.com}
+    rows:
+      identities:
+        - {AccountObjectId: u1, AccountUpn: old-admin@contoso.com, AccountDisplayName: Old Admin, IsAccountEnabled: true, TenantMembershipType: Member, CreatedDateTime: -400d, AssignedRoles: ["Exchange Administrator"]}
+        - {AccountObjectId: u2, AccountUpn: old-user@contoso.com, AccountDisplayName: Old User, IsAccountEnabled: true, TenantMembershipType: Member, CreatedDateTime: -300d, AssignedRoles: []}
+        - {AccountObjectId: u3, AccountUpn: active@contoso.com, AccountDisplayName: Active, IsAccountEnabled: true, TenantMembershipType: Member, CreatedDateTime: -300d}
+      signins:
+        - {TimeGenerated: -2d, TargetUsername: active@contoso.com, EventResult: Success}
+        - {TimeGenerated: -2d, TargetUsername: old-user@contoso.com, EventResult: Failure}
+  - name: Disabled, new, guest and active accounts are not dormant
+    inputs: {DormantDays: "30"}
+    expect: no_rows
+    rows:
+      identities:
+        - {AccountObjectId: u3, AccountUpn: active@contoso.com, IsAccountEnabled: true, TenantMembershipType: Member, CreatedDateTime: -300d}
+        - {AccountObjectId: u4, AccountUpn: leaver@contoso.com, IsAccountEnabled: false, TenantMembershipType: Member, CreatedDateTime: -300d}
+        - {AccountObjectId: u5, AccountUpn: starter@contoso.com, IsAccountEnabled: true, TenantMembershipType: Member, CreatedDateTime: -3d}
+        - {AccountObjectId: u6, AccountUpn: guest_fabrikam.com#ext#@contoso.com, IsAccountEnabled: true, TenantMembershipType: Guest, CreatedDateTime: -300d}
+      signins:
+        - {TimeGenerated: -2d, TargetUsername: active@contoso.com, EventResult: Success}

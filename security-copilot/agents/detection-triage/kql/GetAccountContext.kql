@@ -1,0 +1,10 @@
+// What the directory says about one account, and whether the organisation lists it as privileged
+// or as a person whose account gets extra care.
+print AccountUpn = tolower("{{AccountUpn}}")
+| join kind=leftouter ({{dataset:identities}}) on AccountUpn
+| extend IsPrivileged = AccountUpn in ({{list:privileged_accounts}}),
+    IsVip = AccountUpn in ({{list:vip_users}}), InDirectory = isnotempty(AccountObjectId)
+| where InDirectory or IsPrivileged or IsVip
+| project AccountUpn, InDirectory, AccountDisplayName, IsAccountEnabled, CreatedDateTime,
+    TenantMembershipType, AssignedRoles, PrivilegedEntraPimRoles, CriticalityLevel, RiskLevel,
+    IsPrivileged, IsVip

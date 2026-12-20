@@ -1,0 +1,33 @@
+cases:
+  - name: The latest row of an incident wins and rule ids become lower-case GUIDs
+    expect: rows
+    count: 1
+    columns: [IncidentId, IncidentNumber, Owner, RuleIds, IncidentUrl]
+    output:
+      - {IncidentId: 7c1d0a52-0001, Status: Active, Owner: ash@contoso.com, LastModifiedBy: ash@contoso.com, TaskCount: 2, OpenTaskCount: 1, TriagedByAgent: false}
+    rows:
+      SecurityIncident:
+        - {TimeGenerated: -2h, IncidentName: 7c1d0a52-0001, IncidentNumber: 101, Title: Encoded PowerShell from Word, Severity: High, Status: New, IncidentUrl: "https://portal.azure.com/#incident/101", CreatedTime: -2h, RelatedAnalyticRuleIds: ["/subscriptions/x/providers/Microsoft.SecurityInsights/alertRules/5A9E-RULE"], AlertIds: ["a1"]}
+        - {TimeGenerated: -1h, IncidentName: 7c1d0a52-0001, IncidentNumber: 101, Title: Encoded PowerShell from Word, Severity: High, Status: Active, IncidentUrl: "https://portal.azure.com/#incident/101", CreatedTime: -2h, Owner: {userPrincipalName: ash@contoso.com, assignedTo: Ash}, ModifiedBy: ash@contoso.com, Labels: [{labelName: route:soc, labelType: User}], Tasks: [{taskId: t1, title: Isolate, status: New}, {taskId: t2, title: Notify, status: Completed}, {taskId: t3, title: Old, status: Deleted}], RelatedAnalyticRuleIds: ["/subscriptions/x/providers/Microsoft.SecurityInsights/alertRules/5A9E-RULE"], AlertIds: ["a1"]}
+  - name: A deleted incident's stale row with no status or link is dropped
+    expect: no_rows
+    rows:
+      SecurityIncident:
+        - {TimeGenerated: -1h, IncidentName: 7c1d0a52-0002, IncidentNumber: 102, Title: Deleted incident, Severity: High}
+  - name: The Triage Agent's tag marks the incident as triaged by an agent
+    expect: rows
+    count: 1
+    columns: [IncidentId, Tags, TriagedByAgent]
+    output:
+      - {IncidentId: 7c1d0a52-0003, TriagedByAgent: true, TaskCount: 0, OpenTaskCount: 0, RuleIds: []}
+    rows:
+      SecurityIncident:
+        - {TimeGenerated: -1h, IncidentName: 7c1d0a52-0003, IncidentNumber: 103, Title: Suspicious PowerShell command line, Severity: Medium, Status: Closed, Classification: FalsePositive, IncidentUrl: "https://portal.azure.com/#incident/103", CreatedTime: -2h, Labels: [{labelName: Agent, labelType: System}]}
+  - name: A tag that only looks like the agent tag does not count
+    expect: rows
+    count: 1
+    output:
+      - {IncidentId: 7c1d0a52-0004, TriagedByAgent: false, Tags: ["Agentless", "agent"]}
+    rows:
+      SecurityIncident:
+        - {TimeGenerated: -1h, IncidentName: 7c1d0a52-0004, IncidentNumber: 104, Title: Rare admin tool, Severity: Medium, Status: New, IncidentUrl: "https://portal.azure.com/#incident/104", CreatedTime: -2h, Labels: [{labelName: Agentless, labelType: User}, {labelName: agent, labelType: User}]}

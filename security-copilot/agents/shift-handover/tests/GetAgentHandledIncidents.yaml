@@ -1,0 +1,26 @@
+cases:
+  - name: Agent false positive closures and agent true positives left open show apart
+    inputs: {ShiftHours: "12"}
+    expect: rows
+    count: 2
+    columns: [Status, Classification, Incidents, IncidentNumbers, NeedsPerson]
+    output:
+      - {Status: Active, Classification: TruePositive, Incidents: 1, NeedsPerson: true}
+      - {Status: Closed, Classification: FalsePositive, Incidents: 2, NeedsPerson: false}
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: Medium, Status: Closed, Classification: FalsePositive, CreatedTime: -3h, LastModifiedTime: -2h, Tags: ["Agent"], TriagedByAgent: true}
+        - {IncidentId: i2, IncidentNumber: 2, Title: B, Severity: Medium, Status: Closed, Classification: FalsePositive, CreatedTime: -3h, LastModifiedTime: -2h, LastModifiedBy: Security Triage Agent}
+        - {IncidentId: i3, IncidentNumber: 3, Title: C, Severity: High, Status: Active, Classification: TruePositive, CreatedTime: -3h, LastModifiedTime: -1h, Owner: Security Triage Agent}
+        - {IncidentId: i4, IncidentNumber: 4, Title: D, Severity: High, Status: Closed, Classification: FalsePositive, CreatedTime: -3h, LastModifiedTime: -1h, Owner: ash@contoso.com, LastModifiedBy: ash@contoso.com}
+      perception_agent_owners:
+        - {Value: Security Triage Agent}
+  - name: Incidents people handled, lookalike tags and old agent work are not counted
+    inputs: {ShiftHours: "12"}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: i4, IncidentNumber: 4, Title: D, Severity: High, Status: Closed, Classification: FalsePositive, CreatedTime: -3h, LastModifiedTime: -1h, Owner: agent.smith@contoso.com, LastModifiedBy: agent.smith@contoso.com, Tags: ["Agentless"], TriagedByAgent: false}
+        - {IncidentId: i5, IncidentNumber: 5, Title: E, Severity: High, Status: Closed, Classification: FalsePositive, CreatedTime: -30h, LastModifiedTime: -20h, Tags: ["Agent"], TriagedByAgent: true}
+      perception_agent_owners:
+        - {Value: Security Triage Agent}

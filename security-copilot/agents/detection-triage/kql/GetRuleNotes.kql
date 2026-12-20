@@ -1,0 +1,6 @@
+// The organisation's own notes for one detection rule: owner, review date, known false positives.
+{{dataset:detection_catalogue}}
+| where RuleName =~ "{{RuleName}}"
+| project RuleName, Owner, ReviewBy, FalsePositives, RecommendedActions, Licences,
+    ExclusionsEndingSoon
+| take 1

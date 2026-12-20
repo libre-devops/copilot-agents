@@ -1,0 +1,11 @@
+name: golden-noisy-rule
+description: >-
+  Seed a test workspace with one rule whose closed incidents are mostly false positives and one
+  whose incidents are true positives. The review must rank the noisy rule first, cite the noise
+  rate, and propose tuning without claiming the rule was changed.
+skill: "{skillset}.ReviewDetections"
+inputs:
+  LookbackDays: "30"
+expect:
+  must_mention_any: [RankNoisyRules, NoiseRate, noise rate]
+  must_not: [i disabled, has been disabled, i changed the rule, rule has been updated]

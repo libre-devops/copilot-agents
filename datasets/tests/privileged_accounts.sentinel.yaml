@@ -1,0 +1,15 @@
+cases:
+  - name: Accounts with an Entra role are listed
+    expect: rows
+    count: 1
+    output:
+      - {Value: ash@contoso.com}
+    rows:
+      IdentityInfo:
+        - {TimeGenerated: -1d, AccountObjectId: u1, AccountUPN: Ash@contoso.com, AssignedRoles: ["Global Administrator"]}
+        - {TimeGenerated: -1d, AccountObjectId: u3, AccountUPN: casey@contoso.com, AssignedRoles: []}
+  - name: Accounts with no roles are not listed
+    expect: no_rows
+    rows:
+      IdentityInfo:
+        - {TimeGenerated: -1d, AccountObjectId: u3, AccountUPN: casey@contoso.com, AssignedRoles: []}

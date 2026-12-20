@@ -1,0 +1,10 @@
+// One account's sign-ins in the window: counts, failures, places, addresses and apps.
+let upn = tolower("{{AccountUpn}}");
+{{dataset:signins}}
+| where TimeGenerated > ago({{LookbackHours}}h)
+| where TargetUsername == upn
+| summarize SignIns = count(), Failures = countif(EventResult == "Failure"),
+    SuccessWithoutMfa = countif(EventResult == "Success" and LogonMethod != "Multi factor authentication"),
+    Countries = make_set(SrcGeoCountry, 10), Addresses = make_set(SrcIpAddr, 10),
+    Apps = make_set(TargetAppName, 10), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)
+    by TargetUsername

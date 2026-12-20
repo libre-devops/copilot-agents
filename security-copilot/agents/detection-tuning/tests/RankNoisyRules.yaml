@@ -1,0 +1,41 @@
+cases:
+  - name: The rule people closed as false positive most ranks first
+    inputs: {LookbackDays: "30", MinimumIncidents: "2"}
+    expect: rows
+    count: 2
+    columns: [RuleId, Incidents, HumanFalsePositive, HumanBenignPositive, HumanTruePositive, AgentFalsePositive, Wasted, NoiseRate, Reasons]
+    output:
+      - {RuleId: rule-noisy, Incidents: 3, HumanFalsePositive: 2, HumanBenignPositive: 1, Wasted: 3, NoiseRate: 1.0}
+      - {RuleId: rule-good, Incidents: 2, HumanTruePositive: 2, Wasted: 0, NoiseRate: 0.0}
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: Noisy, Severity: Low, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, ClassificationReason: IncorrectAlertLogic, RuleIds: ["rule-noisy"], LastModifiedBy: ash@contoso.com}
+        - {IncidentId: i2, IncidentNumber: 2, Title: Noisy, Severity: Low, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, ClassificationReason: InaccurateData, RuleIds: ["rule-noisy"]}
+        - {IncidentId: i3, IncidentNumber: 3, Title: Noisy, Severity: Low, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: BenignPositive, ClassificationReason: SuspiciousButExpected, RuleIds: ["rule-noisy"]}
+        - {IncidentId: i4, IncidentNumber: 4, Title: Good, Severity: High, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: TruePositive, RuleIds: ["rule-good"]}
+        - {IncidentId: i5, IncidentNumber: 5, Title: Good, Severity: High, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: TruePositive, RuleIds: ["rule-good"]}
+        - {IncidentId: i6, IncidentNumber: 6, Title: Rare, Severity: High, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, RuleIds: ["rule-rare"]}
+  - name: Verdicts an agent set count apart from people's
+    description: An agent's false positives cost Perception outcomes, not analyst time, so they raise the noise rate but not Wasted.
+    inputs: {LookbackDays: "30", MinimumIncidents: "2"}
+    expect: rows
+    count: 1
+    output:
+      - {RuleId: rule-agent, Incidents: 3, HumanFalsePositive: 1, AgentFalsePositive: 2, Wasted: 1, NoiseRate: 1.0}
+    rows:
+      incidents:
+        - {IncidentId: j1, IncidentNumber: 11, Title: Agent, Severity: Medium, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, RuleIds: ["rule-agent"], Tags: ["Agent"], TriagedByAgent: true}
+        - {IncidentId: j2, IncidentNumber: 12, Title: Agent, Severity: Medium, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, RuleIds: ["rule-agent"], LastModifiedBy: Security Triage Agent}
+        - {IncidentId: j3, IncidentNumber: 13, Title: Agent, Severity: Medium, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, RuleIds: ["rule-agent"], LastModifiedBy: agent.smith@contoso.com, Tags: ["Agentless"], TriagedByAgent: false}
+      perception_agent_owners:
+        - {Value: Security Triage Agent}
+  - name: Open incidents, old closures and rules under the minimum are not ranked
+    inputs: {LookbackDays: "30", MinimumIncidents: "2"}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: i6, IncidentNumber: 6, Title: Rare, Severity: High, Status: Closed, CreatedTime: -5d, ClosedTime: -4d, Classification: FalsePositive, RuleIds: ["rule-rare"]}
+        - {IncidentId: i7, IncidentNumber: 7, Title: Open, Severity: High, Status: Active, CreatedTime: -5d, RuleIds: ["rule-open"]}
+        - {IncidentId: i8, IncidentNumber: 8, Title: Open, Severity: High, Status: New, CreatedTime: -5d, RuleIds: ["rule-open"]}
+        - {IncidentId: i9, IncidentNumber: 9, Title: Old, Severity: High, Status: Closed, CreatedTime: -50d, ClosedTime: -45d, Classification: FalsePositive, RuleIds: ["rule-old"]}
+        - {IncidentId: i10, IncidentNumber: 10, Title: Old, Severity: High, Status: Closed, CreatedTime: -50d, ClosedTime: -45d, Classification: FalsePositive, RuleIds: ["rule-old"]}

@@ -1,0 +1,77 @@
+name: cases
+description: >-
+  Optional, off by default. One row per Defender case (incident cases and generic cases), latest
+  state, rebuilt by replaying SecurityCaseEvent, the audit log of case changes in the Sentinel
+  workspace. It gives the custom status, the SLA state and the case type, which do not sync to
+  the incident. Generic (manual, multi-incident) cases exist only here. No free text: descriptions,
+  closing notes and comments are left out. No documented property links a case to its incident,
+  so there is no incident id. Needs a workspace: a tenant without one gets "not assessed".
+columns:
+  - {name: CaseId, type: string}
+  - {name: CaseType, type: string}
+  - {name: Title, type: string}
+  - {name: Status, type: string}
+  - {name: TopLevelStatus, type: string}
+  - {name: Severity, type: string}
+  - {name: Priority, type: string}
+  - {name: AssignedTo, type: string}
+  - {name: Classification, type: string}
+  - {name: Determination, type: string}
+  - {name: SlaPolicyName, type: string}
+  - {name: SlaAssignmentStatus, type: string}
+  - {name: SlaResolutionStatus, type: string}
+  - {name: CreatedTime, type: datetime}
+  - {name: LastEventTime, type: datetime}
+optional_columns: [Severity, Priority, AssignedTo, Classification, Determination, SlaPolicyName, SlaAssignmentStatus, SlaResolutionStatus]
+adapters:
+  sentinel:
+    target: Sentinel
+    description: >-
+      The replay Microsoft's sample queries use: the latest value of each case property from
+      Create and Update events, deleted cases left out.
+    tables:
+      SecurityCaseEvent:
+        - {name: TimeGenerated, type: datetime}
+        - {name: EventTime, type: datetime}
+        - {name: EntityId, type: string}
+        - {name: EntityType, type: string}
+        - {name: ParentEntityId, type: string}
+        - {name: EntityCreatedTime, type: datetime}
+        - {name: OperationName, type: string}
+        - {name: PropertyNames, type: dynamic}
+        - {name: NewValues, type: dynamic}
+        - {name: PreviousValues, type: dynamic}
+        - {name: ModifiedBy, type: string}
+        - {name: IsDeleted, type: bool}
+        - {name: RecordId, type: string}
+    query: |
+      SecurityCaseEvent
+      | where EntityType == "Case" and OperationName in ("Create", "Update")
+      // A skill splices this in as a parenthesised expression, which cannot hold a let.
+      | join kind=leftanti (
+          SecurityCaseEvent
+          | where EntityType == "Case" and IsDeleted
+          | distinct EntityId
+        ) on EntityId
+      | mv-expand PropertyNames, NewValues
+      | extend PropName = tostring(PropertyNames), PropValue = tostring(NewValues)
+      | summarize arg_max(EventTime, PropValue) by EntityId, PropName
+      | summarize LastEventTime = max(EventTime),
+          CaseType = take_anyif(PropValue, PropName == "caseType"),
+          Title = take_anyif(PropValue, PropName == "displayName"),
+          Status = take_anyif(PropValue, PropName == "caseStatus.statusName"),
+          TopLevelStatus = take_anyif(PropValue, PropName == "caseStatus.topLevelStatusName"),
+          Severity = take_anyif(PropValue, PropName == "severity"),
+          Priority = take_anyif(PropValue, PropName == "priority"),
+          AssignedTo = take_anyif(PropValue, PropName == "assignedTo"),
+          Classification = take_anyif(PropValue, PropName == "classification"),
+          Determination = take_anyif(PropValue, PropName == "determination"),
+          SlaPolicyName = take_anyif(PropValue, PropName == "sla.policyName"),
+          SlaAssignmentStatus = take_anyif(PropValue, PropName == "sla.assignmentStatus"),
+          SlaResolutionStatus = take_anyif(PropValue, PropName == "sla.resolutionStatus"),
+          CreatedTime = todatetime(take_anyif(PropValue, PropName == "createdTime"))
+          by CaseId = EntityId
+      | project CaseId, CaseType, Title, Status, TopLevelStatus, Severity, Priority, AssignedTo,
+          Classification, Determination, SlaPolicyName, SlaAssignmentStatus, SlaResolutionStatus,
+          CreatedTime, LastEventTime
+  defender: null

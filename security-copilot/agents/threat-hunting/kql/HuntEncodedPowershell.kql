@@ -1,0 +1,14 @@
+// PowerShell started with an encoded or obfuscated command line (ATT&CK T1059.001, T1027).
+// A launch by an approved admin tool is flagged, not hidden.
+let approved = {{list:approved_admin_tools}} | project Value = tolower(Value);
+{{dataset:endpoint_events}}
+| where Timestamp > ago({{LookbackHours}}h)
+| where EventCategory == "process"
+| where FileName in~ ("powershell.exe", "pwsh.exe")
+| where ProcessCommandLine has_any ("-enc", "-encodedcommand", "frombase64string", "-w hidden",
+    "downloadstring", "iex(")
+| extend ByApprovedTool = tolower(InitiatingProcessFileName) in (approved)
+| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, ByApprovedTool,
+    ProcessCommandLine
+| order by ByApprovedTool asc, Timestamp desc
+| take 50

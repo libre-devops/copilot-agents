@@ -1,0 +1,7 @@
+// Rules a person saved from a Perception Detection Authoring report (origin Copilot). They are
+// reviewed as their own group: written from threat intelligence, not from this estate's history.
+{{dataset:detection_catalogue}}
+| where Origin =~ "Copilot"
+| project RuleName, Owner, ReviewBy, FalsePositives, ExclusionsEndingSoon, Origin
+| order by ReviewBy asc
+| take 20

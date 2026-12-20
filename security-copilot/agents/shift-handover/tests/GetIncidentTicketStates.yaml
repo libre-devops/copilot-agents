@@ -1,0 +1,29 @@
+cases:
+  - name: Failed, pending, closed-while-open and unseen incidents are listed; open tickets are not
+    expect: rows
+    count: 4
+    columns: [IncidentId, TicketState, TicketNumber, TicketReason]
+    output:
+      - {IncidentId: i2, TicketState: failed, TicketReason: Responder did not finish in 30 minutes}
+      - {IncidentId: i3, TicketState: pending}
+      - {IncidentId: i4, TicketState: closed}
+      - {IncidentId: i5, TicketState: not assessed}
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: New, CreatedTime: -3h}
+        - {IncidentId: i2, IncidentNumber: 2, Title: B, Severity: High, Status: New, CreatedTime: -3h}
+        - {IncidentId: i3, IncidentNumber: 3, Title: C, Severity: Medium, Status: Active, CreatedTime: -2h}
+        - {IncidentId: i4, IncidentNumber: 4, Title: D, Severity: Medium, Status: Active, CreatedTime: -2h}
+        - {IncidentId: i5, IncidentNumber: 5, Title: E, Severity: Low, Status: New, CreatedTime: -1h}
+      ticket_ledger:
+        - {CorrelationId: i1, TicketState: open, TicketNumber: INC1}
+        - {CorrelationId: i2, TicketState: failed, TicketReason: Responder did not finish in 30 minutes}
+        - {CorrelationId: i3, TicketState: pending}
+        - {CorrelationId: i4, TicketState: closed, TicketNumber: INC4}
+  - name: Every open incident has an open ticket
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: New, CreatedTime: -3h}
+      ticket_ledger:
+        - {CorrelationId: i1, TicketState: open, TicketNumber: INC1}

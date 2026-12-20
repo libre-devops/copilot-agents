@@ -1,0 +1,20 @@
+cases:
+  - name: Listed privileged accounts with their roles, and one not found in the directory
+    expect: rows
+    count: 2
+    columns: [AccountUpn, InDirectory, IsAccountEnabled, AssignedRoles, PrivilegedEntraPimRoles]
+    output:
+      - {AccountUpn: ghost-admin@contoso.com, InDirectory: false}
+      - {AccountUpn: ash@contoso.com, InDirectory: true, IsAccountEnabled: true}
+    rows:
+      privileged_accounts:
+        - {Value: Ash@contoso.com}
+        - {Value: ghost-admin@contoso.com}
+      identities:
+        - {AccountObjectId: u1, AccountUpn: ash@contoso.com, IsAccountEnabled: true, TenantMembershipType: Member, AssignedRoles: ["Global Administrator"], PrivilegedEntraPimRoles: ["Security Administrator"]}
+        - {AccountObjectId: u2, AccountUpn: blake@contoso.com, IsAccountEnabled: true, TenantMembershipType: Member}
+  - name: An empty list gives no rows, even with role holders in the directory
+    expect: no_rows
+    rows:
+      identities:
+        - {AccountObjectId: u1, AccountUpn: ash@contoso.com, IsAccountEnabled: true, TenantMembershipType: Member, AssignedRoles: ["Global Administrator"]}

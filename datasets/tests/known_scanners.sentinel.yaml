@@ -1,0 +1,4 @@
+cases:
+  - name: The default list is empty
+    expect: no_rows
+    rows: {}

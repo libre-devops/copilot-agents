@@ -1,0 +1,23 @@
+cases:
+  - name: Alerts in the shift are counted by severity, own rules named
+    inputs: {ShiftHours: "12"}
+    expect: rows
+    count: 2
+    columns: [Severity, Alerts, OwnDetections, TriageAgentCovered, OwnRules]
+    output:
+      - {Severity: High, Alerts: 2, OwnDetections: 1, TriageAgentCovered: 1}
+      - {Severity: Medium, Alerts: 1, OwnDetections: 1}
+    rows:
+      alerts:
+        - {AlertId: a1, TimeGenerated: -1h, Title: A, Severity: High, RuleName: Encoded PowerShell, IsOwnDetection: true}
+        - {AlertId: a2, TimeGenerated: -2h, Title: Suspicious PowerShell command line, Severity: High, RuleName: "", IsOwnDetection: false}
+        - {AlertId: a3, TimeGenerated: -3h, Title: C, Severity: Medium, RuleName: New inbox rule, IsOwnDetection: true}
+        - {AlertId: a4, TimeGenerated: -20h, Title: D, Severity: Low, RuleName: Old rule, IsOwnDetection: true}
+      perception_triage_titles:
+        - {Value: Suspicious PowerShell command line}
+  - name: Alerts before the shift are not counted
+    inputs: {ShiftHours: "12"}
+    expect: no_rows
+    rows:
+      alerts:
+        - {AlertId: a4, TimeGenerated: -20h, Title: D, Severity: Low, RuleName: Old rule, IsOwnDetection: true}

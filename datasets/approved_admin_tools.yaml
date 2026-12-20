@@ -1,0 +1,12 @@
+name: approved_admin_tools
+description: >-
+  Reference list: process file names (lower case, for example an RMM agent) that the organisation's administrators use. Hunts leave rows from them out. Empty by default.
+columns:
+  - {name: Value, type: string}
+adapters:
+  defender:
+    target: Defender
+    query: "datatable(Value: string) []"
+  sentinel:
+    target: Sentinel
+    query: "datatable(Value: string) []"

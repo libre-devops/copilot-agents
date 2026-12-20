@@ -1,0 +1,30 @@
+name: directory_changes
+description: >-
+  Microsoft Entra directory changes (the audit log): who changed what. Target columns describe the
+  first target resource. There is no default Defender adapter: CloudAppEvents coverage of Entra
+  activity is not confirmed, so a Defender-only tenant reports these checks as not assessed.
+columns:
+  - {name: TimeGenerated, type: datetime}
+  - {name: OperationName, type: string}
+  - {name: Category, type: string}
+  - {name: ActorUpn, type: string}
+  - {name: ActorAppName, type: string}
+  - {name: TargetId, type: string}
+  - {name: TargetName, type: string}
+  - {name: TargetUpn, type: string}
+  - {name: TargetModifiedProperties, type: dynamic}
+  - {name: Result, type: string}
+optional_columns: [ActorUpn, ActorAppName, TargetUpn, TargetModifiedProperties]
+adapters:
+  sentinel:
+    target: Sentinel
+    query: |
+      AuditLogs
+      | extend Target = TargetResources[0]
+      | project TimeGenerated, OperationName, Category,
+          ActorUpn = tolower(tostring(InitiatedBy.user.userPrincipalName)),
+          ActorAppName = tostring(InitiatedBy.app.displayName),
+          TargetId = tostring(Target.id), TargetName = tostring(Target.displayName),
+          TargetUpn = tolower(tostring(Target.userPrincipalName)),
+          TargetModifiedProperties = Target.modifiedProperties, Result
+  defender: null

@@ -1,0 +1,15 @@
+cases:
+  - name: UEBA rows map to the canonical columns
+    expect: rows
+    count: 1
+    columns: [AccountObjectId, AccountUpn, CreatedDateTime, TenantMembershipType]
+    output:
+      - {AccountObjectId: u2, AccountUpn: guest_x@contoso.com, TenantMembershipType: Guest}
+    rows:
+      IdentityInfo:
+        - {TimeGenerated: -1d, AccountObjectId: u2, AccountUPN: Guest_X@contoso.com, IsAccountEnabled: true, AccountCreationTime: -400d, UserType: Guest}
+  - name: A row with no object id is left out
+    expect: no_rows
+    rows:
+      IdentityInfo:
+        - {TimeGenerated: -1d, AccountUPN: svc@corp.contoso.com, IsAccountEnabled: true}

@@ -1,0 +1,25 @@
+cases:
+  - name: A process connecting out from one device is rare; approved tools and common processes are not
+    inputs: {LookbackHours: "24", MaxDevices: "2"}
+    expect: rows
+    count: 1
+    columns: [InitiatingProcessFileName, Devices, Connections, RemoteIPs]
+    output:
+      - {InitiatingProcessFileName: updater32.exe, Devices: 1, Connections: 2}
+    rows:
+      endpoint_events:
+        - {Timestamp: -1h, EventCategory: network, DeviceId: d1, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, InitiatingProcessFileName: updater32.exe, RemoteIP: 203.0.113.7}
+        - {Timestamp: -2h, EventCategory: network, DeviceId: d1, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, InitiatingProcessFileName: updater32.exe, RemoteIP: 203.0.113.7}
+        - {Timestamp: -1h, EventCategory: network, DeviceId: d1, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, InitiatingProcessFileName: AnyDesk.exe, RemoteIP: 198.51.100.9}
+        - {Timestamp: -1h, EventCategory: network, DeviceId: d1, ActionType: ConnectionSuccess, RemoteIPType: Public, InitiatingProcessFileName: msedge.exe}
+        - {Timestamp: -1h, EventCategory: network, DeviceId: d2, ActionType: ConnectionSuccess, RemoteIPType: Public, InitiatingProcessFileName: msedge.exe}
+        - {Timestamp: -1h, EventCategory: network, DeviceId: d3, ActionType: ConnectionSuccess, RemoteIPType: Public, InitiatingProcessFileName: msedge.exe}
+      approved_admin_tools:
+        - {Value: AnyDesk.exe}
+  - name: Private and failed connections are not hunted
+    inputs: {LookbackHours: "24", MaxDevices: "2"}
+    expect: no_rows
+    rows:
+      endpoint_events:
+        - {Timestamp: -1h, EventCategory: network, DeviceId: d1, ActionType: ConnectionSuccess, RemoteIPType: Private, InitiatingProcessFileName: updater32.exe, RemoteIP: 10.0.0.7}
+        - {Timestamp: -1h, EventCategory: network, DeviceId: d1, ActionType: ConnectionFailed, RemoteIPType: Public, InitiatingProcessFileName: updater32.exe, RemoteIP: 203.0.113.7}

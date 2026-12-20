@@ -1,0 +1,19 @@
+cases:
+  - name: Alerts holding the address are found, once each
+    inputs: {Indicator: " 203.0.113.9 ", LookbackDays: "30"}
+    expect: rows
+    count: 2
+    columns: [AlertId, FirstSeen, LastSeen, EntityTypes]
+    rows:
+      alert_entities:
+        - {AlertId: a1, TimeGenerated: -1d, EntityType: Ip, RemoteIP: 203.0.113.9}
+        - {AlertId: a1, TimeGenerated: -1d, EntityType: Url, Url: "http://203.0.113.9/payload"}
+        - {AlertId: a2, TimeGenerated: -3d, EntityType: Ip, RemoteIP: 203.0.113.9}
+        - {AlertId: a3, TimeGenerated: -3d, EntityType: Ip, RemoteIP: 203.0.113.99}
+  - name: A similar address, an old sighting and an empty indicator give no rows
+    inputs: {Indicator: 203.0.113.9, LookbackDays: "30"}
+    expect: no_rows
+    rows:
+      alert_entities:
+        - {AlertId: a3, TimeGenerated: -3d, EntityType: Ip, RemoteIP: 203.0.113.99}
+        - {AlertId: a4, TimeGenerated: -60d, EntityType: Ip, RemoteIP: 203.0.113.9}

@@ -1,0 +1,14 @@
+name: perception_triage_titles
+description: >-
+  Reference list. Alert titles the Microsoft Perception Triage Agent covers, copied by the
+  organisation from Microsoft's Triage Agent page with the date checked. Skills mark an alert with
+  one of these titles as covered by the Triage Agent. Empty by default.
+columns:
+  - {name: Value, type: string}
+adapters:
+  defender:
+    target: Defender
+    query: "datatable(Value: string) []"
+  sentinel:
+    target: Sentinel
+    query: "datatable(Value: string) []"

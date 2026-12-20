@@ -1,0 +1,12 @@
+// Enabled guest accounts with no successful sign-in in the window, created before it.
+let window = {{GuestDays}}d;
+let active = {{dataset:signins}}
+    | where TimeGenerated > ago(window) and EventResult == "Success"
+    | distinct TargetUsername;
+{{dataset:identities}}
+| where IsAccountEnabled and TenantMembershipType == "Guest"
+| where isnull(CreatedDateTime) or CreatedDateTime < ago(window)
+| join kind=leftanti (active) on $left.AccountUpn == $right.TargetUsername
+| order by CreatedDateTime asc
+| take 50
+| project AccountUpn, AccountDisplayName, CreatedDateTime, AssignedRoles

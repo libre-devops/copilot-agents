@@ -1,0 +1,11 @@
+// Processes started and processes connecting out on one device in the window, rarest first.
+{{dataset:endpoint_events}}
+| where Timestamp > ago({{LookbackHours}}h)
+| where DeviceName =~ "{{DeviceName}}"
+| where EventCategory in ("process", "network")
+| extend Process = iff(EventCategory == "process", FileName, InitiatingProcessFileName)
+| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp),
+    SampleCommandLine = take_any(ProcessCommandLine), RemoteAddresses = make_set(RemoteIP, 5)
+    by EventCategory, Process
+| order by Events asc
+| take 25

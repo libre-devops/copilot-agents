@@ -1,0 +1,9 @@
+// Open cases whose SLA is breached or at risk, breached first.
+{{dataset:cases}}
+| where TopLevelStatus !~ "closed"
+| where SlaResolutionStatus in~ ("breached", "atRisk") or SlaAssignmentStatus in~ ("breached", "atRisk")
+| extend Breached = SlaResolutionStatus =~ "breached" or SlaAssignmentStatus =~ "breached"
+| order by Breached desc, CreatedTime asc
+| take 20
+| project CaseId, CaseType, Title, Status, Severity, Priority, AssignedTo, SlaPolicyName,
+    SlaAssignmentStatus, SlaResolutionStatus, Breached, CreatedTime, LastEventTime

@@ -1,0 +1,24 @@
+cases:
+  - name: Role assignments, consents and new credentials are listed, newest first
+    inputs: {LookbackDays: "7"}
+    expect: rows
+    count: 3
+    columns: [TimeGenerated, OperationName, ActorUpn, TargetName, TargetUpn, Result]
+    output:
+      - {OperationName: Add member to role, TargetUpn: blake@contoso.com}
+      - {OperationName: Consent to application, TargetName: Mail Reader}
+      - {OperationName: Add service principal credentials, TargetName: Backup app}
+    rows:
+      directory_changes:
+        - {TimeGenerated: -1d, OperationName: Add member to role, Category: RoleManagement, ActorUpn: ash@contoso.com, TargetId: u2, TargetName: Blake, TargetUpn: blake@contoso.com, Result: success}
+        - {TimeGenerated: -2d, OperationName: Consent to application, Category: ApplicationManagement, ActorUpn: blake@contoso.com, TargetId: sp9, TargetName: Mail Reader, Result: success}
+        - {TimeGenerated: -3d, OperationName: Add service principal credentials, Category: ApplicationManagement, ActorUpn: ash@contoso.com, TargetId: sp1, TargetName: Backup app, Result: success}
+        - {TimeGenerated: -1d, OperationName: Add member to role completed (PIM activation), Category: RoleManagement, ActorUpn: ash@contoso.com, TargetId: u1, TargetName: Ash, Result: success}
+  - name: PIM activations, ordinary updates and old changes are not listed
+    inputs: {LookbackDays: "7"}
+    expect: no_rows
+    rows:
+      directory_changes:
+        - {TimeGenerated: -1d, OperationName: Add member to role completed (PIM activation), Category: RoleManagement, ActorUpn: ash@contoso.com, TargetName: Ash, Result: success}
+        - {TimeGenerated: -1d, OperationName: Update user, Category: UserManagement, ActorUpn: ash@contoso.com, TargetName: Blake, Result: success}
+        - {TimeGenerated: -20d, OperationName: Add member to role, Category: RoleManagement, ActorUpn: ash@contoso.com, TargetName: Blake, Result: success}

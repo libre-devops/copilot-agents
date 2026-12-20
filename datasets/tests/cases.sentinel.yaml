@@ -1,0 +1,21 @@
+cases:
+  - name: Replaying create and update events gives each case's latest state
+    expect: rows
+    count: 2
+    columns: [CaseId, CaseType, Title, Status, TopLevelStatus, SlaResolutionStatus, CreatedTime, LastEventTime]
+    output:
+      - {CaseId: c-1, CaseType: incident, Status: Awaiting customer, TopLevelStatus: InProgress, Severity: High, AssignedTo: ash@contoso.com, SlaPolicyName: High severity, SlaResolutionStatus: breached}
+      - {CaseId: c-2, CaseType: generic, Title: Phishing campaign, Status: New, Priority: Critical}
+    rows:
+      SecurityCaseEvent:
+        - {TimeGenerated: -5h, EventTime: -5h, EntityId: c-1, EntityType: Case, OperationName: Create, PropertyNames: ["caseType", "displayName", "caseStatus.statusName", "caseStatus.topLevelStatusName", "severity", "createdTime"], NewValues: ["incident", "Encoded PowerShell", "New", "New", "Medium", "2026-12-20T07:00:00Z"], IsDeleted: false}
+        - {TimeGenerated: -3h, EventTime: -3h, EntityId: c-1, EntityType: Case, OperationName: Update, PropertyNames: ["caseStatus.statusName", "caseStatus.topLevelStatusName", "severity", "assignedTo", "sla.policyName", "sla.resolutionStatus"], NewValues: ["Awaiting customer", "InProgress", "High", "ash@contoso.com", "High severity", "breached"], IsDeleted: false}
+        - {TimeGenerated: -2h, EventTime: -2h, EntityId: c-2, EntityType: Case, OperationName: Create, PropertyNames: ["caseType", "displayName", "caseStatus.statusName", "caseStatus.topLevelStatusName", "priority"], NewValues: ["generic", "Phishing campaign", "New", "New", "Critical"], IsDeleted: false}
+        - {TimeGenerated: -1h, EventTime: -1h, EntityId: t-9, EntityType: CaseTask, ParentEntityId: c-1, OperationName: Create, PropertyNames: ["status"], NewValues: ["New"], IsDeleted: false}
+  - name: A deleted case and task-only events give no cases
+    expect: no_rows
+    rows:
+      SecurityCaseEvent:
+        - {TimeGenerated: -5h, EventTime: -5h, EntityId: c-3, EntityType: Case, OperationName: Create, PropertyNames: ["caseType", "displayName"], NewValues: ["generic", "Test case"], IsDeleted: false}
+        - {TimeGenerated: -4h, EventTime: -4h, EntityId: c-3, EntityType: Case, OperationName: Delete, IsDeleted: true}
+        - {TimeGenerated: -1h, EventTime: -1h, EntityId: t-9, EntityType: CaseTask, ParentEntityId: c-1, OperationName: Create, PropertyNames: ["status"], NewValues: ["New"], IsDeleted: false}

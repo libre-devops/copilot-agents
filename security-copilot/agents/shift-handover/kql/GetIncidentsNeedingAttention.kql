@@ -1,0 +1,18 @@
+// Open incidents a person must look at: past or near their SLA, High and unassigned, or reopened.
+{{dataset:incidents}}
+| where Status in ("New", "Active")
+| extend AgeHours = round((now() - CreatedTime) / 1h, 1)
+| extend SlaHours = case(Severity == "High", toreal("{{SlaHoursHigh}}"),
+    Severity == "Medium", toreal("{{SlaHoursMedium}}"),
+    Severity == "Low", toreal("{{SlaHoursLow}}"), real(null))
+| extend Reasons = array_concat(
+    iff(AgeHours > SlaHours, dynamic(["SLA breached"]), dynamic([])),
+    iff(AgeHours <= SlaHours and AgeHours > SlaHours - 2, dynamic(["SLA due within two hours"]), dynamic([])),
+    iff(Severity == "High" and isempty(Owner), dynamic(["High and unassigned"]), dynamic([])),
+    iff(isnotempty(ClosedTime), dynamic(["Reopened"]), dynamic([])))
+| where array_length(Reasons) > 0
+| extend SeverityRank = case(Severity == "High", 3, Severity == "Medium", 2, Severity == "Low", 1, 0)
+| order by SeverityRank desc, AgeHours desc
+| take 20
+| project IncidentId, IncidentNumber, Title, Severity, Status, Owner, AgeHours, SlaHours,
+    Reasons, IncidentUrl

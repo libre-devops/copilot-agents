@@ -1,0 +1,16 @@
+cases:
+  - name: Analytics rule runs only, with the rule GUID in lower case
+    expect: rows
+    count: 1
+    columns: [TimeGenerated, RuleId, RuleName, Status, Reason]
+    output:
+      - {RuleId: 5a9e-rule, RuleName: Rare admin tool, Status: Failure}
+    rows:
+      SentinelHealth:
+        - {TimeGenerated: -1h, SentinelResourceType: Analytics rule, SentinelResourceId: "/subscriptions/x/providers/Microsoft.SecurityInsights/alertRules/5A9E-RULE", SentinelResourceName: Rare admin tool, Status: Failure, Reason: The query was throttled}
+        - {TimeGenerated: -1h, SentinelResourceType: Data connector, SentinelResourceId: "/subscriptions/x/dataConnectors/c1", SentinelResourceName: Office 365, Status: Success}
+  - name: Data connector rows alone give no rows
+    expect: no_rows
+    rows:
+      SentinelHealth:
+        - {TimeGenerated: -1h, SentinelResourceType: Data connector, SentinelResourceId: "/subscriptions/x/dataConnectors/c1", SentinelResourceName: Office 365, Status: Success}

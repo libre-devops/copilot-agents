@@ -1,0 +1,49 @@
+name: signins
+description: >-
+  User sign-ins to Microsoft Entra ID, interactive and non-interactive, in ASIM Authentication
+  column names. EventOriginalResultDetails holds Entra's error code. LogonMethod is "Multi factor
+  authentication" when Entra required MFA for the sign-in, otherwise "Other". UPNs are in lower
+  case.
+columns:
+  - {name: TimeGenerated, type: datetime}
+  - {name: TargetUserId, type: string}
+  - {name: TargetUsername, type: string}
+  - {name: TargetAppName, type: string}
+  - {name: TargetAppId, type: string}
+  - {name: SrcIpAddr, type: string}
+  - {name: SrcGeoCountry, type: string}
+  - {name: EventResult, type: string}
+  - {name: EventResultDetails, type: string}
+  - {name: EventOriginalResultDetails, type: string}
+  - {name: LogonMethod, type: string}
+  - {name: TargetUserType, type: string}
+  - {name: TargetOriginalUserType, type: string}
+optional_columns: [EventResultDetails, LogonMethod, TargetOriginalUserType]
+adapters:
+  defender:
+    target: Defender
+    query: |
+      EntraIdSignInEvents
+      | project TimeGenerated = Timestamp, TargetUserId = AccountObjectId,
+          TargetUsername = tolower(AccountUpn), TargetAppName = Application,
+          TargetAppId = ApplicationId, SrcIpAddr = IPAddress, SrcGeoCountry = Country,
+          EventResult = iff(ErrorCode == 0, "Success", "Failure"), EventResultDetails = "",
+          EventOriginalResultDetails = tostring(ErrorCode),
+          LogonMethod = iff(AuthenticationRequirement == "multiFactorAuthentication", "Multi factor authentication", "Other"),
+          TargetUserType = "Regular", TargetOriginalUserType = iff(IsGuestUser, "Guest", "Member")
+  sentinel:
+    target: Sentinel
+    query: |
+      union
+          (SigninLogs
+          | project TimeGenerated, UserId, UserPrincipalName, AppDisplayName, AppId, IPAddress,
+              Location, ResultType, AuthenticationRequirement, UserType),
+          (AADNonInteractiveUserSignInLogs
+          | project TimeGenerated, UserId, UserPrincipalName, AppDisplayName, AppId, IPAddress,
+              Location, ResultType, AuthenticationRequirement, UserType)
+      | project TimeGenerated, TargetUserId = UserId, TargetUsername = tolower(UserPrincipalName),
+          TargetAppName = AppDisplayName, TargetAppId = AppId, SrcIpAddr = IPAddress,
+          SrcGeoCountry = Location, EventResult = iff(ResultType == "0", "Success", "Failure"),
+          EventResultDetails = "", EventOriginalResultDetails = ResultType,
+          LogonMethod = iff(AuthenticationRequirement == "multiFactorAuthentication", "Multi factor authentication", "Other"),
+          TargetUserType = "Regular", TargetOriginalUserType = UserType

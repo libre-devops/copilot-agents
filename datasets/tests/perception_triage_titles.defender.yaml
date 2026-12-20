@@ -1,0 +1,5 @@
+cases:
+  - name: The default list is empty
+    description: The organisation copies the titles from Microsoft's Triage Agent page into its profile.
+    expect: no_rows
+    rows: {}

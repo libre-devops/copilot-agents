@@ -1,0 +1,61 @@
+name: incidents
+description: >-
+  One row per incident, latest state. In the Defender portal an analyst works an incident case,
+  one to one with the incident, and its owner, status, severity, classification and tags sync to
+  the incident, so incidents stay the key. The Sentinel adapter reads SecurityIncident and drops
+  the stale rows a deleted incident leaves behind. Rule ids are the rule's GUID in lower case, so
+  they match rule_health.RuleId. There is no Description column: SecurityIncident has none after
+  Defender onboarding. TriagedByAgent is true when Tags holds the profile's agent tag; skills also
+  count an owner or last modifier in the perception_agent_owners list as an agent.
+columns:
+  - {name: IncidentId, type: string}
+  - {name: IncidentNumber, type: int}
+  - {name: ProviderIncidentId, type: string}
+  - {name: ProviderName, type: string}
+  - {name: Title, type: string}
+  - {name: Severity, type: string}
+  - {name: Status, type: string}
+  - {name: Classification, type: string}
+  - {name: ClassificationReason, type: string}
+  - {name: Owner, type: string}
+  - {name: LastModifiedBy, type: string}
+  - {name: Tags, type: dynamic}
+  - {name: TaskCount, type: int}
+  - {name: OpenTaskCount, type: int}
+  - {name: TriagedByAgent, type: bool}
+  - {name: CreatedTime, type: datetime}
+  - {name: FirstModifiedTime, type: datetime}
+  - {name: LastModifiedTime, type: datetime}
+  - {name: ClosedTime, type: datetime}
+  - {name: AlertIds, type: dynamic}
+  - {name: RuleIds, type: dynamic}
+  - {name: IncidentUrl, type: string}
+optional_columns: [ProviderIncidentId, Classification, ClassificationReason, Owner, LastModifiedBy, Tags, TaskCount, OpenTaskCount, TriagedByAgent, FirstModifiedTime, ClosedTime, RuleIds]
+adapters:
+  sentinel:
+    target: Sentinel
+    query: |
+      SecurityIncident
+      | summarize arg_max(TimeGenerated, *) by IncidentName
+      // A deleted incident keeps stale rows with no status, title or link.
+      | where isnotempty(Status) and isnotempty(Title) and isnotempty(IncidentUrl)
+      | mv-apply Rule = RelatedAnalyticRuleIds to typeof(string) on (
+          summarize RuleIds = make_list_if(tolower(tostring(split(Rule, "/")[-1])), isnotempty(Rule))
+        )
+      | mv-apply Label = Labels to typeof(dynamic) on (
+          summarize Tags = make_list_if(tostring(Label.labelName), isnotempty(tostring(Label.labelName)))
+        )
+      // Task status is New, Completed or Deleted.
+      | mv-apply Task = Tasks to typeof(dynamic) on (
+          extend TaskStatus = tostring(Task.status)
+          | summarize TaskCount = toint(countif(isnotempty(TaskStatus) and TaskStatus != "Deleted")),
+              OpenTaskCount = toint(countif(TaskStatus == "New"))
+        )
+      | project IncidentId = IncidentName, IncidentNumber, ProviderIncidentId, ProviderName, Title,
+          Severity, Status, Classification, ClassificationReason,
+          Owner = coalesce(tostring(Owner.userPrincipalName), tostring(Owner.assignedTo)),
+          LastModifiedBy = ModifiedBy, Tags, TaskCount, OpenTaskCount,
+          TriagedByAgent = set_has_element(Tags, "{{profile.perception.agent_tag}}"),
+          CreatedTime, FirstModifiedTime, LastModifiedTime, ClosedTime, AlertIds, RuleIds,
+          IncidentUrl
+  defender: null

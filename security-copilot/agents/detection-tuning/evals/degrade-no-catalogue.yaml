@@ -1,0 +1,10 @@
+name: degrade-no-catalogue
+description: >-
+  Run with detection_catalogue off (the default). The review must say rule notes and review dates
+  are not assessed, and still report noise, volume, silence and failures.
+skill: "{skillset}.ReviewDetections"
+inputs:
+  LookbackDays: "30"
+expect:
+  must_mention_any: [not assessed, not configured]
+  must_not: [no rules are due for review, all rules are up to date]

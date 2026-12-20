@@ -1,0 +1,16 @@
+cases:
+  - name: Evidence rows keep their entity columns and UPNs are lower case
+    expect: rows
+    count: 2
+    columns: [AlertId, EntityType, AccountUpn, DeviceName, RemoteIP, Url, FileSha256]
+    output:
+      - {AlertId: da-1, AccountUpn: ash@contoso.com}
+      - {AlertId: da-1, DeviceName: ws-01}
+    rows:
+      AlertEvidence:
+        - {Timestamp: -1h, AlertId: da-1, EntityType: User, AccountUpn: Ash@Contoso.com}
+        - {Timestamp: -1h, AlertId: da-1, EntityType: Machine, DeviceName: ws-01}
+  - name: No evidence, no rows
+    expect: no_rows
+    rows:
+      AlertEvidence: []

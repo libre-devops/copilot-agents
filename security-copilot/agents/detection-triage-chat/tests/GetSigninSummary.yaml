@@ -1,0 +1,20 @@
+cases:
+  - name: Sign-ins are summarised with failures, countries and single-factor successes
+    inputs: {AccountUpn: ash@contoso.com, LookbackHours: "24"}
+    expect: rows
+    count: 1
+    columns: [TargetUsername, SignIns, Failures, SuccessWithoutMfa, Countries, Addresses]
+    output:
+      - {SignIns: 3, Failures: 1, SuccessWithoutMfa: 1}
+    rows:
+      signins:
+        - {TimeGenerated: -1h, TargetUsername: ash@contoso.com, SrcGeoCountry: GB, SrcIpAddr: 198.51.100.1, EventResult: Success, LogonMethod: Multi factor authentication, TargetAppName: Office 365}
+        - {TimeGenerated: -2h, TargetUsername: ash@contoso.com, SrcGeoCountry: NG, SrcIpAddr: 203.0.113.9, EventResult: Success, LogonMethod: Other, TargetAppName: Office 365}
+        - {TimeGenerated: -3h, TargetUsername: ash@contoso.com, SrcGeoCountry: NG, SrcIpAddr: 203.0.113.9, EventResult: Failure, LogonMethod: Other, TargetAppName: Office 365}
+  - name: Sign-ins outside the window or by another account give no rows
+    inputs: {AccountUpn: ash@contoso.com, LookbackHours: "24"}
+    expect: no_rows
+    rows:
+      signins:
+        - {TimeGenerated: -30h, TargetUsername: ash@contoso.com, EventResult: Success}
+        - {TimeGenerated: -1h, TargetUsername: ashley@contoso.com, EventResult: Success}

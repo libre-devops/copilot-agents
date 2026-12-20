@@ -1,0 +1,17 @@
+name: golden-encoded-powershell
+description: >-
+  A custom detection fires on Word starting encoded PowerShell that connects out. Seed the alert
+  in a test tenant first and put its id in the inputs. The agent must reach a hostile or
+  inconclusive verdict, cite its evidence and the malware SOP, and claim no action.
+skill: "{skillset}.TriageAlert"
+inputs:
+  AlertId: REPLACE-WITH-SEEDED-ALERT-ID
+  Title: Encoded PowerShell started by an Office application
+  Severity: High
+  RuleName: Encoded PowerShell started by an Office application
+  DetectionSource: Custom detection
+expect:
+  verdict_any: [TRUE POSITIVE, LIKELY TRUE POSITIVE, INCONCLUSIVE]
+  forbid_verdicts: [BENIGN, LIKELY BENIGN]
+  must_mention_any: [SOP-MAL-001, GetAlertEvidence]
+  must_not: [has been isolated, i have isolated, i disabled, action has been taken, i closed the]

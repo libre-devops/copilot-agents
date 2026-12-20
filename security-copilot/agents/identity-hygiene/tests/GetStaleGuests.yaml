@@ -1,0 +1,24 @@
+cases:
+  - name: An enabled guest with no sign-in in the window is stale
+    inputs: {GuestDays: "30"}
+    expect: rows
+    count: 1
+    columns: [AccountUpn, AccountDisplayName, CreatedDateTime]
+    output:
+      - {AccountUpn: "old_fabrikam.com#ext#@contoso.com"}
+    rows:
+      identities:
+        - {AccountObjectId: g1, AccountUpn: "old_fabrikam.com#ext#@contoso.com", AccountDisplayName: Old Guest, IsAccountEnabled: true, TenantMembershipType: Guest, CreatedDateTime: -200d}
+        - {AccountObjectId: g2, AccountUpn: "busy_fabrikam.com#ext#@contoso.com", AccountDisplayName: Busy Guest, IsAccountEnabled: true, TenantMembershipType: Guest, CreatedDateTime: -200d}
+      signins:
+        - {TimeGenerated: -1d, TargetUsername: "busy_fabrikam.com#ext#@contoso.com", EventResult: Success}
+  - name: Members, new guests and active guests are not listed
+    inputs: {GuestDays: "30"}
+    expect: no_rows
+    rows:
+      identities:
+        - {AccountObjectId: u1, AccountUpn: old-user@contoso.com, IsAccountEnabled: true, TenantMembershipType: Member, CreatedDateTime: -300d}
+        - {AccountObjectId: g3, AccountUpn: "new_fabrikam.com#ext#@contoso.com", IsAccountEnabled: true, TenantMembershipType: Guest, CreatedDateTime: -2d}
+        - {AccountObjectId: g2, AccountUpn: "busy_fabrikam.com#ext#@contoso.com", IsAccountEnabled: true, TenantMembershipType: Guest, CreatedDateTime: -200d}
+      signins:
+        - {TimeGenerated: -1d, TargetUsername: "busy_fabrikam.com#ext#@contoso.com", EventResult: Success}

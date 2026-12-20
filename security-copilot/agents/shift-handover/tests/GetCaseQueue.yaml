@@ -1,0 +1,19 @@
+cases:
+  - name: Open cases by type and custom status, with SLA at risk and breached
+    expect: rows
+    count: 2
+    columns: [CaseType, TopLevelStatus, Status, Open, Unassigned, SlaAtRisk, SlaBreached, Oldest]
+    output:
+      - {CaseType: incident, Status: Awaiting customer, Open: 2, Unassigned: 1, SlaAtRisk: 1, SlaBreached: 1}
+      - {CaseType: generic, Status: New, Open: 1, SlaBreached: 0}
+    rows:
+      cases:
+        - {CaseId: c1, CaseType: incident, Title: A, Status: Awaiting customer, TopLevelStatus: InProgress, AssignedTo: ash@contoso.com, SlaResolutionStatus: breached, CreatedTime: -10h, LastEventTime: -1h}
+        - {CaseId: c2, CaseType: incident, Title: B, Status: Awaiting customer, TopLevelStatus: InProgress, SlaAssignmentStatus: atRisk, CreatedTime: -5h, LastEventTime: -1h}
+        - {CaseId: c3, CaseType: generic, Title: Campaign, Status: New, TopLevelStatus: New, AssignedTo: ash@contoso.com, CreatedTime: -2h, LastEventTime: -1h}
+        - {CaseId: c4, CaseType: incident, Title: Done, Status: Closed, TopLevelStatus: Closed, SlaResolutionStatus: completedBreached, CreatedTime: -30h, LastEventTime: -20h}
+  - name: Closed cases alone make an empty queue
+    expect: no_rows
+    rows:
+      cases:
+        - {CaseId: c4, CaseType: incident, Title: Done, Status: Resolved by customer, TopLevelStatus: closed, SlaResolutionStatus: breached, CreatedTime: -30h, LastEventTime: -20h}

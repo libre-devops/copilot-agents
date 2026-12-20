@@ -1,0 +1,18 @@
+cases:
+  - name: The incident holding the alert is found
+    inputs: {AlertId: a1}
+    expect: rows
+    count: 1
+    columns: [IncidentId, IncidentNumber, Status, IncidentUrl]
+    output:
+      - {IncidentId: inc-1, IncidentNumber: 101}
+    rows:
+      incidents:
+        - {IncidentId: inc-1, IncidentNumber: 101, Title: Encoded PowerShell from Office, Severity: High, Status: New, CreatedTime: -10m, AlertIds: ["a1", "a2"], IncidentUrl: "https://portal.azure.com/#incident/101"}
+        - {IncidentId: inc-2, IncidentNumber: 102, Title: Rare admin tool, Severity: Medium, Status: New, CreatedTime: -10m, AlertIds: ["a3"], IncidentUrl: "https://portal.azure.com/#incident/102"}
+  - name: An alert id that only appears inside another id does not match
+    inputs: {AlertId: a1}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: inc-3, IncidentNumber: 103, Title: Rare admin tool, Severity: Medium, Status: New, CreatedTime: -10m, AlertIds: ["a10", "xa1"], IncidentUrl: "https://portal.azure.com/#incident/103"}

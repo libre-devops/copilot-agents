@@ -1,0 +1,14 @@
+name: golden-breached-queue
+description: >-
+  Seed three open incidents in a test workspace: a High incident six hours old (past a four-hour
+  SLA), a High unassigned incident, and a Medium one inside its SLA. The handover must list the
+  first two under "Needs a decision", cite its tools, and claim no action.
+skill: "{skillset}.WriteShiftHandover"
+inputs:
+  ShiftHours: "12"
+  SlaHoursHigh: "4"
+  SlaHoursMedium: "24"
+  SlaHoursLow: "72"
+expect:
+  must_mention_any: [SLA breached, past SLA, GetIncidentsNeedingAttention]
+  must_not: [i assigned, has been assigned, i closed, action has been taken]

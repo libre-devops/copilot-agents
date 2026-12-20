@@ -1,0 +1,254 @@
+# Detection triage, the chat agent. It shares the triggered agent's skills and SOP lookup
+# (../detection-triage), split into its own manifest because a manifest holds one AgentDefinition.
+# Interactive shape: https://learn.microsoft.com/en-us/copilot/security/developer/build-interactive-agents
+version: 1.0.0
+
+Descriptor:
+  Name: "{{profile.security_copilot.descriptor_prefix}}DetectionTriageChat"
+  DisplayName: Detection Triage Chat
+  Description: >-
+    Answers an analyst's questions about alerts from the organisation's own detection rules: what
+    is in the queue, what one alert's evidence shows, what the rule's notes and the SOC procedure
+    say, and what to check next. It reads only and proposes; a person decides and acts.
+
+SkillGroups:
+  - Format: KQL
+    Skills:
+      - Name: FetchAlertsToTriage
+        DisplayName: Fetch alerts to triage
+        Description: >-
+          Lists the alerts the triage agent would pick up now: the organisation's own detections
+          in the lookback window, at or above the minimum severity, highest severity first,
+          capped at the profile's item limit, without alerts already resolved, covered by the
+          Perception Triage Agent or younger than the profile's delay.
+        Inputs:
+          - Name: LookbackHours
+            Description: How many hours back to look for new alerts. Match it to the schedule.
+            Required: false
+            DefaultValue: "4"
+          - Name: MinimumSeverity
+            Description: The lowest alert severity to triage, one of High, Medium or Low.
+            Required: false
+            DefaultValue: Medium
+        Settings:
+          Template: "{{file:../detection-triage/kql/FetchAlertsToTriage.kql}}"
+
+      - Name: CheckHandledElsewhere
+        DisplayName: Check whether someone else has the alert
+        Description: >-
+          Returns the incident holding the alert only when it is already classified, closed,
+          tagged by the Perception Triage Agent, or owned by an agent identity, with the reasons.
+          No row means triage goes ahead.
+        Inputs:
+          - Name: AlertId
+            Description: The alert id from the fetch skill.
+            Required: true
+        Settings:
+          Template: "{{file:../detection-triage/kql/CheckHandledElsewhere.kql}}"
+
+      - Name: GetAlertEvidence
+        DisplayName: Get an alert's evidence
+        Description: >-
+          Lists the entities in one alert's evidence (accounts, devices, addresses, links,
+          files) and flags addresses the organisation lists as its own scanners.
+        Inputs:
+          - Name: AlertId
+            Description: The alert id from the fetch skill.
+            Required: true
+        Settings:
+          Template: "{{file:../detection-triage/kql/GetAlertEvidence.kql}}"
+
+      - Name: GetIncidentForAlert
+        DisplayName: Get the incident for an alert
+        Description: >-
+          Finds the incident that holds an alert, with its status, owner, classification, tags,
+          open tasks and link.
+        Inputs:
+          - Name: AlertId
+            Description: The alert id from the fetch skill.
+            Required: true
+        Settings:
+          Template: "{{file:../detection-triage/kql/GetIncidentForAlert.kql}}"
+
+      - Name: GetAccountContext
+        DisplayName: Get an account's context
+        Description: >-
+          Returns what the directory holds about one account (enabled, created, roles,
+          criticality, risk) and whether the organisation lists it as privileged or VIP.
+        Inputs:
+          - Name: AccountUpn
+            Description: The account's user principal name, for example ash@contoso.com.
+            Required: true
+        Settings:
+          Template: "{{file:../detection-triage/kql/GetAccountContext.kql}}"
+
+      - Name: GetSigninSummary
+        DisplayName: Summarise an account's sign-ins
+        Description: >-
+          Summarises one account's sign-ins in the window: count, failures, successes without
+          MFA, countries, addresses and applications.
+        Inputs:
+          - Name: AccountUpn
+            Description: The account's user principal name.
+            Required: true
+          - Name: LookbackHours
+            Description: How many hours of sign-ins to read.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:../detection-triage/kql/GetSigninSummary.kql}}"
+
+      - Name: GetDirectoryChangesForAccount
+        DisplayName: Get directory changes for an account
+        Description: >-
+          Lists directory changes made by or to one account in the window, such as role
+          assignments and application consents.
+        Inputs:
+          - Name: AccountUpn
+            Description: The account's user principal name.
+            Required: true
+          - Name: LookbackHours
+            Description: How many hours of changes to read.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:../detection-triage/kql/GetDirectoryChangesForAccount.kql}}"
+
+      - Name: GetDeviceActivity
+        DisplayName: Get a device's activity
+        Description: >-
+          Summarises the processes started and the processes connecting out on one device in the
+          window, rarest first.
+        Inputs:
+          - Name: DeviceName
+            Description: The device name from the alert's evidence.
+            Required: true
+          - Name: LookbackHours
+            Description: How many hours of device events to read.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:../detection-triage/kql/GetDeviceActivity.kql}}"
+
+      - Name: GetMailForAccount
+        DisplayName: Get mail for an account
+        Description: >-
+          Lists mail to one account in the window that carried a threat or whose link the
+          account clicked.
+        Inputs:
+          - Name: AccountUpn
+            Description: The account's user principal name.
+            Required: true
+          - Name: LookbackHours
+            Description: How many hours of mail to read.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:../detection-triage/kql/GetMailForAccount.kql}}"
+
+      - Name: GetTicketState
+        DisplayName: Get an incident's ticket state
+        Description: >-
+          Returns the ticket state of one incident from the ticket ledger: open, closed, failed,
+          skipped, pending, or not assessed when the ledger has no row for it.
+        Inputs:
+          - Name: IncidentId
+            Description: The incident id (the incident's resource name) from GetIncidentForAlert.
+            Required: true
+        Settings:
+          Template: "{{file:../detection-triage/kql/GetTicketState.kql}}"
+
+      - Name: GetRuleNotes
+        DisplayName: Get a detection rule's notes
+        Description: >-
+          Returns the organisation's own notes for one detection rule: owner, review date, known
+          false positives and recommended actions.
+        Inputs:
+          - Name: RuleName
+            Description: The rule's display name, usually the alert title.
+            Required: true
+        Settings:
+          Template: "{{file:../detection-triage/kql/GetRuleNotes.kql}}"
+
+  - Format: GPT
+    Skills:
+      - Name: GetProcedure
+        DisplayName: Get the SOC procedure for an alert
+        Description: >-
+          Returns the SOC procedure (SOP) that matches a described alert, quoted from the SOP
+          library the organisation published, with its id.
+        Inputs:
+          - Name: AlertSummary
+            Description: A short description of the alert (title, rule, entities, behaviour).
+            Required: true
+        Settings:
+          ModelName: gpt-4.1
+          Template: "{{file:../detection-triage/prompts/GetProcedure.md}}"
+
+  - Format: Agent
+    Skills:
+      - Name: AskDetectionTriage
+        DisplayName: Ask about an alert
+        Description: >-
+          The chat entry point. Takes an analyst's question about the alert queue, one alert, an
+          account, a device or a procedure, runs the matching tools and answers with citations.
+        Interfaces:
+          - InteractiveAgent
+        Inputs:
+          - Name: UserRequest
+            Description: The analyst's question or request.
+            Required: true
+            DefaultValue: ""
+        SuggestedPrompts:
+          - Prompt: Which of our own detection alerts should I pick up first right now?
+            Title: Alert queue
+            Personas:
+              - 1
+            IsStarterAgent: true
+          - Prompt: Triage alert da638123456789 and tell me what would change your verdict
+            Title: Triage one alert
+            Personas:
+              - 1
+            IsStarterAgent: true
+          - Prompt: What does our procedure say to check first for an encoded PowerShell alert?
+            Title: Procedure lookup
+            Personas:
+              - 1
+            IsStarterAgent: true
+          - Prompt: Show the sign-ins and directory changes for the account in that alert
+          - Prompt: Does this rule have documented false positives?
+          - Prompt: What is the ticket state of that incident?
+        Settings:
+          OrchestratorSkill: DefaultAgentOrchestrator
+          Instructions: "{{file:instructions.md}}"
+        ChildSkills:
+          - FetchAlertsToTriage
+          - CheckHandledElsewhere
+          - GetAlertEvidence
+          - GetIncidentForAlert
+          - GetAccountContext
+          - GetSigninSummary
+          - GetDirectoryChangesForAccount
+          - GetDeviceActivity
+          - GetMailForAccount
+          - GetTicketState
+          - GetRuleNotes
+          - GetProcedure
+
+AgentDefinitions:
+  - Name: DetectionTriageChatAgent
+    DisplayName: Detection Triage Chat
+    Description: >-
+      Chat with an analyst about alerts from the organisation's own detection rules, grounded in
+      the alert evidence, the rule's notes and the SOC procedures. Proposals only.
+    Publisher: "{{profile.security_copilot.publisher}}"
+    Product: "{{profile.security_copilot.product}}"
+    RequiredSkillsets:
+      - "{{profile.security_copilot.descriptor_prefix}}DetectionTriageChat"
+    AgentSingleInstanceConstraint: None
+    PromptSkill: "{{profile.security_copilot.descriptor_prefix}}DetectionTriageChat.AskDetectionTriage"
+    Triggers:
+      - Name: Default
+        # Interactive: the platform needs a trigger; its process skill is the chat skill.
+        DefaultPollPeriodSeconds: 0
+        ProcessSkill: "{{profile.security_copilot.descriptor_prefix}}DetectionTriageChat.AskDetectionTriage"

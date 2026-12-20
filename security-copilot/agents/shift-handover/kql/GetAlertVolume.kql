@@ -1,0 +1,11 @@
+// Alerts raised during the shift by severity, with the organisation's own rules that fired most
+// and how many carry a title the Perception Triage Agent covers.
+{{dataset:alerts}}
+| where TimeGenerated > ago({{ShiftHours}}h)
+| summarize Alerts = count(), OwnDetections = countif(IsOwnDetection),
+    TriageAgentCovered = countif(Title in ({{list:perception_triage_titles}})),
+    OwnRules = make_set_if(RuleName, IsOwnDetection, 5)
+    by Severity
+| extend SeverityRank = case(Severity == "High", 3, Severity == "Medium", 2, Severity == "Low", 1, 0)
+| order by SeverityRank desc
+| project-away SeverityRank

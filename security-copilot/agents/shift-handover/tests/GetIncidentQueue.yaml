@@ -1,0 +1,21 @@
+cases:
+  - name: Open incidents are counted by severity with SLA breaches and unassigned ones
+    inputs: {SlaHoursHigh: "4", SlaHoursMedium: "24", SlaHoursLow: "72"}
+    expect: rows
+    count: 2
+    columns: [Severity, Status, Open, Unassigned, BreachedSla, DueWithinTwoHours, OldestAgeHours]
+    output:
+      - {Severity: High, Status: New, Open: 2, Unassigned: 1, BreachedSla: 1, DueWithinTwoHours: 1}
+      - {Severity: Medium, Status: Active, Open: 1, BreachedSla: 0}
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: New, CreatedTime: -6h}
+        - {IncidentId: i2, IncidentNumber: 2, Title: B, Severity: High, Status: New, CreatedTime: -3h, Owner: ash@contoso.com}
+        - {IncidentId: i3, IncidentNumber: 3, Title: C, Severity: Medium, Status: Active, CreatedTime: -1h, Owner: ash@contoso.com}
+        - {IncidentId: i4, IncidentNumber: 4, Title: D, Severity: High, Status: Closed, CreatedTime: -9h, ClosedTime: -1h}
+  - name: Closed incidents alone make an empty queue
+    inputs: {SlaHoursHigh: "4", SlaHoursMedium: "24", SlaHoursLow: "72"}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: i4, IncidentNumber: 4, Title: D, Severity: High, Status: Closed, CreatedTime: -9h, ClosedTime: -1h}

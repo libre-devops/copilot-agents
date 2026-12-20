@@ -1,0 +1,18 @@
+cases:
+  - name: Accounts with an Entra role or PIM eligibility are listed
+    expect: rows
+    count: 2
+    columns: [Value]
+    output:
+      - {Value: ash@contoso.com}
+      - {Value: blake@contoso.com}
+    rows:
+      IdentityInfo:
+        - {Timestamp: -1d, AccountObjectId: u1, AccountUpn: Ash@contoso.com, AssignedRoles: ["Global Administrator"]}
+        - {Timestamp: -1d, AccountObjectId: u2, AccountUpn: blake@contoso.com, PrivilegedEntraPimRoles: [{roleName: Security Administrator}]}
+        - {Timestamp: -1d, AccountObjectId: u3, AccountUpn: casey@contoso.com, AssignedRoles: []}
+  - name: Accounts with no roles are not listed
+    expect: no_rows
+    rows:
+      IdentityInfo:
+        - {Timestamp: -1d, AccountObjectId: u3, AccountUpn: casey@contoso.com, AssignedRoles: []}

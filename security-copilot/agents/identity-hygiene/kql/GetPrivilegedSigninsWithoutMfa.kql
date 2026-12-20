@@ -1,0 +1,15 @@
+// Successful sign-ins by privileged accounts that did not use multifactor authentication.
+// A sign-in with no recorded method is counted apart, as not assessed.
+{{dataset:signins}}
+| where TimeGenerated > ago({{LookbackDays}}d) and EventResult == "Success"
+| where TargetUsername in ({{list:privileged_accounts}})
+| summarize SignIns = count(),
+    WithoutMfa = countif(isnotempty(LogonMethod) and LogonMethod != "Multi factor authentication"),
+    MethodNotRecorded = countif(isempty(LogonMethod)),
+    Apps = make_set_if(TargetAppName, LogonMethod != "Multi factor authentication", 5),
+    Countries = make_set_if(SrcGeoCountry, LogonMethod != "Multi factor authentication", 5),
+    LastWithoutMfa = maxif(TimeGenerated, isnotempty(LogonMethod) and LogonMethod != "Multi factor authentication")
+    by TargetUsername
+| where WithoutMfa > 0 or MethodNotRecorded > 0
+| order by WithoutMfa desc
+| take 50

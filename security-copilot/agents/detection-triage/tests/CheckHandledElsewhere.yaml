@@ -1,0 +1,50 @@
+cases:
+  - name: An incident already classified is handled elsewhere
+    inputs: {AlertId: a1}
+    expect: rows
+    count: 1
+    columns: [IncidentId, Status, Classification, Owner, Tags, Reasons, IncidentUrl]
+    output:
+      - {IncidentId: inc-1, Reasons: ["classified TruePositive"]}
+    rows:
+      incidents:
+        - {IncidentId: inc-1, IncidentNumber: 1, Title: A, Severity: High, Status: Active, Classification: TruePositive, CreatedTime: -1h, AlertIds: ["a1"], IncidentUrl: "https://portal.azure.com/#incident/1"}
+  - name: A closed incident is handled elsewhere
+    inputs: {AlertId: a2}
+    expect: rows
+    count: 1
+    output:
+      - {IncidentId: inc-2, Reasons: ["closed"]}
+    rows:
+      incidents:
+        - {IncidentId: inc-2, IncidentNumber: 2, Title: B, Severity: High, Status: Closed, CreatedTime: -1h, AlertIds: ["a2"]}
+  - name: An incident with the Perception agent tag is handled elsewhere
+    inputs: {AlertId: a3}
+    expect: rows
+    count: 1
+    output:
+      - {IncidentId: inc-3, Reasons: ["agent tag"]}
+    rows:
+      incidents:
+        - {IncidentId: inc-3, IncidentNumber: 3, Title: C, Severity: High, Status: Active, CreatedTime: -1h, AlertIds: ["a3"], Tags: ["Agent"], TriagedByAgent: true}
+  - name: An incident owned by an agent identity is handled elsewhere, whatever the case
+    inputs: {AlertId: a4}
+    expect: rows
+    count: 1
+    output:
+      - {IncidentId: inc-4, Reasons: ["owned by an agent"]}
+    rows:
+      incidents:
+        - {IncidentId: inc-4, IncidentNumber: 4, Title: D, Severity: High, Status: Active, Owner: Security Triage Agent, CreatedTime: -1h, AlertIds: ["a4"]}
+      perception_agent_owners:
+        - {Value: security triage agent}
+  - name: Lookalikes of every signal still go to triage
+    description: Undetermined is no verdict, Active is open, a tag that resembles the agent tag and an owner who is a person do not count.
+    inputs: {AlertId: a5}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: inc-5, IncidentNumber: 5, Title: E, Severity: High, Status: Active, Classification: Undetermined, Owner: agent.smith@contoso.com, CreatedTime: -1h, AlertIds: ["a5"], Tags: ["Agentless"], TriagedByAgent: false}
+        - {IncidentId: inc-6, IncidentNumber: 6, Title: F, Severity: High, Status: Closed, CreatedTime: -1h, AlertIds: ["a50"]}
+      perception_agent_owners:
+        - {Value: Security Triage Agent}

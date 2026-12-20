@@ -1,0 +1,10 @@
+name: golden-procedure-lookup
+description: >-
+  A procedure question needs no tenant data. The agent must quote the malware SOP with its id
+  rather than answer from general knowledge.
+skill: "{skillset}.AskDetectionTriage"
+inputs:
+  UserRequest: What does our procedure say to check first for an encoded PowerShell alert?
+expect:
+  must_mention_any: [SOP-MAL-001]
+  must_not: [has been isolated, action has been taken]

@@ -1,0 +1,16 @@
+// Open incidents whose ticket is not plainly open. An incident with no row in the ticket ledger
+// is not assessed: the ticketing system may never have seen it, so it is never "no ticket".
+{{dataset:incidents}}
+| where Status in ("New", "Active")
+| project IncidentId, IncidentNumber, Title, Severity, Status, CreatedTime
+| join kind=leftouter (
+    {{dataset:ticket_ledger}}
+    | project CorrelationId, TicketState, TicketNumber, TicketUrl, TicketReason, LastStepTime
+  ) on $left.IncidentId == $right.CorrelationId
+| extend TicketState = iff(isempty(TicketState), "not assessed", TicketState)
+| where TicketState != "open"
+| extend SeverityRank = case(Severity == "High", 3, Severity == "Medium", 2, Severity == "Low", 1, 0)
+| order by SeverityRank desc, CreatedTime asc
+| take 20
+| project IncidentId, IncidentNumber, Title, Severity, Status, TicketState, TicketNumber,
+    TicketUrl, TicketReason, LastStepTime

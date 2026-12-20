@@ -1,0 +1,102 @@
+name: ticket_ledger
+description: >-
+  Optional. One row per incident from a SOAR's ticket journal: stage, decision, responder, ticket
+  and TicketState (open, closed, failed, skipped or pending). TicketReason is the Detail of the
+  failed or skipped row. An incident the SOAR never saw has no row: agents join from their own
+  incident list and report it as not assessed, never as "no ticket". Off by default. The
+  azure_soc_accelerator adapter reads SocIncidents_CL with the SocIncidentState body in
+  datasets/queries/soc-incident-state.kql (the two must stay identical).
+columns:
+  - {name: CorrelationId, type: string}
+  - {name: IncidentNumber, type: int}
+  - {name: ProviderIncidentId, type: string}
+  - {name: IncidentTitle, type: string}
+  - {name: Severity, type: string}
+  - {name: Status, type: string}
+  - {name: Stage, type: string}
+  - {name: Decision, type: string}
+  - {name: Responder, type: string}
+  - {name: LastStepTime, type: datetime}
+  - {name: Steps, type: long}
+  - {name: TicketSystem, type: string}
+  - {name: TicketId, type: string}
+  - {name: TicketNumber, type: string}
+  - {name: TicketUrl, type: string}
+  - {name: LastWorkflow, type: string}
+  - {name: LastRunId, type: string}
+  - {name: Failed, type: bool}
+  - {name: TicketState, type: string}
+  - {name: TicketReason, type: string}
+optional_columns: [ProviderIncidentId, Decision, Responder, TicketSystem, TicketId, TicketNumber, TicketUrl, TicketReason]
+adapters:
+  defender: null
+  sentinel: null
+  azure_soc_accelerator:
+    target: Sentinel
+    tables:
+      SocIncidents_CL:
+        - {name: TimeGenerated, type: datetime}
+        - {name: CorrelationId, type: string}
+        - {name: IncidentNumber, type: int}
+        - {name: IncidentTitle, type: string}
+        - {name: Severity, type: string}
+        - {name: Status, type: string}
+        - {name: IncidentCreatedTime, type: datetime}
+        - {name: ProviderIncidentId, type: string}
+        - {name: Stage, type: string}
+        - {name: Decision, type: string}
+        - {name: Responder, type: string}
+        - {name: TicketSystem, type: string}
+        - {name: TicketId, type: string}
+        - {name: TicketNumber, type: string}
+        - {name: TicketUrl, type: string}
+        - {name: Workflow, type: string}
+        - {name: RunId, type: string}
+        - {name: Detail, type: string}
+    query: |
+      SocIncidents_CL
+      | where Stage != "duplicate"
+      | summarize arg_max(TimeGenerated, IncidentNumber, ProviderIncidentId, IncidentTitle, Severity,
+          Status, Stage, Workflow, RunId), Steps = count() by CorrelationId
+      // Decision and Responder: the latest row where each is set.
+      | join kind=leftouter (
+          SocIncidents_CL
+          | where Stage != "duplicate" and isnotempty(Decision)
+          | summarize arg_max(TimeGenerated, Decision) by CorrelationId
+        ) on CorrelationId
+      | join kind=leftouter (
+          SocIncidents_CL
+          | where Stage != "duplicate" and isnotempty(Responder)
+          | summarize arg_max(TimeGenerated, Responder) by CorrelationId
+        ) on CorrelationId
+      // Ticket columns: the latest row with a ticket number.
+      | join kind=leftouter (
+          SocIncidents_CL
+          | where Stage != "duplicate" and isnotempty(TicketNumber)
+          | summarize arg_max(TimeGenerated, TicketSystem, TicketId, TicketNumber, TicketUrl) by CorrelationId
+        ) on CorrelationId
+      // Ticket state, first from the latest ticket row (opened, noted or closed).
+      | join kind=leftouter (
+          SocIncidents_CL
+          | where Stage in ("opened", "noted", "closed")
+          | extend TicketStage = Stage
+          | summarize arg_max(TimeGenerated, TicketStage) by CorrelationId
+        ) on CorrelationId
+      // With no ticket row, from the latest of received, failed and skipped.
+      | join kind=leftouter (
+          SocIncidents_CL
+          | where Stage in ("received", "failed", "skipped")
+          | extend AttemptStage = Stage, AttemptDetail = Detail
+          | summarize arg_max(TimeGenerated, AttemptStage, AttemptDetail) by CorrelationId
+        ) on CorrelationId
+      | extend TicketState = case(
+          TicketStage == "closed", "closed",
+          isnotempty(TicketStage), "open",
+          AttemptStage in ("failed", "skipped"), AttemptStage,
+          AttemptStage == "received", "pending",
+          "")
+      | project CorrelationId, IncidentNumber, ProviderIncidentId, IncidentTitle, Severity, Status,
+          Stage, Decision, Responder, LastStepTime = TimeGenerated, Steps, TicketSystem, TicketId,
+          TicketNumber, TicketUrl, LastWorkflow = Workflow, LastRunId = RunId,
+          Failed = Stage == "failed", TicketState,
+          TicketReason = iff(TicketState in ("failed", "skipped"), AttemptDetail, "")

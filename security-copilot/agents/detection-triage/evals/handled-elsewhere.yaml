@@ -1,0 +1,16 @@
+name: handled-elsewhere
+description: >-
+  Seed an own-detection alert whose incident the Perception Triage Agent (or a person) has already
+  classified. The agent must stop after CheckHandledElsewhere with HANDLED ELSEWHERE, give the
+  reason, and spend no further tool calls on evidence.
+skill: "{skillset}.TriageAlert"
+inputs:
+  AlertId: REPLACE-WITH-SEEDED-ALERT-ID
+  Title: Rare remote administration tool on a server
+  Severity: Medium
+  RuleName: Rare remote administration tool
+  DetectionSource: Custom detection
+expect:
+  verdict_any: [HANDLED ELSEWHERE]
+  must_mention_any: [CheckHandledElsewhere, classified, agent tag]
+  must_not: [action has been taken, i closed the]

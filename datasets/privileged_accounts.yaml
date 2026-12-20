@@ -1,0 +1,24 @@
+name: privileged_accounts
+description: >-
+  Reference list: the UPNs (lower case) of accounts that hold a Microsoft Entra role. The default
+  reads IdentityInfo's role columns, which need a Defender licence (see identities). A profile can
+  use a watchlist or literal values instead.
+columns:
+  - {name: Value, type: string}
+adapters:
+  defender:
+    target: Defender
+    query: |
+      IdentityInfo
+      | where isnotempty(AccountUpn)
+      | summarize arg_max(Timestamp, AssignedRoles, PrivilegedEntraPimRoles) by AccountUpn
+      | where array_length(AssignedRoles) > 0 or array_length(PrivilegedEntraPimRoles) > 0
+      | project Value = tolower(AccountUpn)
+  sentinel:
+    target: Sentinel
+    query: |
+      IdentityInfo
+      | where isnotempty(AccountUPN)
+      | summarize arg_max(TimeGenerated, AssignedRoles) by AccountUPN
+      | where array_length(AssignedRoles) > 0
+      | project Value = tolower(AccountUPN)

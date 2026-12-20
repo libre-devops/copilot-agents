@@ -1,0 +1,16 @@
+cases:
+  - name: The latest row per account wins, with its roles
+    expect: rows
+    count: 1
+    columns: [AccountObjectId, AccountUpn, IsAccountEnabled, TenantMembershipType, AssignedRoles, CriticalityLevel]
+    output:
+      - {AccountObjectId: u1, AccountUpn: ash@contoso.com, IsAccountEnabled: false}
+    rows:
+      IdentityInfo:
+        - {Timestamp: -2d, AccountObjectId: u1, AccountUpn: Ash@contoso.com, IsAccountEnabled: true, TenantMembershipType: Member, AssignedRoles: ["Global Administrator"]}
+        - {Timestamp: -1d, AccountObjectId: u1, AccountUpn: Ash@contoso.com, IsAccountEnabled: false, TenantMembershipType: Member, AssignedRoles: ["Global Administrator"]}
+  - name: An on-premises row with no Entra object id is left out
+    expect: no_rows
+    rows:
+      IdentityInfo:
+        - {Timestamp: -1d, AccountUpn: svc@corp.contoso.com, IsAccountEnabled: true}

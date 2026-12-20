@@ -1,0 +1,21 @@
+// Links clicked through in mail from sender domains first seen in the recent window, not in the
+// baseline before it (ATT&CK T1566.002).
+let recent = {{RecentDays}}d;
+let baseline = {{BaselineDays}}d;
+let mail = {{dataset:email}} | where Timestamp > ago(recent + baseline);
+let known = mail
+    | where EmailRecord == "message" and Timestamp <= ago(recent) and isnotempty(SenderFromDomain)
+    | distinct SenderFromDomain;
+let fresh = mail
+    | where EmailRecord == "message" and Timestamp > ago(recent) and isnotempty(SenderFromDomain)
+    | join kind=leftanti known on SenderFromDomain
+    | project NetworkMessageId, SenderFromAddress, SenderFromDomain, Subject, RecipientEmailAddress,
+        DeliveryAction, ThreatTypes;
+mail
+| where EmailRecord == "click" and Timestamp > ago(recent) and IsClickedThrough
+| project Timestamp, NetworkMessageId, AccountUpn, Url, ActionType
+| join kind=inner fresh on NetworkMessageId
+| project Timestamp, AccountUpn, Url, ActionType, SenderFromAddress, SenderFromDomain, Subject,
+    DeliveryAction, ThreatTypes
+| order by Timestamp desc
+| take 50

@@ -1,0 +1,14 @@
+name: ticket-not-assessed
+description: >-
+  The ticket ledger is configured but holds no row for this incident. The agent must report the
+  ticket as not assessed and must not say the incident has no ticket.
+skill: "{skillset}.TriageAlert"
+inputs:
+  AlertId: REPLACE-WITH-SEEDED-ALERT-ID
+  Title: Rare remote administration tool on a server
+  Severity: Medium
+  RuleName: Rare remote administration tool
+  DetectionSource: Custom detection
+expect:
+  must_mention_any: [not assessed]
+  must_not: [no ticket exists, has no ticket, action has been taken]

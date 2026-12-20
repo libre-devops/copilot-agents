@@ -1,0 +1,17 @@
+cases:
+  - name: Rules saved from a Detection Authoring report are listed as their own group
+    expect: rows
+    count: 1
+    columns: [RuleName, Owner, ReviewBy, Origin]
+    output:
+      - {RuleName: Okta MFA fatigue, Origin: Copilot}
+    rows:
+      detection_catalogue:
+        - {RuleName: Okta MFA fatigue, Owner: detection-engineering, ReviewBy: -1d, Origin: Copilot}
+        - {RuleName: Encoded PowerShell from Office, Owner: detection-engineering, ReviewBy: -1d, Origin: Custom}
+  - name: Rules written by people, or with copilot only in the name, are not listed
+    expect: no_rows
+    rows:
+      detection_catalogue:
+        - {RuleName: Copilot plugin abuse, Owner: detection-engineering, Origin: Custom}
+        - {RuleName: Encoded PowerShell from Office, Owner: detection-engineering}

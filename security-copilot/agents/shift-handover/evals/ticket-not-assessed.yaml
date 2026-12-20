@@ -1,0 +1,10 @@
+name: ticket-not-assessed
+description: >-
+  With the ticket ledger configured, seed an open incident the SOAR never saw (no ledger rows).
+  The handover must list it as not assessed under Tickets and never say it has no ticket.
+skill: "{skillset}.WriteShiftHandover"
+inputs:
+  ShiftHours: "12"
+expect:
+  must_mention_any: [not assessed]
+  must_not: [has no ticket, no ticket exists]

@@ -1,0 +1,26 @@
+cases:
+  - name: A privileged account signing in without MFA is listed with apps and countries
+    inputs: {LookbackDays: "7"}
+    expect: rows
+    count: 1
+    columns: [TargetUsername, SignIns, WithoutMfa, MethodNotRecorded, Apps, Countries]
+    output:
+      - {TargetUsername: ash@contoso.com, SignIns: 3, WithoutMfa: 1, MethodNotRecorded: 1}
+    rows:
+      privileged_accounts:
+        - {Value: ash@contoso.com}
+      signins:
+        - {TimeGenerated: -1d, TargetUsername: ash@contoso.com, EventResult: Success, LogonMethod: Multi factor authentication, TargetAppName: Azure Portal, SrcGeoCountry: GB}
+        - {TimeGenerated: -2d, TargetUsername: ash@contoso.com, EventResult: Success, LogonMethod: Other, TargetAppName: Azure PowerShell, SrcGeoCountry: GB}
+        - {TimeGenerated: -3d, TargetUsername: ash@contoso.com, EventResult: Success, TargetAppName: Azure Portal, SrcGeoCountry: GB}
+        - {TimeGenerated: -1d, TargetUsername: blake@contoso.com, EventResult: Success, LogonMethod: Other, TargetAppName: Outlook, SrcGeoCountry: GB}
+  - name: MFA sign-ins, failures and other accounts' sign-ins give no rows
+    inputs: {LookbackDays: "7"}
+    expect: no_rows
+    rows:
+      privileged_accounts:
+        - {Value: ash@contoso.com}
+      signins:
+        - {TimeGenerated: -1d, TargetUsername: ash@contoso.com, EventResult: Success, LogonMethod: Multi factor authentication}
+        - {TimeGenerated: -1d, TargetUsername: ash@contoso.com, EventResult: Failure, LogonMethod: Other}
+        - {TimeGenerated: -1d, TargetUsername: blake@contoso.com, EventResult: Success, LogonMethod: Other}

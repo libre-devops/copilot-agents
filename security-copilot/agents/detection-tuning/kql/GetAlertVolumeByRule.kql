@@ -1,0 +1,10 @@
+// Alerts from the organisation's own rules in the window, by rule, busiest first.
+{{dataset:alerts}}
+| where TimeGenerated > ago({{LookbackDays}}d)
+| where IsOwnDetection
+| summarize Alerts = count(), DaysWithAlerts = dcount(bin(TimeGenerated, 1d)),
+    Severities = make_set(Severity), FirstAlert = min(TimeGenerated), LastAlert = max(TimeGenerated)
+    by RuleName, RuleId
+| extend AlertsPerDay = round(todouble(Alerts) / toint("{{LookbackDays}}"), 1)
+| order by Alerts desc
+| take 20
