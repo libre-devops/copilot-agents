@@ -98,6 +98,6 @@ datasets:
 
 # Reference lists (watchlists, literal values or queries). Not listed: each uses its default.
 lists:
-  # Alert titles the Perception Triage Agent covers, copied from its Learn page with the date.
+  # Alert titles the Perception Triage Agent covers, copied from its documentation page with the date.
   # Empty: no alert is marked as covered.
   perception_triage_titles: {values: []}

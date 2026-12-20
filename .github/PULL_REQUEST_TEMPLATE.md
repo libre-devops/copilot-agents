@@ -4,8 +4,10 @@
 
 ## Checks
 
-- [ ] `just validate` passes (render drift gate plus lint)
-- [ ] `rendered/` re-rendered and committed if a fragment or definition changed
+- [ ] `uv run just validate` passes (drift gate plus lint, both platforms)
+- [ ] `uv run just test` passes
+- [ ] `uv run just sca-test` passes, if Security Copilot KQL or a dataset changed
+- [ ] `rendered/` re-rendered and committed if a fragment, skill, agent or profile changed
 - [ ] UK English, no em dashes or en dashes
 - [ ] New or changed platform claims cite the Microsoft page and the date checked
 

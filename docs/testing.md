@@ -1,0 +1,69 @@
+# Testing
+
+There is no tenant in CI, so the gate proves what can be proven offline and says what cannot.
+
+## The gate
+
+| Command | What it checks |
+|---|---|
+| `uv run just validate` | `render --check` (the committed `rendered/` equals a fresh render, both platforms), then `lint` |
+| `uv run just test` | pytest for the tools (`tests/`) and every skill's scripts (`m365/skills/*/tests/`), no network |
+| `uv run just sca-test` | Every Security Copilot KQL skill case and dataset adapter case in the Kusto emulator |
+| `uv run just rebrand-check` | Rebrands a scratch copy with fixed values, then renders and lints it |
+| `uv run just actionlint` | The workflows, with a pinned actionlint release checked by sha256 |
+| `uv run just secret-scan` | The git history, with a pinned gitleaks release checked by sha256 |
+
+CI runs all of them, plus zizmor on the workflows, packaging of the `default` and
+`azure-soc-accelerator` profiles, and `ldo copilot validate --store` on every package. Two advisory
+jobs warn when Microsoft's published schemas or the upstream knowledge documents change.
+
+## What lint checks
+
+Microsoft 365, for every rendered agent:
+
+- The declarative agent, app manifest and any API plugin against the vendored schema for the
+  version each declares, as Draft 7 (see [platform-notes.md](platform-notes.md)).
+- Instructions present and within 8,000 characters; no em or en dashes.
+- Store policy 1140.9: no instructional phrases, URLs, emoji or hidden characters in names,
+  descriptions, instructions and starters; at least three starters.
+- The declared licence tier against the one the capabilities need.
+- Skills: front matter, name equal to the folder, the description's version, scripts only in
+  `scripts/`, file types, folder depth, file and skill counts, no `tests/` or `extract/` packaged.
+- Icons: colour 192 by 192, outline 32 by 32 with transparency.
+- For a profile other than the default, any default branding value that leaked into the output.
+
+Security Copilot: the manifest schema and its semantics (inputs, settings, skill references,
+targets), read-only skills, `max_items` on every fetch, no hardcoded time windows, the guardrail
+wording, names, and the SOP library. Store text rules are warnings on this platform.
+
+## The Kusto emulator
+
+`just sca-test` starts the Kusto emulator (Kustainer) in Podman or Docker, or reuses one already
+answering on `SCA_KUSTO_PORT` (default 8080). It renders in test mode, where every
+`{{dataset:X}}` becomes a plain table `X` with the canonical columns, then hands each agent's queries
+and cases to `ldo copilot test`, which creates the tables, ingests each case's rows, runs the query
+with the case's inputs and compares the result. The `ldo` command comes from PyPI at a pinned
+version (`LDO` overrides it). Stop the emulator when you finish
+(`podman rm -f copilot-agents-kusto`).
+
+## What this proves
+
+- Every package is well formed against Microsoft's published schemas and the store text rules.
+- Every limit is respected.
+- Every KQL skill and adapter returns what its cases say, on the emulator's engine.
+- Every skill script does what its tests say.
+- A fork can rebrand and still build.
+- The release assets are the ones CI built (SHA256SUMS, SBOM, attestations).
+
+## What it does not prove
+
+- **That an upload is accepted.** Microsoft's portals run their own validation, including
+  responsible AI checks, which no offline tool reproduces.
+- **How the model behaves.** Answers, tool selection and refusals depend on the model, which
+  Microsoft changes. Each agent ships behaviour cases (`evals/` for Security Copilot, starters and
+  the build guide's checks for Microsoft 365) to run in a tenant.
+- **What a run costs.** SCUs per Security Copilot run are only visible in the usage dashboard.
+- **That real tables match.** The emulator runs against the canonical columns and the adapter
+  cases' rows. A tenant whose tables differ (a missing column, a licence-gated product) shows up only
+  in that tenant, where the agents report it as "not assessed".
+- **Licence behaviour.** Which users can open an agent is set by the tenant's licences and policies.

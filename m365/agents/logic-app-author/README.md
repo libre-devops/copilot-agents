@@ -58,8 +58,8 @@ when your tenant supports it:
 just render logic-app-author --with-embedded-knowledge
 ```
 
-See [docs/knowledge.md](../../docs/knowledge.md) and
-[docs/platform-notes.md](../../docs/platform-notes.md).
+See [docs/knowledge.md](../../../docs/knowledge.md) and
+[docs/platform-notes.md](../../../docs/platform-notes.md).
 
 ## What it will not do
 
@@ -69,6 +69,6 @@ operation, so the agent emits the definition and tells you to run `az deployment
 
 ## Install
 
-Two routes, both described in the [repository README](../../README.md#install): paste
+Two routes, both described in the [repository README](../../../README.md#install): paste
 `rendered/m365/logic-app-author/BUILD-GUIDE.md` into Agent Builder, or have an admin upload
 `dist/default/m365/logic-app-author-1.0.0.zip`, built with `just package`.

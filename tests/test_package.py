@@ -98,3 +98,21 @@ def test_without_security_copilot_tooling_it_says_so(repo: Path) -> None:
     result = run(repo, "package.py")
     assert result.returncode == 0, result.stderr
     assert common.SCA_MISSING in result.stdout
+
+
+def test_release_notes_need_a_dated_matching_section(repo: Path) -> None:
+    unreleased = run(repo, "release_notes.py", "1.0.0")
+    assert unreleased.returncode == 1
+    assert "Unreleased" in unreleased.stderr
+
+    changelog = repo / "CHANGELOG.md"
+    text = changelog.read_text(encoding="utf-8").replace("## [1.0.0] - Unreleased", "## [1.0.0] - 2027-01-15")
+    changelog.write_text(text, encoding="utf-8")
+    dated = run(repo, "release_notes.py", "v1.0.0")
+    assert dated.returncode == 0, dated.stderr
+    assert "### Verified offline" in dated.stdout and "### Not verified" in dated.stdout
+    assert "## [0.4.1]" not in dated.stdout
+
+    wrong = run(repo, "release_notes.py", "0.4.1")
+    assert wrong.returncode == 1
+    assert "pyproject.toml" in wrong.stderr

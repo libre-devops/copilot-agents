@@ -78,6 +78,6 @@ Beyond the starters, the three cases worth running every time the model changes:
 
 ## Install
 
-Two routes, both described in the [repository README](../../README.md#install): paste
+Two routes, both described in the [repository README](../../../README.md#install): paste
 `rendered/m365/mde-exclusion-reviewer/BUILD-GUIDE.md` into Agent Builder, or have an admin upload
 `dist/default/m365/mde-exclusion-reviewer-1.0.0.zip`, built with `just package`.

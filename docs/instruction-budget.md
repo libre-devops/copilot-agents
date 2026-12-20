@@ -1,6 +1,6 @@
 # The instruction budget
 
-Declarative agent schema 1.8 caps `instructions` at **8,000 characters**. That cap is the single
+Declarative agent schema 1.9 caps `instructions` at **8,000 characters**. That cap is the single
 constraint that shapes this repository.
 
 ## Why you cannot route around it

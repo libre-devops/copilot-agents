@@ -74,7 +74,7 @@ datasets:
   cases: null
 
 lists:
-  # Alert titles the Perception Triage Agent covers, as listed on its Learn page.
+  # Alert titles the Perception Triage Agent covers, as listed on its documentation page.
   perception_triage_titles:
     values: [Suspicious PowerShell command line]
   # A Sentinel watchlist, by alias.

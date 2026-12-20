@@ -17,9 +17,9 @@ is crossed.
 | `mde-exclusion-reviewer` | `WebSearch` | Microsoft Learn's Defender for Endpoint, Defender XDR and Intune documentation, `libredevops.org/docs/documents` |
 | `powershell-author` | `WebSearch` | Microsoft Learn's PowerShell and Azure documentation, the PowerShell Gallery, `libredevops.org/docs/documents` |
 
-`WebSearch` is the only capability that works without a Microsoft 365 Copilot licence or metered
-usage in the tenant, which makes it the right default for an open source agent that strangers will
-install.
+`WebSearch` is in the no-licence tier: it works for Copilot Chat users with no Microsoft 365 Copilot
+licence and no metering, which makes it the right default for an open source agent that strangers
+will install. See [platform-notes.md](platform-notes.md) for the tiers.
 
 ## WebSearch constraints, which the renderer enforces
 
@@ -43,20 +43,20 @@ just render agent-author --with-embedded-knowledge
 ```
 
 The reason is recorded in [platform-notes.md](platform-notes.md): the capability is in the schema,
-but Microsoft's 1.8 reference states embedded files are not enabled yet. Rendering it by default
+but Microsoft's 1.9 reference still states embedded files are not enabled yet. Rendering it by default
 would ship a package the platform may reject. Turn it on once your tenant supports it.
 
 Limits, enforced by both the renderer and the linter:
 
 - At most **10** files, each **1 MB** or smaller.
 - Types: `.doc`, `.docx`, `.ppt`, `.pptx`, `.xls`, `.xlsx`, `.txt`, `.pdf`. Note that JSON is not
-  on that list, which is why `knowledge/workflowdefinition.schema.json` is emitted into the package
+  on that list, which is why `m365/knowledge/workflowdefinition.schema.json` is emitted into the package
   as `workflowdefinition.schema.txt`.
 
 ## Uploaded knowledge is the default, and it comes first
 
 Every agent ships a **knowledge pack**: the standards it is meant to enforce, converted to `.txt`
-and staged in `rendered/<agent>/knowledge/` ready to drag into Agent Builder's Knowledge section.
+and staged in `rendered/m365/<agent>/knowledge/` ready to drag into Agent Builder's Knowledge section.
 The build guide lists them as step one, before any website.
 
 This is deliberate. Uploaded knowledge is the only grounding route that needs **no connector, no
@@ -74,7 +74,7 @@ of moving on. That turns the silent failure described in the next section into a
 
 ### What ships, and how to refresh it
 
-`knowledge/sources.yaml` declares each document and where it comes from. `just update-knowledge`
+`m365/knowledge/sources.yaml` declares each document and where it comes from. `just update-knowledge`
 fetches, converts and writes them; the result is committed so a render needs no network and the
 exact bytes an agent is grounded in show up in a diff.
 
@@ -125,7 +125,7 @@ uv run just localise-knowledge          # uses profiles/default.yaml
 uv run just localise-knowledge --profile acme
 ```
 
-It applies your profile's branding to the prose and writes the result into `knowledge/local/`, which
+It applies your profile's branding to the prose and writes the result into `m365/knowledge/local/`, which
 is gitignored, leaving the upstream packs untouched so `just update-knowledge` still works. It then
 prints the `agent_overrides` block to paste.
 
@@ -136,7 +136,7 @@ Two things it will not rewrite, and the reason matters:
   exist, which is worse than leaving the original name visible.
 - **The `Source:` provenance line**, so it stays possible to see where a document came from.
 
-`rebrand` leaves `knowledge/*.txt` alone entirely, because rewriting a document you did not write
+`rebrand` leaves `m365/knowledge/*.txt` alone entirely, because rewriting a document you did not write
 would falsify it. This is the deliberate exception for when you did.
 
 ### Using your own standards
@@ -151,8 +151,8 @@ It asks for a path to your Terraform and Logic App standards, accepts a single f
 folder, converts anything Agent Builder will not take (Markdown, YAML, JSON) into `.txt`, skips what
 it cannot use, and writes the `agent_overrides` block for you.
 
-**Imported documents land in `knowledge/local/`, which is gitignored.** That is deliberate:
-`knowledge/` itself is tracked because the upstream packs are committed there, so an internal
+**Imported documents land in `m365/knowledge/local/`, which is gitignored.** That is deliberate:
+`m365/knowledge/` itself is tracked because the upstream packs are committed there, so an internal
 standard dropped in the obvious place would otherwise be committable. Anything under `local/` cannot
 be.
 
@@ -162,15 +162,15 @@ By hand, the same thing:
 agent_overrides:
   terraform-author:
     knowledge_files:
-      - local/our-terraform-standard.txt    # from knowledge/local/, gitignored
-      - azure-naming-convention.txt         # an upstream pack, from knowledge/
+      - local/our-terraform-standard.txt    # from m365/knowledge/local/, gitignored
+      - azure-naming-convention.txt         # an upstream pack, from m365/knowledge/
 ```
 
-A bare name resolves in `knowledge/`, and a `local/` prefix in `knowledge/local/`. You can mix them,
+A bare name resolves in `m365/knowledge/`, and a `local/` prefix in `m365/knowledge/local/`. You can mix them,
 and an agent you do not override keeps its defaults. Files are staged flat into the rendered output,
 so the build guide lists them by name.
 
-For a source that is published and Bing-indexable, add its raw URL to `knowledge/sources.yaml` and
+For a source that is published and Bing-indexable, add its raw URL to `m365/knowledge/sources.yaml` and
 run `just update-knowledge` instead, which keeps it refreshable.
 
 Agent Builder allows **20 uploaded files** per agent, and the renderer refuses more.
@@ -230,10 +230,10 @@ Pick the source that matches where your standards actually live:
 
 | Your standards live in | Capability | Licence | Notes |
 |---|---|---|---|
-| A SharePoint site or OneDrive | `OneDriveAndSharePoint` | Copilot licence | Up to 100 SharePoint files, 50 OneDrive files. Respects each user's own permissions |
-| Confluence, Jira, GitHub, ServiceNow, Azure DevOps | `GraphConnectors` | Copilot licence | An admin must configure the connector first. Several support scoping by project, space or repository |
+| A SharePoint site or OneDrive | `OneDriveAndSharePoint` | Metering or a Copilot licence | Up to 100 SharePoint files, 50 OneDrive files. Respects each user's own permissions |
+| Confluence, Jira, GitHub, ServiceNow, Azure DevOps | `GraphConnectors` | Metering or a Copilot licence | An admin must configure the connector first. Several support scoping by project, space or repository |
 | Loose documents you can upload | Uploaded files in Agent Builder | Copilot licence or metered usage | Up to 20 files. **Agent Builder only**: the `EmbeddedKnowledge` manifest capability is not available through the Agents Toolkit path |
-| A genuinely public site | `WebSearch` | None | The only capability needing no licence |
+| A genuinely public site | `WebSearch` | None | Works for Copilot Chat users with no licence |
 
 Two consequences of permission-respecting sources worth planning for:
 

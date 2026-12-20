@@ -64,6 +64,6 @@ stale archive as authoritative would have been worse than not shipping it.
 
 ## Install
 
-Two routes, both described in the [repository README](../../README.md#install): paste
+Two routes, both described in the [repository README](../../../README.md#install): paste
 `rendered/m365/azure-infra-consultant/BUILD-GUIDE.md` into Agent Builder, or have an admin upload
 `dist/default/m365/azure-infra-consultant-1.0.0.zip`, built with `just package`.

@@ -1,0 +1,119 @@
+# Security Copilot agents
+
+How the Security Copilot agents get into a tenant, who they run as, and what they cost. Facts were
+checked on 20 December 2026; most Security Copilot developer pages still carry Microsoft's
+prerelease banner, so check the linked page before relying on a detail.
+
+## What you upload
+
+`uv run just package <profile>` writes, per agent:
+
+| File | For |
+|---|---|
+| `dist/<profile>/security-copilot/<agent>-<version>.yaml` | Direct upload: one agent manifest (`Descriptor`, `SkillGroups`, `AgentDefinitions`) |
+| `dist/<profile>/security-copilot/<agent>-<version>-store.zip` | A Microsoft Security Store package, for partners who list there |
+
+`rendered/security-copilot/<agent>/BUILD-GUIDE.md` gives the upload steps, the setup settings, the
+permissions its identity needs, its schedule and cost, and any dataset the profile turns off.
+
+## Upload routes
+
+| Route | Who | Notes |
+|---|---|---|
+| **Build** page, **Upload a YAML manifest** | Contributor or Owner | Opens the agent builder on the YAML. The usual route |
+| **Sources**, **Manage plugins**, **Custom**, **Upload plugin** | Owners, or Contributors if an Owner allows it | A plugin; it becomes an agent because the file has `AgentDefinitions` |
+| Sentinel MCP agent creation tools in VS Code (`deploy_agent`) | A tenant onboarded to the Sentinel data lake | Uploads at `User` or `Workspace` scope |
+| Microsoft Security Store | Azure subscription Contributor or Owner, plus a Security Copilot role | For a published store listing |
+
+Building and publishing spend no SCUs; testing does. A Contributor publishes at user scope and
+tests on the **Test** tab. An Owner publishes at workspace scope. There is no tenant-wide agent
+scope. Publishing again with the same `Descriptor.Name` replaces the agent; a new name makes a new
+one.
+
+There is no supported API to create or publish an agent. Graph beta lists plugins but cannot
+create one, so every route above is a portal or IDE step.
+
+Sources: [build from a YAML file](https://learn.microsoft.com/en-us/copilot/security/developer/build-agent-yaml-file),
+[build an agent manifest](https://learn.microsoft.com/en-us/copilot/security/developer/build-agent-manifest),
+[test an agent](https://learn.microsoft.com/en-us/copilot/security/developer/test-agent-dev),
+[manage plugins](https://learn.microsoft.com/en-us/copilot/security/manage-plugins).
+
+## Identity
+
+A custom agent runs as **an existing user account** chosen at setup. Creating an Entra agent
+identity is offered only for Microsoft-built agents.
+
+- The account and its permissions must exist before setup. Plugins read data on behalf of it.
+- It cannot use PIM or a Temporary Access Pass. If its sign-in expires, the agent stops: use a long
+  sign-in lifetime and protect the account with Conditional Access.
+- An identity without every permission the manifest needs fails with
+  `ForbiddenIdentityConfiguration` or a related identity error.
+
+The agents here only read. Typical roles for the identity:
+
+| Plane | Role |
+|---|---|
+| Security Copilot | Contributor (run); an Owner publishes to the workspace |
+| Defender | Unified RBAC read: Security data basics, advanced hunting read |
+| Sentinel | Microsoft Sentinel Reader on the workspace |
+| Entra | Security Reader or Reports Reader for sign-in and directory data |
+
+Each agent's build guide lists exactly what it reads. Sources:
+[agents overview](https://learn.microsoft.com/en-us/copilot/security/agents-overview),
+[manage agents](https://learn.microsoft.com/en-us/copilot/security/agents-manage),
+[authentication](https://learn.microsoft.com/en-us/copilot/security/authentication).
+
+## SCU cost
+
+| Item | Value |
+|---|---|
+| Microsoft 365 E5 and E7 | 400 SCUs a month per 1,000 paid licences, up to 10,000, reset monthly, no rollover |
+| Provisioned capacity | $4 per SCU per hour, whole hours, billed from creation |
+| Overage | $6 per SCU, with a cap you set |
+| Per-agent cap | None. The controls are schedules, items per run, pausing and a separate workspace |
+| Usage | Owners see 90 days by agent, prompt and promptbook in the usage dashboard |
+
+What a run costs depends on the model's planning and the data returned, so this repository cannot
+measure it offline. The planning figure carried over from the earlier Security Copilot work is 2 to
+6 SCUs per multi-step run: two runs a day is about 120 to 360 SCUs a month, most of a 1,000-seat E5
+allowance. So:
+
+- Every schedule ships off. Set `security_copilot.cadence_seconds.<agent>` in your profile only after
+  you have measured a run.
+- Each fetch returns at most `security_copilot.max_items` items (default 5).
+- The Microsoft 365 partner agents do the long-form writing, which spends no SCUs.
+
+Sources: [Security Copilot inclusion in Microsoft 365 E5](https://learn.microsoft.com/en-us/copilot/security/security-copilot-inclusion),
+[pricing](https://www.microsoft.com/en-us/security/pricing/microsoft-security-copilot),
+[manage usage](https://learn.microsoft.com/en-us/copilot/security/manage-usage),
+[cost considerations for agents](https://learn.microsoft.com/en-us/copilot/security/developer/cost-considerations).
+
+## ISOC, cases and Microsoft Perception
+
+In the Defender portal (the integrated SOC, ISOC) an analyst works an **incident case**, one to one
+with an incident. Owner, status, severity, classification, determination and tags sync to the
+incident, so the agents stay keyed on the incident and read it from `SecurityIncident` or Defender.
+
+- **Agents never re-triage what Perception handled.** Microsoft Perception's Triage Agent writes its
+  verdict into the same incident: it classifies the alert, resolves false positives, assigns the
+  alert to itself and tags the incident. `detection-triage` skips anything already classified or
+  closed, tagged with `perception.agent_tag`, owned by a name in `perception.agent_owner_names`, or
+  younger than `triage.min_alert_age_minutes` (default 15). The Triage Agent does not take custom
+  detections or Sentinel analytics rules, which is what `detection-triage` covers.
+- **Cases are optional.** Custom statuses, SLA state and generic (manual or multi-incident) cases do
+  not sync to the incident. The `cases` dataset rebuilds case state from the `SecurityCaseEvent`
+  table. It is off by default (`datasets.cases: null`) and needs a Sentinel workspace. No agent
+  uses the case API, which is Graph beta only.
+- **No agent relies on the incident Description.** After a workspace is onboarded to Defender,
+  `SecurityIncident` has no Description field.
+- **Perception is billed per outcome**, separately from Security Copilot SCUs, through pay-as-you-go
+  or an AI Flex plan. Do not count the E5 SCU allowance as paying for it.
+- `shift-handover` counts what agents handled. `incident-explainer` and `detection-rule-author` take
+  a pasted Perception report and say which conclusions came from an agent and which from a person.
+
+Sources: [case management](https://learn.microsoft.com/en-us/defender-xdr/siem-defender-case-management),
+[manage incident cases](https://learn.microsoft.com/en-us/defender-xdr/manage-incident-cases),
+[SecurityCaseEvent](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securitycaseevent),
+[move Sentinel to the Defender portal](https://learn.microsoft.com/en-us/azure/sentinel/move-to-defender),
+[Triage Agent](https://learn.microsoft.com/en-us/security/agentic-security/triage-agent),
+[manage Perception costs](https://learn.microsoft.com/en-us/security/agentic-security/agentic-security-manage-costs).

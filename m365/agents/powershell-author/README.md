@@ -54,6 +54,6 @@ profile if your module is named differently.
 
 ## Install
 
-Two routes, both described in the [repository README](../../README.md#install): paste
+Two routes, both described in the [repository README](../../../README.md#install): paste
 `rendered/m365/powershell-author/BUILD-GUIDE.md` into Agent Builder, or have an admin upload
 `dist/default/m365/powershell-author-1.0.0.zip`, built with `just package`.
