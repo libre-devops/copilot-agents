@@ -1,4 +1,243 @@
 {
   "profile": "default",
-  "agents": {}
+  "agents": {
+    "detection-triage": {
+      "id": "detection-triage",
+      "platform": "security-copilot",
+      "version": "1.0.0",
+      "profile": "default",
+      "dir": "rendered/security-copilot/detection-triage",
+      "test_mode": false,
+      "status": "rendered",
+      "files": {
+        "AgentManifest.yaml": "9d4f503feb92ea38fe5dd831ab79e23aa47f8255426ee3e53799514f5aeecb2d",
+        "BUILD-GUIDE.md": "2e9bcfde1d9d6fd3e5d5942645aac81070bff207d6400bdb853182ac2136fd2e"
+      },
+      "skills": [
+        "CheckHandledElsewhere",
+        "FetchAlertsToTriage",
+        "GetAccountContext",
+        "GetAlertEvidence",
+        "GetDeviceActivity",
+        "GetDirectoryChangesForAccount",
+        "GetIncidentForAlert",
+        "GetMailForAccount",
+        "GetProcedure",
+        "GetRuleNotes",
+        "GetSigninSummary",
+        "GetTicketState",
+        "TriageAlert"
+      ],
+      "removed_skills": [
+        "GetRuleNotes",
+        "GetTicketState"
+      ],
+      "not_configured": [
+        "detection_catalogue",
+        "ticket_ledger"
+      ],
+      "targets": {
+        "CheckHandledElsewhere": "Sentinel",
+        "FetchAlertsToTriage": "Defender",
+        "GetAccountContext": "Defender",
+        "GetAlertEvidence": "Defender",
+        "GetDeviceActivity": "Defender",
+        "GetDirectoryChangesForAccount": "Sentinel",
+        "GetIncidentForAlert": "Sentinel",
+        "GetMailForAccount": "Defender",
+        "GetSigninSummary": "Defender"
+      }
+    },
+    "detection-triage-chat": {
+      "id": "detection-triage-chat",
+      "platform": "security-copilot",
+      "version": "1.0.0",
+      "profile": "default",
+      "dir": "rendered/security-copilot/detection-triage-chat",
+      "test_mode": false,
+      "status": "rendered",
+      "files": {
+        "AgentManifest.yaml": "420bf7e9ac1a71cb494a3ded4abd348cae45b17a17ee3c5e757355cde27cf6ef",
+        "BUILD-GUIDE.md": "9e9da5443d599ea6ad46300ff1c89bff8c4e216f000164bb556589a26e6fd22e"
+      },
+      "skills": [
+        "AskDetectionTriage",
+        "CheckHandledElsewhere",
+        "FetchAlertsToTriage",
+        "GetAccountContext",
+        "GetAlertEvidence",
+        "GetDeviceActivity",
+        "GetDirectoryChangesForAccount",
+        "GetIncidentForAlert",
+        "GetMailForAccount",
+        "GetProcedure",
+        "GetRuleNotes",
+        "GetSigninSummary",
+        "GetTicketState"
+      ],
+      "removed_skills": [
+        "GetRuleNotes",
+        "GetTicketState"
+      ],
+      "not_configured": [
+        "detection_catalogue",
+        "ticket_ledger"
+      ],
+      "targets": {
+        "CheckHandledElsewhere": "Sentinel",
+        "FetchAlertsToTriage": "Defender",
+        "GetAccountContext": "Defender",
+        "GetAlertEvidence": "Defender",
+        "GetDeviceActivity": "Defender",
+        "GetDirectoryChangesForAccount": "Sentinel",
+        "GetIncidentForAlert": "Sentinel",
+        "GetMailForAccount": "Defender",
+        "GetSigninSummary": "Defender"
+      }
+    },
+    "detection-tuning": {
+      "id": "detection-tuning",
+      "platform": "security-copilot",
+      "version": "1.0.0",
+      "profile": "default",
+      "dir": "rendered/security-copilot/detection-tuning",
+      "test_mode": false,
+      "status": "rendered",
+      "files": {
+        "AgentManifest.yaml": "cb58bd689857ddfdfe0835840850bff280027813d971510397881a0e322d3a1e",
+        "BUILD-GUIDE.md": "62c92087765c5265e0c31e812f6d2c069d77d699c5284e873ce6d583bbf5034e"
+      },
+      "skills": [
+        "GetAlertVolumeByRule",
+        "GetCopilotOriginRules",
+        "GetFailingRules",
+        "GetRuleNotes",
+        "GetRulesDueForReview",
+        "GetSilentRules",
+        "RankNoisyRules",
+        "ReviewDetections"
+      ],
+      "removed_skills": [
+        "GetCopilotOriginRules",
+        "GetRuleNotes",
+        "GetRulesDueForReview"
+      ],
+      "not_configured": [
+        "detection_catalogue"
+      ],
+      "targets": {
+        "GetAlertVolumeByRule": "Defender",
+        "GetFailingRules": "Sentinel",
+        "GetSilentRules": "Sentinel",
+        "RankNoisyRules": "Sentinel"
+      }
+    },
+    "identity-hygiene": {
+      "id": "identity-hygiene",
+      "platform": "security-copilot",
+      "version": "1.0.0",
+      "profile": "default",
+      "dir": "rendered/security-copilot/identity-hygiene",
+      "test_mode": false,
+      "status": "rendered",
+      "files": {
+        "AgentManifest.yaml": "56f931673dee7ccb0a6bab321de8aebc385bfd35e2e6e08edb360d4f85d6d0cc",
+        "BUILD-GUIDE.md": "a15e9ee2a4294536ca9c8bb8924673c73311971cbc9ed23e19ad3fb462d4c1b0"
+      },
+      "skills": [
+        "GetBreakGlassUse",
+        "GetDormantAccounts",
+        "GetPrivilegedAccounts",
+        "GetPrivilegedSigninsWithoutMfa",
+        "GetRoleAndConsentChanges",
+        "GetStaleGuests",
+        "GetWorkloadNewCountries",
+        "ReviewIdentities"
+      ],
+      "removed_skills": [
+        "GetBreakGlassUse"
+      ],
+      "not_configured": [
+        "break_glass_accounts"
+      ],
+      "targets": {
+        "GetDormantAccounts": "Defender",
+        "GetPrivilegedAccounts": "Defender",
+        "GetPrivilegedSigninsWithoutMfa": "Defender",
+        "GetRoleAndConsentChanges": "Sentinel",
+        "GetStaleGuests": "Defender",
+        "GetWorkloadNewCountries": "Defender"
+      }
+    },
+    "shift-handover": {
+      "id": "shift-handover",
+      "platform": "security-copilot",
+      "version": "1.0.0",
+      "profile": "default",
+      "dir": "rendered/security-copilot/shift-handover",
+      "test_mode": false,
+      "status": "rendered",
+      "files": {
+        "AgentManifest.yaml": "342c0f5ac17366cddae13035cee92e193bf029c1968f4c1b5b6cc0821bfed546",
+        "BUILD-GUIDE.md": "bafc906ced825fee8d5a84a0ed87702a188e608a250ed79487ee5d92cb9ff8c6"
+      },
+      "skills": [
+        "GetAgentHandledIncidents",
+        "GetAlertVolume",
+        "GetCaseQueue",
+        "GetCasesBreachingSla",
+        "GetClosedIncidents",
+        "GetIncidentQueue",
+        "GetIncidentTicketStates",
+        "GetIncidentsNeedingAttention",
+        "WriteShiftHandover"
+      ],
+      "removed_skills": [
+        "GetCaseQueue",
+        "GetCasesBreachingSla",
+        "GetIncidentTicketStates"
+      ],
+      "not_configured": [
+        "cases",
+        "ticket_ledger"
+      ],
+      "targets": {
+        "GetAgentHandledIncidents": "Sentinel",
+        "GetAlertVolume": "Defender",
+        "GetClosedIncidents": "Sentinel",
+        "GetIncidentQueue": "Sentinel",
+        "GetIncidentsNeedingAttention": "Sentinel"
+      }
+    },
+    "threat-hunting": {
+      "id": "threat-hunting",
+      "platform": "security-copilot",
+      "version": "1.0.0",
+      "profile": "default",
+      "dir": "rendered/security-copilot/threat-hunting",
+      "test_mode": false,
+      "status": "rendered",
+      "files": {
+        "AgentManifest.yaml": "aa9bab3476e4f34543dbf75e7357c8034e25e7de0faf37279691c9ac3b282b9a",
+        "BUILD-GUIDE.md": "619019392c7dd61b42f15029f842fe61b10406849c61540dcaa277cab6dab45e"
+      },
+      "skills": [
+        "GetIndicatorSightings",
+        "HuntClicksOnNewSenderLinks",
+        "HuntEncodedPowershell",
+        "HuntPasswordSpray",
+        "HuntRareOutboundProcesses",
+        "HuntWithMe"
+      ],
+      "removed_skills": [],
+      "not_configured": [],
+      "targets": {
+        "GetIndicatorSightings": "Defender",
+        "HuntClicksOnNewSenderLinks": "Defender",
+        "HuntEncodedPowershell": "Defender",
+        "HuntPasswordSpray": "Defender",
+        "HuntRareOutboundProcesses": "Defender"
+      }
+    }
+  }
 }
