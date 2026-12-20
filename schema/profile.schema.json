@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/libre-devops/copilot-agents/blob/main/schema/profile.schema.json",
   "title": "Copilot agents profile",
-  "description": "profiles/<name>.yaml: everything about the agents that is not behaviour. Branding and app ids for both platforms, and the data mapping (datasets and reference lists) for the Security Copilot agents. See docs/profiles.md.",
+  "description": "profiles/<name>.yaml: everything about the agents that is not behaviour. Branding and app ids for both platforms, the Microsoft 365 build mode and scopes, and the data mapping (datasets and reference lists) for the Security Copilot agents. See docs/profiles.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "tokens", "publisher", "package", "app_id_namespace"],
@@ -17,6 +17,32 @@
     "target": {
       "description": "The KQL skill Target the query runs on, for example Sentinel for a custom Log Analytics table.",
       "enum": ["Defender", "Sentinel", "SentinelDataLake", "LogAnalytics", "Kusto"]
+    },
+    "scopeUrls": {
+      "description": "SharePoint or OneDrive URLs (OneDriveAndSharePoint items_by_url).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/definitions/https"}
+    },
+    "connectionIds": {
+      "description": "Copilot connector connection ids (GraphConnectors connections[].connection_id), from Graph /external/connections.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "teamsUrls": {
+      "description": "Teams channel, team, meeting chat or chat URLs (TeamsMessages urls), at most 5.",
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 5,
+      "items": {"$ref": "#/definitions/https"}
+    },
+    "mailboxes": {
+      "description": "SMTP addresses of group or shared mailboxes (Email group_mailboxes), at most 25.",
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 25,
+      "items": {"type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$"}
     }
   },
   "properties": {
@@ -33,6 +59,11 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 7
+        },
+        "registry_namespace": {
+          "description": "Terraform registry namespace alone, for module sources written as <namespace>/<module>/<provider>. No scheme, host, dot or slash, so instruction text naming it passes the store policy 1140.9 URL rule.",
+          "type": "string",
+          "pattern": "^[^./:\\s]+$"
         }
       },
       "type": "object",
@@ -90,6 +121,63 @@
           "capabilities": {"type": "array", "items": {"type": "object", "required": ["name"]}},
           "knowledge_files": {"type": "array", "maxItems": 20, "items": {"type": "string"}},
           "licence_tier": {"enum": ["none", "payg", "licence"]}
+        }
+      }
+    },
+    "m365": {
+      "description": "How the Microsoft 365 packages are built. store (the default): one package for many organisations, every scope node left empty, no line of business capability. org: one organisation's own catalogue, scopes filled from this block. See docs/editions.md.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {"enum": ["store", "org"]},
+        "scopes": {
+          "description": "Read in org mode only. An agent capability names a purpose as scope: <kind>.<purpose>. An empty list leaves the node out, which means everything the user can reach.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sharepoint": {
+              "description": "OneDriveAndSharePoint items_by_url, by purpose.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "security_policies": {"$ref": "#/definitions/scopeUrls"},
+                "incident_records": {"$ref": "#/definitions/scopeUrls"},
+                "evidence_library": {"$ref": "#/definitions/scopeUrls"},
+                "detection_standards": {"$ref": "#/definitions/scopeUrls"},
+                "engineering_standards": {"$ref": "#/definitions/scopeUrls"},
+                "agent_submissions": {"$ref": "#/definitions/scopeUrls"}
+              }
+            },
+            "connectors": {
+              "description": "GraphConnectors connections, by purpose.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "code_repositories": {"$ref": "#/definitions/connectionIds"},
+                "knowledge_base": {"$ref": "#/definitions/connectionIds"}
+              }
+            },
+            "teams": {
+              "description": "TeamsMessages urls, by purpose.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "incident_channels": {"$ref": "#/definitions/teamsUrls"}
+              }
+            },
+            "mailboxes": {
+              "description": "Email group_mailboxes, by purpose.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "security_reports": {"$ref": "#/definitions/mailboxes"}
+              }
+            }
+          }
+        },
+        "embed_knowledge": {
+          "description": "Org mode only: ship each agent's knowledge_files in its package as EmbeddedKnowledge, which is line of business only. At most 10 files of 1 MB each.",
+          "type": "boolean"
         }
       }
     },

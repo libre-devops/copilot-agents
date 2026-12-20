@@ -19,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import uuid
@@ -27,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PROFILES = ROOT / "profiles"
 KNOWLEDGE_LOCAL = ROOT / "m365" / "knowledge" / "local"
+PROFILE_SCHEMA = ROOT / "schema" / "profile.schema.json"
 
 # Agent Builder accepts these directly. Anything else text-like is converted to .txt, because
 # Markdown, YAML and JSON are not accepted however sensible that would be.
@@ -165,6 +167,17 @@ def import_knowledge(raw: str, profile: str, label: str) -> tuple[list[str], lis
     return imported, notes
 
 
+def scope_lines() -> str:
+    """Every scope purpose from the profile schema, each an empty list, as YAML under m365.scopes."""
+    schema = json.loads(PROFILE_SCHEMA.read_text(encoding="utf-8"))
+    kinds = schema["properties"]["m365"]["properties"]["scopes"]["properties"]
+    lines = []
+    for kind, body in kinds.items():
+        lines.append(f"    {kind}:")
+        lines += [f"      {purpose}: []" for purpose in body["properties"]]
+    return "\n".join(lines)
+
+
 def yaml_string(value: str) -> str:
     """A YAML scalar for a free-text value, quoted so a colon or a hash cannot change its meaning."""
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -234,8 +247,25 @@ def main() -> int:
     registry, registry_notes = normalise_site(registry_raw)
     for note in registry_notes:
         print(f"    note: {note}")
+    # The namespace alone names module sources in instructions (<namespace>/<module>/azurerm), where
+    # a host would read as a URL to store policy 1140.9.
+    namespace_default = registry.rstrip("/").rsplit("/", 1)[-1] if "/namespaces/" in registry else name
+    namespace_raw = ask(
+        "Module source namespace, as in <namespace>/<module>/azurerm", namespace_default, interactive
+    )
+    registry_namespace = re.sub(r"[./:\s]+", "-", namespace_raw.strip()).strip("-") or name
+    if registry_namespace != namespace_raw.strip():
+        print(f"    note: the namespace takes no scheme, host, dot or slash, using {registry_namespace}")
     accent = ask("Accent colour for the icons, as #RRGGBB", BRAND_ACCENT, interactive)
     version = ask("App package version, must not start with 0", "1.0.0", interactive)
+    mode = ask(
+        "Microsoft 365 packages for org (your own catalogue) or store (many organisations)",
+        "org",
+        interactive,
+    ).strip().lower()
+    if mode not in ("org", "store"):
+        print("    note: the build mode is org or store, using org")
+        mode = "org"
 
     # Security Copilot. Names, publisher and cost controls; every schedule stays off by default.
     if interactive:
@@ -330,13 +360,13 @@ def main() -> int:
 #     knowledge_files:
 #       - local/our-terraform-standard.txt
 #
-# To ground in SharePoint instead of uploaded files, override capabilities as well:
+# To ground an agent in SharePoint instead (org mode), override its capabilities with a scope and
+# list the site under m365.scopes.sharepoint.engineering_standards:
 #
 #   terraform-author:
 #     capabilities:
 #       - name: OneDriveAndSharePoint
-#         items_by_url:
-#           - url: https://contoso.sharepoint.com/sites/PlatformEngineering
+#         scope: sharepoint.engineering_standards
 """
 
     target.write_text(
@@ -356,6 +386,7 @@ tokens:
   brand_name: {org}
   brand_infix: {infix}
   registry_url: {registry}
+  registry_namespace: {registry_namespace}
   docs_url: {docs}
   cmdlet_prefix: {cmdlet_prefix}
   ps_module_name: {ps_module_name}
@@ -372,6 +403,16 @@ package:
 
 app_id_namespace: {namespace}
 app_ids: {{}}
+
+# Microsoft 365 build mode. org: your own catalogue (line of business), with each agent's work data
+# scoped to the lists below. store: one package for many organisations, every scope left empty.
+# An empty list leaves the node out, so the agent reads all of that data its user can reach.
+# See docs/editions.md.
+m365:
+  mode: {mode}
+  scopes:
+{scope_lines()}
+  embed_knowledge: false     # org mode only: knowledge files in the package as EmbeddedKnowledge
 
 security_copilot:
   descriptor_prefix: {prefix}

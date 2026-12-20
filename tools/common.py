@@ -50,6 +50,42 @@ EDITIONS = (PREMIUM, BASIC)
 # agent declares what its capabilities need, and that must not be `licence`.
 EDITION_TIERS = {PREMIUM: ("licence",), BASIC: ("none", "payg")}
 
+# Microsoft 365 build modes, the profile's m365.mode. A store package goes to many organisations, so
+# it carries no tenant values; an org package is one organisation's own catalogue (line of business).
+# See docs/editions.md.
+STORE = "store"
+ORG = "org"
+M365_MODES = (STORE, ORG)
+
+# Each scope kind in the profile's m365.scopes, the capability it fills and the node it fills, in
+# the declarative agent 1.9 shapes. The purposes under each kind are listed once, in
+# schema/profile.schema.json (see scope_purposes).
+SCOPE_KINDS = {
+    "sharepoint": ("OneDriveAndSharePoint", "items_by_url"),
+    "connectors": ("GraphConnectors", "connections"),
+    "teams": ("TeamsMessages", "urls"),
+    "mailboxes": ("Email", "group_mailboxes"),
+}
+# Copilot agent validation guidelines, "Action and knowledge source", both Must fix (updated
+# 18 December 2026, read 20 December 2026). A package for many organisations leaves the nodes of
+# these capabilities empty, so it reaches all the data each user can reach...
+VALIDATION_GUIDELINES_URL = (
+    "https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/"
+    "appsource/prepare/review-copilot-validation-guidelines"
+)
+SCOPED_CAPABILITIES = ("Email", "TeamsMessages", "Meetings", "OneDriveAndSharePoint", "GraphConnectors")
+# ...and these are for line of business (one organisation's own catalogue) only.
+LOB_ONLY_CAPABILITIES = ("Dataverse", "EmbeddedKnowledge", "ScenarioModels")
+LOB_ONLY_PROPERTIES = ("sensitivity_label",)
+# Scope limits. Teams urls and group mailboxes are in the 1.9 schema; meetings only in the 1.9
+# reference (https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/
+# declarative-agent-manifest-1.9, updated 30 November 2026), and the schema does not enforce it.
+SCOPE_LIMITS = {
+    ("TeamsMessages", "urls"): 5,
+    ("Email", "group_mailboxes"): 25,
+    ("Meetings", "items_by_id"): 5,
+}
+
 DA_VERSION = "v1.9"
 DA_SCHEMA_URL = "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.9/schema.json"
 APP_MANIFEST_VERSION = "1.31"
@@ -172,6 +208,42 @@ def profile_names() -> list[str]:
     return sorted(p.stem for p in PROFILES.glob("*.yaml"))
 
 
+@functools.cache
+def scope_purposes() -> dict[str, tuple[str, ...]]:
+    """The purposes under each scope kind, read from schema/profile.schema.json: the one list."""
+    schema = json.loads(PROFILE_SCHEMA.read_text(encoding="utf-8"))
+    kinds = schema["properties"]["m365"]["properties"]["scopes"]["properties"]
+    return {kind: tuple(body["properties"]) for kind, body in kinds.items()}
+
+
+def m365_defaults() -> dict:
+    """The m365 block a profile without one gets: store mode, every scope empty, nothing embedded."""
+    return {
+        "mode": STORE,
+        "scopes": {
+            kind: {purpose: [] for purpose in purposes} for kind, purposes in scope_purposes().items()
+        },
+        "embed_knowledge": False,
+    }
+
+
+def scope_error(capability: str, scope: str) -> str | None:
+    """Why a capability's `scope: <kind>.<purpose>` is wrong, or None when it is right."""
+    kind, _, purpose = scope.partition(".")
+    if kind not in SCOPE_KINDS:
+        return f"scope {scope!r}: no scope kind {kind!r}. Kinds: {', '.join(SCOPE_KINDS)}"
+    owner = SCOPE_KINDS[kind][0]
+    if capability != owner:
+        return f"scope {scope!r} is a {kind} scope, which belongs on {owner}, not {capability}"
+    purposes = scope_purposes()[kind]
+    if purpose not in purposes:
+        return (
+            f"scope {scope!r}: no purpose {purpose!r} under m365.scopes.{kind} in "
+            f"schema/profile.schema.json. Purposes: {', '.join(purposes)}"
+        )
+    return None
+
+
 def apply_profile_defaults(profile: dict) -> dict:
     """Fill the optional sections, so every consumer can rely on every key being present.
 
@@ -196,6 +268,15 @@ def apply_profile_defaults(profile: dict) -> dict:
             block.setdefault(key, json.loads(json.dumps(value)))
     profile.setdefault("datasets", {})
     profile.setdefault("lists", {})
+    m365 = profile.setdefault("m365", {})
+    defaults = m365_defaults()
+    m365.setdefault("mode", defaults["mode"])
+    m365.setdefault("embed_knowledge", defaults["embed_knowledge"])
+    scopes = m365.setdefault("scopes", {})
+    for kind, purposes in defaults["scopes"].items():
+        block = scopes.setdefault(kind, {})
+        for purpose in purposes:
+            block.setdefault(purpose, [])
     return profile
 
 
@@ -227,6 +308,14 @@ def load_profile(name: str) -> dict:
         uuid.UUID(str(profile["app_id_namespace"]))
     except ValueError:
         raise ProfileError(f"profile {name!r}: app_id_namespace must be a GUID") from None
+
+    m365 = profile.get("m365") or {}
+    if m365.get("embed_knowledge") and m365.get("mode", STORE) != ORG:
+        raise ProfileError(
+            f"profile {name!r}: m365.embed_knowledge needs m365.mode: org. Embedded files are line of "
+            f"business only, so a store package cannot carry them (Copilot agent validation "
+            f"guidelines, Must fix: {VALIDATION_GUIDELINES_URL})."
+        )
 
     known = set(m365_agent_ids())
     for agent_id in profile.get("agent_overrides") or {}:
@@ -395,6 +484,44 @@ def licence_tier(declarative_agent: dict) -> tuple[str, list[str]]:
         if TIERS.index(needs) > TIERS.index(tier):
             tier = needs
     return tier, notes
+
+
+def mode_findings(declarative_agent: dict, mode: str) -> list[str]:
+    """Errors for a rendered declarative agent under the profile's build mode.
+
+    Store: every node of Email, TeamsMessages, Meetings, OneDriveAndSharePoint and GraphConnectors
+    is empty, and no line of business capability or property is used. Org: the scope limits.
+    """
+    found = []
+    rule = f"Copilot agent validation guidelines, Must fix: {VALIDATION_GUIDELINES_URL}"
+    for cap in declarative_agent.get("capabilities", []) or []:
+        name = cap.get("name", "?")
+        if mode == STORE:
+            if name in SCOPED_CAPABILITIES:
+                filled = sorted(k for k, v in cap.items() if k != "name" and v not in (None, [], {}, ""))
+                for node in filled:
+                    found.append(
+                        f"{name}.{node} is filled, and a store package leaves the nodes of "
+                        f"{', '.join(SCOPED_CAPABILITIES)} empty ({rule}). Build your own "
+                        "catalogue with m365.mode: org in the profile."
+                    )
+            if name in LOB_ONLY_CAPABILITIES:
+                found.append(
+                    f"{name} is for line of business only, so a store package cannot use it ({rule}). "
+                    "Build your own catalogue with m365.mode: org in the profile."
+                )
+        else:
+            for (owner, node), limit in SCOPE_LIMITS.items():
+                count = len(cap.get(node) or []) if name == owner else 0
+                if count > limit:
+                    found.append(f"{name}.{node} has {count} entries, the limit is {limit}")
+    if mode == STORE:
+        for prop in LOB_ONLY_PROPERTIES:
+            if prop in declarative_agent:
+                found.append(
+                    f"{prop} is for line of business only, so a store package cannot use it ({rule})"
+                )
+    return found
 
 
 TIER_TEXT = {

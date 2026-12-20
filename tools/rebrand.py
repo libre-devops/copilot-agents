@@ -180,8 +180,10 @@ def rewrite(text: str, mapping: dict[str, str]) -> tuple[str, int]:
     return pattern.sub(swap, text), count
 
 
-def rebrand_profile(path: Path, namespace: uuid.UUID, prefix: str, product: str) -> None:
-    """New app id namespace, no pinned ids, and the Security Copilot names, in one tracked profile.
+def rebrand_profile(
+    path: Path, namespace: uuid.UUID, prefix: str, product: str, registry_namespace: str
+) -> None:
+    """New app id namespace, no pinned ids, the registry namespace and the Security Copilot names.
 
     A fork must not claim the upstream app ids: with a new namespace and no pins, every agent id
     derives fresh and cannot collide with an agent someone installed from upstream.
@@ -191,6 +193,13 @@ def rebrand_profile(path: Path, namespace: uuid.UUID, prefix: str, product: str)
     text = re.sub(r"^app_ids:\n(?:  .*\n|\n(?=  ))*", "app_ids: {}\n", text, flags=re.M)
     text = re.sub(r"^(  descriptor_prefix: ).*$", rf"\g<1>{prefix}", text, flags=re.M)
     text = re.sub(r"^(  product: ).*$", lambda m: f'{m.group(1)}"{product}"', text, flags=re.M)
+    text = re.sub(r"^(  registry_namespace: ).*$", rf"\g<1>{registry_namespace}", text, flags=re.M)
+    text = re.sub(
+        r"^(  registry_url: registry\.terraform\.io/namespaces/).*$",
+        rf"\g<1>{registry_namespace}",
+        text,
+        flags=re.M,
+    )
     path.write_text(text, encoding="utf-8")
 
 
@@ -202,6 +211,7 @@ def main() -> int:
     for name, what in (
         ("org", "organisation name, replacing 'Libre DevOps'"),
         ("slug", "GitHub organisation, replacing 'libre-devops'"),
+        ("registry-namespace", "Terraform registry namespace for module sources (default: the slug)"),
         ("domain", "domain, replacing 'libredevops.org'"),
         ("short", "short prefix for agent names, replacing 'LDO'"),
         ("infix", "lower case product code, replacing 'ldo'"),
@@ -247,6 +257,15 @@ def main() -> int:
     slug_default = re.sub(r"[^a-z0-9]+", "-", org.lower()).strip("-")
     slug = ask("GitHub organisation, replacing 'libre-devops'", slug_default, args.slug)
     domain = ask("Domain, replacing 'libredevops.org'", f"{slug.replace('-', '')}.example", args.domain)
+    # Not asked with --force, so scripts written before this question keep working: the slug.
+    given_namespace = args.registry_namespace
+    if given_namespace is None and args.force:
+        given_namespace = slug
+    registry_namespace = re.sub(
+        r"[./:\s]+",
+        "-",
+        ask("Terraform registry namespace for module sources", slug, given_namespace).strip(),
+    ).strip("-") or slug
     short = ask("Short prefix for agent names, replacing 'LDO'", org.split()[0][:4].upper(), args.short)
     if len(short) > 7:
         # Agent names are "<short> <noun>" and also the app manifest short name, 30 characters.
@@ -325,7 +344,7 @@ def main() -> int:
 
     namespace = uuid.uuid5(uuid.NAMESPACE_DNS, f"{domain}/copilot-agents")
     for profile in profiles:
-        rebrand_profile(profile, namespace, prefix, product)
+        rebrand_profile(profile, namespace, prefix, product, registry_namespace)
     print(f"\n  New app id namespace: {namespace}")
     print("  Cleared the pinned app ids, so every agent id derives fresh.")
     print(f"  Security Copilot skillsets are now named {prefix}<AgentName>, product {product!r}.")

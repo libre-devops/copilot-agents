@@ -7,6 +7,70 @@ within each section.
 
 ## Microsoft 365 Copilot
 
+### Store packages leave work data unscoped; four features are line of business only
+
+Checked **2026-12-20** against the
+[Copilot validation guidelines](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/appsource/prepare/review-copilot-validation-guidelines)
+(updated 2026-12-18), "Action and knowledge source", both Must fix:
+
+- "To grant multi-tenant agent access to all tenant data for email, Teams messages, Teams Meeting,
+  ODSP, and Graph connector capabilities, leave the nodes for them empty in the declarative agent."
+- "The Dataverse, file embedding, sensitivity label, and scenario model capabilities are restricted
+  to be used in the LOB scenario only."
+
+The page does not list which nodes it means, and no rule was found that limits tenant values in a
+package for one organisation's own catalogue.
+
+**Decision:** the profile's `m365.mode`. In `store` mode every node of `Email`, `TeamsMessages`,
+`Meetings`, `OneDriveAndSharePoint` and `GraphConnectors` other than `name` is empty, including
+`Email.folders` (it narrows the mailbox); `People.include_related_content` stays, since `People` is
+not named. `Dataverse`, `EmbeddedKnowledge`, `ScenarioModels` and `sensitivity_label` fail the
+linter. In `org` mode scopes come from `m365.scopes`. CI runs `ldo copilot validate --store` on
+store-mode profiles only. See [editions.md](editions.md).
+
+### Scope limits: Teams and mailboxes in the schema, meetings in the reference only
+
+Checked **2026-12-20** against the
+[declarative agent 1.9 reference](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9)
+(updated 2026-11-30) and the vendored 1.9 schema.
+
+`TeamsMessages.urls` at most 5 and `Email.group_mailboxes` at most 25 are in the schema
+(`maxItems`). `Meetings.items_by_id` at most 5 is in the reference only. `items_by_url` and
+`connections` have no maximum in either.
+
+**Decision:** the renderer and the linter enforce all three; the profile schema caps the Teams and
+mailbox lists.
+
+### Microsoft Learn MCP server: not in 1.0.0
+
+Checked **2026-12-20** against the
+[Learn MCP Server overview](https://learn.microsoft.com/en-us/training/support/mcp) (updated
+2026-12-16), its [release notes](https://learn.microsoft.com/en-us/training/support/mcp-release-notes),
+the [Learn terms of use](https://learn.microsoft.com/en-us/legal/termsofuse) and policy
+[1140.3.2](https://learn.microsoft.com/en-us/legal/marketplace/certification-policies).
+
+`https://learn.microsoft.com/api/mcp` needs no authentication and costs nothing. Using it means
+agreeing to the Learn terms, which say the services are "for your personal and non-commercial use"
+unless otherwise specified. Policy 1140.3.2 wants MCP server calls served from the publisher's own
+verified root domain. On 15 December 2026 the server moved to MCP protocol version 2026-07-28, "a
+stateless architecture", and Microsoft 365 Copilot declarative agents are not among its documented
+clients. Anonymous plugin auth is documented as for development and testing.
+
+**Decision:** no agent uses it in 1.0.0. See [roadmap.md](roadmap.md).
+
+### Work IQ has no declarative agent capability
+
+Checked **2026-12-20** against the
+[Work IQ overview](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/)
+(updated 2026-11-20) and the 1.9 reference.
+
+No manifest capability is named Work IQ, and its documented connection routes are Copilot Studio,
+Foundry and GitHub Copilot CLI. It is "subject to usage-based billing for custom and third-party
+agents".
+
+**Decision:** not used. The Premium agents read work data through `Email`, `TeamsMessages`,
+`Meetings`, `People`, `OneDriveAndSharePoint` and `GraphConnectors`.
+
 ### Validate the schemas as Draft 7, not as the draft they declare
 
 Checked **2026-12-20** against the published
@@ -163,8 +227,9 @@ Checked **2026-12-20** (first recorded 2026-08-23).
 The 1.9 reference still says embedded files are not enabled. Agent Builder file uploads are live
 (20 files).
 
-**Decision:** the renderer supports the capability but omits it unless `--with-embedded-knowledge`
-is passed. See [knowledge.md](knowledge.md).
+**Decision:** emitted only for a profile in `org` mode with `m365.embed_knowledge: true`, since it is
+also line of business only (see above). The agent's `knowledge_files` go next to the manifest, as in
+the reference's example. The shipped profiles leave it off. See [editions.md](editions.md).
 
 ### The documented embedded file types exclude a type in the reference's own example
 
@@ -420,6 +485,62 @@ each `{{dataset:X}}` in brackets, where only a tabular expression is allowed.
 
 **Decision:** an adapter query is one tabular expression; a lookup it needs goes in a `join` or a
 sub-query. A skill binds a list with `let` at the top of its own query instead.
+
+## Microsoft Graph, Exchange Online and agent identities
+
+### Graph permission data lists application access on `/me`
+
+Checked **2026-12-20** against Microsoft's Graph permission data
+([microsoft-graph-devx-content at bcb5be07](https://github.com/microsoftgraph/microsoft-graph-devx-content/tree/bcb5be07d6edd0a30357c0bac2cb0fe7134d8a15/permissions/new), `permissions.json`) and
+[Get user](https://learn.microsoft.com/en-us/graph/api/user-get).
+
+The data lists application permissions on `/me` paths. Get user says: "Application permissions
+aren't supported when using the `/me` endpoint."
+
+**Decision:** `graph-permission-lookup` gives no application permission on a `/me` path, says why,
+and points an app at the `/users/{id}` form.
+
+### `Calendars.ReadBasic` has no application level in the data
+
+Checked **2026-12-20** against the same data at bcb5be07.
+
+`Calendars.ReadBasic` has delegated levels but no application level.
+
+**Decision:** `graph-permission-review` reports the level as unknown rather than guess one.
+
+### Four permission ids differ between the data and the reference
+
+Checked **2026-12-20** against `provisioningInfo.json` in the same data at bcb5be07 and the
+[permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference).
+
+The ids of `Policy.Read.B2BManagementPolicy`, `Policy.ReadWrite.B2BManagementPolicy`,
+`ShortNotes.Read` and `ShortNotes.ReadWrite` differ between the two.
+
+**Decision:** the skills take ids from the permissions reference and mark these four `CHECK`.
+
+### Exchange RBAC for Applications replaces application access policies
+
+Checked **2026-12-20** against
+[RBAC for Applications in Exchange Online](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac)
+(updated 2026-10-27).
+
+"RBAC for Applications replaces Application Access Policies." Its grants add to the Entra ID
+grants, so the unscoped Entra grant must be removed or the scope has no effect. Changes take
+between 30 minutes and 2 hours, depending on the app's recent use.
+
+**Decision:** `graph-permission-lookup` offers it as a narrower option for Exchange Online mailbox
+data, with both facts.
+
+### Agent identities: 59 high-risk Graph permissions are blocked
+
+Checked **2026-12-20** against the
+[Agent ID platform overview](https://learn.microsoft.com/en-us/graph/api/resources/agentid-platform-overview?view=graph-rest-beta)
+(beta, updated 2026-07-03).
+
+The table "Microsoft Graph permissions blocked for agents" lists 59 permissions that "can't be granted
+to agent identities": 55 blocked as application permissions and 19 as delegated.
+
+**Decision:** `graph-permission-review` marks them high risk (`CHECK`).
 
 ## Build tooling
 
