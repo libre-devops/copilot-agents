@@ -1,7 +1,8 @@
-# Branding profiles
+# Profiles
 
-An agent has two separable halves: what it **does**, and who **publishes** it. Fragments and agent
-definitions own the first. A profile owns the second.
+An agent has two separable halves: what it **does**, and who **publishes and feeds** it. Fragments,
+skills and agent definitions own the first. A profile owns the second: names, publisher, app ids,
+the Security Copilot names and cost controls, and where each dataset comes from.
 
 That split is what lets you take this repository, point it at your own organisation, and ship the
 same agents under your own name without editing a single fragment, and without your
@@ -12,7 +13,7 @@ organisation's details ever appearing in a public commit.
 | You want | Command | What changes |
 |---|---|---|
 | The **agents** to carry your brand | `just new-profile <name>` | a profile file, gitignored. Upstream stays intact and `git pull` keeps working |
-| The **repository** to be yours | `just rebrand` | README, docs, licence, default profile, agent READMEs. A one-off for a fork |
+| The **repository** to be yours | `just rebrand` | README, docs, licence, tracked profiles, agent READMEs, Security Copilot names. A one-off for a fork |
 
 Most people want the first. Use `rebrand` only if you are forking and the Libre DevOps name should
 not appear anywhere. It issues a new app id namespace, so run it before anyone builds agents from
@@ -22,17 +23,19 @@ your fork: installed agents do not follow an id change.
 
 ```bash
 uv run just new-profile acme     # asks for each value, Enter accepts the default
-uv run just package acme         # writes dist/acme/<agent>-<version>.zip
+uv run just package acme         # writes dist/acme/
 ```
 
-Two commands. `new-profile` prompts for the organisation name, the URLs, the colour and the version,
-each with a default, so you can hold Enter and still get a profile that renders, packages and lints.
+Two commands. `new-profile` asks for the organisation name, the URLs, the colour, the version, the
+Security Copilot names and cost controls, the data backend order, a ticket ledger, the Perception
+values and whether to read Defender cases, each with a default, so you can hold Enter and still get
+a profile that renders, packages and lints.
 Placeholder URLs sit on `example.invalid`, which RFC 2606 reserves so it can never resolve: an
 unedited value is then obvious in review rather than quietly wrong. Agent Builder does not check
 those URLs, so a placeholder is fine there; replace them before publishing an app package.
 
-Add `--defaults` (or use `just new-profile-quick`) to skip the questions entirely. The rendered manifests land in `build/acme/`, the uploadable packages in
-`dist/acme/`, and both are gitignored.
+Add `--defaults` (or use `just new-profile-quick`) to skip the questions entirely. The rendered
+agents land in `build/acme/`, the packages in `dist/acme/`, and both are gitignored.
 
 ## Your profile will not be committed by accident
 
@@ -42,6 +45,7 @@ Add `--defaults` (or use `just new-profile-quick`) to skip the questions entirel
 profiles/*
 !profiles/default.yaml
 !profiles/example.yaml
+!profiles/azure-soc-accelerator.yaml
 !profiles/README.md
 ```
 
@@ -74,10 +78,62 @@ package:
 
 app_id_namespace: <guid>     # ids derive from this, so they are unique per publisher and stable
 app_ids: {}                  # optional explicit overrides, keyed by agent id
+
+security_copilot:
+  descriptor_prefix: Acme    # skillset names are <prefix><AgentName>: letters and digits only
+  publisher: Acme Corp       # shown on the agents; Security Store review rejects "Custom"
+  product: Security Agents
+  cadence_seconds: {}        # trigger period per agent; every schedule ships off
+  max_items: 5               # items each fetch returns per run, the first control on SCU cost
+
+backend: [defender, sentinel]   # which adapter answers a dataset that has both
+
+perception:
+  agent_tag: Agent           # the tag Microsoft's Triage Agent adds to an incident
+  agent_owner_names: []      # Perception identities as they appear in Owner and ModifiedBy
+triage:
+  min_alert_age_minutes: 15  # leave younger alerts to the Triage Agent and the sync
+
+datasets:                    # see datasets.md
+  ticket_ledger: null
+  detection_catalogue: null
+  cases: null
+lists:
+  perception_triage_titles: {values: []}
 ```
 
 Every `_url` under `publisher` must be HTTPS and must resolve: they are required fields that store
-validation checks. The renderer refuses a profile that gets any of this wrong.
+validation checks. Every profile is validated against
+[schema/profile.schema.json](../schema/profile.schema.json), and its `id` must equal the file name.
+The renderer refuses a profile that gets any of this wrong. Everything from `security_copilot` down
+is optional and takes the defaults shown.
+
+## The three shipped profiles
+
+| Profile | What it is |
+|---|---|
+| `default` | Libre DevOps. Standard Microsoft data only; every optional dataset off |
+| `example` | A fictional organisation on Sentinel first, mapping its own ticket table and lists |
+| `azure-soc-accelerator` | The default plus the `ticket_ledger` dataset from [azure-soc-accelerator](https://github.com/libre-devops/azure-soc-accelerator)'s `SocIncidents_CL` |
+
+## Security Copilot: names and cost
+
+`descriptor_prefix` names every skillset, so two organisations' agents never collide in one tenant.
+`cadence_seconds` turns a trigger on for one agent, for example `shift-handover: 28800` for one run
+per eight hour shift. Leave every schedule off until you have measured what a run costs: see
+[security-copilot.md](security-copilot.md#scu-cost).
+
+## Microsoft Perception
+
+`perception` and `triage` tell the agents how to recognise work Microsoft's Triage Agent already
+did, so they never triage it twice. `lists.perception_triage_titles` holds the alert titles the
+Triage Agent covers, copied from the [Triage Agent page](https://learn.microsoft.com/en-us/security/agentic-security/triage-agent) with the date you checked. See
+[security-copilot.md](security-copilot.md#isoc-cases-and-microsoft-perception).
+
+## Datasets and lists
+
+`datasets` and `lists` map each logical dataset to an adapter, your own KQL, or nothing. See
+[datasets.md](datasets.md).
 
 ## Tokens
 
@@ -110,8 +166,9 @@ agent_overrides:
       - our-terraform-standard.txt
 ```
 
-Put the files in `knowledge/`, or declare their URLs in `knowledge/sources.yaml` and run
-`just update-knowledge`. See [knowledge.md](knowledge.md).
+Put the files in `m365/knowledge/local/` (gitignored) and reference them as `local/<name>`, or
+declare their URLs in `m365/knowledge/sources.yaml` and run `just update-knowledge`. See
+[knowledge.md](knowledge.md).
 
 ## Overriding capabilities
 
@@ -128,7 +185,9 @@ agent_overrides:
           - url: https://contoso.sharepoint.com/sites/PlatformEngineering
 ```
 
-This replaces that agent's capabilities entirely, and only that agent's. A profile naming an agent
+This replaces that agent's capabilities entirely, and only that agent's. SharePoint moves the agent
+from licence tier `none` to `payg`, so say so in the same override (`licence_tier: payg`): the
+linter recomputes the tier and fails a mismatch. A profile naming an agent
 that does not exist is rejected, so a rename upstream cannot leave your override silently doing
 nothing. The generated build guide follows the override, telling you to add SharePoint sources
 rather than website URLs.
@@ -151,10 +210,11 @@ ids issued before profiles existed, so existing installs kept working.
 
 ## Output routing
 
-| Profile | Manifests | Packages | Committed |
+| Profile | Rendered | Packages | Committed |
 |---|---|---|---|
-| `default` | `rendered/` | `dist/` | yes, and drift gated in CI |
-| anything else | `build/<profile>/` | `dist/<profile>/` | no, gitignored |
+| `default` | `rendered/m365/`, `rendered/security-copilot/` | `dist/default/` | rendered yes, drift gated in CI |
+| anything else | `build/<profile>/m365/`, `build/<profile>/security-copilot/` | `dist/<profile>/` | no, gitignored |
+| test mode | `build/test/<profile>/` | none | no |
 
 `--check` is the drift gate for `rendered/`, so it applies to the default profile only and refuses
 any other. Use `just check <profile>` to render and lint one of your own.

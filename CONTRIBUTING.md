@@ -3,60 +3,47 @@
 ## Setting up
 
 ```bash
-uv sync                  # .venv with just, pyyaml, jsonschema and ruff
+uv sync                  # .venv with just, pyyaml, jsonschema, ruff and pytest
 uv run just validate
+uv run just test
 ```
 
-[`uv`](https://docs.astral.sh/uv/) is the only prerequisite. The scripts in `tools/` also carry
-PEP 723 headers, so `uv run tools/render.py` works with no environment at all if you prefer.
+[`uv`](https://docs.astral.sh/uv/) is the only prerequisite, plus Podman or Docker for the Kusto
+emulator (`uv run just sca-test`).
 
 ## Before you open a pull request
 
 ```bash
-uv run just validate
+uv run just render       # re-render after changing a fragment, skill, agent or profile
+uv run just validate     # the drift gate, then lint
+uv run just test         # pytest for the tools and every skill script
+uv run just sca-test     # every KQL case, if you changed Security Copilot KQL or a dataset
 ```
 
-That is the whole offline gate and exactly what CI runs: a fresh render checked against the
-committed `rendered/` tree, then schema and semantic linting. It needs no tenant, no credentials
-and no spend.
-
-If you changed a fragment or an agent definition, re-render and commit the result:
-
-```bash
-just render
-git add rendered/
-```
-
-CI fails if `rendered/` does not match its source, because `rendered/` is the drop-in delivery path
-for people who never run the toolchain.
+Commit `rendered/` with its source: CI fails if it does not match a fresh render, because
+`rendered/` is the drop-in delivery path for people who never run the toolchain.
 
 ## What a good change looks like
 
-- **Sourced.** If you add or change a manifest field, a limit or a platform claim, cite the
-  Microsoft page you checked and the date. If it contradicts another Microsoft page, record the
-  discrepancy in `docs/platform-notes.md` rather than picking one silently.
-- **Inside the budget.** `instructions` caps at 8,000 characters. The renderer prints the spend on
-  every run and fails on overflow. Do not free up room by moving instructions into a knowledge
-  source, and read `docs/instruction-budget.md` before you try.
-- **UK English, no em dashes or en dashes.** Enforced by the renderer and the linter.
-- **Behaviour tested where it can be.** The gates prove the package is well formed and within every
-  limit. They cannot prove the agent behaves. If you change instructions, say in the pull request
-  what you ran in a tenant and what it did. See the testing section of `docs/authoring.md`.
+- **Sourced.** A new or changed manifest field, limit or platform claim cites the Microsoft page and
+  the date checked. Where Microsoft's pages disagree, record it in `docs/platform-notes.md`.
+- **Inside the budget.** Microsoft 365 `instructions` cap at 8,000 characters. Do not free room by
+  moving instructions into knowledge: see `docs/instruction-budget.md`.
+- **Tested.** A skill script has tests in its `tests/`; a KQL skill or dataset adapter has emulator
+  cases. If you change instructions, say in the pull request what you ran in a tenant, or "not
+  tested".
+- **UK English, no em dashes or en dashes.** No URLs, emoji or instructional phrases in Microsoft 365
+  agent text (store policy 1140.9). The linter enforces both.
 
 ## Branding
 
-Never hardcode an organisation's name, URL, colour or product code in a fragment or an agent
-definition. Add a `{{token}}` and give it a value in `profiles/default.yaml`. The renderer fails the
-build on an unresolved placeholder, and the linter warns when default branding leaks into a
-rebranded render.
-
-Profiles other than `default` and `example` are gitignored on purpose. Do not add exceptions for
-them: see [docs/profiles.md](./docs/profiles.md).
+Never hardcode an organisation's name, URL, colour or product code in a fragment, skill or agent.
+Use a `{{token}}` or `{{profile.<path>}}` and give it a value in `profiles/default.yaml`. Profiles
+other than the three tracked ones are gitignored on purpose: do not add exceptions for them.
 
 ## Adding an agent
 
-See [docs/authoring.md](./docs/authoring.md). In short: a new directory under `agents/`, a fresh
-`app_id` GUID, fragments listed in order, then `just render && just lint`.
+See [docs/authoring.md](./docs/authoring.md).
 
 ## Attribution
 

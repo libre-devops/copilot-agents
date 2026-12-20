@@ -23,6 +23,13 @@ at run time. The instructions encode the failures that have actually cost time o
 It also identifies which of the three export wrappers it was handed (bare definition, portal code
 view, ARM resource GET) and returns the same shape.
 
+## Licence tier
+
+`none`. Scoped web search is its only capability, so any Copilot Chat user can use it with no
+Microsoft 365 Copilot licence and no metering. Uploading the knowledge files in Agent Builder adds
+grounding that needs pay-as-you-go metering or a licence; the app package carries no files, so an
+admin install stays at `none`.
+
 ## Knowledge
 
 Seven uploaded documents, which is what makes it authoritative rather than merely fluent:
@@ -44,15 +51,15 @@ Plus `WebSearch`, scoped to the Libre DevOps standards and Microsoft Learn's Azu
 documentation, for anything the files do not cover.
 
 The Azure workflow definition schema is wired up as `EmbeddedKnowledge` but is **not** rendered by
-default, because Microsoft's 1.8 reference states embedded files are not enabled yet. Enable it
+default, because Microsoft's 1.9 reference still states embedded files are not enabled yet. Enable it
 when your tenant supports it:
 
 ```bash
 just render logic-app-author --with-embedded-knowledge
 ```
 
-See [docs/knowledge.md](../../docs/knowledge.md) and
-[docs/platform-notes.md](../../docs/platform-notes.md).
+See [docs/knowledge.md](../../../docs/knowledge.md) and
+[docs/platform-notes.md](../../../docs/platform-notes.md).
 
 ## What it will not do
 
@@ -62,5 +69,6 @@ operation, so the agent emits the definition and tells you to run `az deployment
 
 ## Install
 
-See the [repository README](../../README.md#install-an-agent). The package is
-`dist/logic-app-author-0.1.0.zip`, built with `just package`.
+Two routes, both described in the [repository README](../../../README.md#install): paste
+`rendered/m365/logic-app-author/BUILD-GUIDE.md` into Agent Builder, or have an admin upload
+`dist/default/m365/logic-app-author-1.0.0.zip`, built with `just package`.

@@ -27,6 +27,13 @@ says so.
 - **PSScriptAnalyzer and Pester**, named as blocking gates, with the agent stating plainly that it
   has not run them.
 
+## Licence tier
+
+`none`. Scoped web search is its only capability, so any Copilot Chat user can use it with no
+Microsoft 365 Copilot licence and no metering. Uploading the knowledge files in Agent Builder adds
+grounding that needs pay-as-you-go metering or a licence; the app package carries no files, so an
+admin install stays at `none`.
+
 ## Knowledge
 
 The Libre DevOps PowerShell Standard, uploaded. Scoped web search covers Microsoft Learn's
@@ -44,3 +51,9 @@ profile if your module is named differently.
 1. Ask for a new function and confirm it emits strict mode, help, typed parameters and the prefix.
 2. Ask it to review PowerShell that uses `Write-Host` to return data and confirm it catches it.
 3. Ask something with no house position and confirm it says so rather than inventing a rule.
+
+## Install
+
+Two routes, both described in the [repository README](../../../README.md#install): paste
+`rendered/m365/powershell-author/BUILD-GUIDE.md` into Agent Builder, or have an admin upload
+`dist/default/m365/powershell-author-1.0.0.zip`, built with `just package`.

@@ -1,6 +1,9 @@
 * text=auto eol=lf
 *.png binary
-# Generated. Collapse in review; the source of truth is agents/ and fragments/.
+*.zip binary
+# Generated. Collapse in review; the source of truth is m365/, security-copilot/ and profiles/.
 rendered/** linguist-generated=true
-schema/*.schema.json linguist-vendored=true
-knowledge/*.schema.json linguist-vendored=true
+# Microsoft's schemas are kept byte for byte as published (they are served with CRLF line endings),
+# so `sha256sum schema/microsoft/*.json` matches the hashes in schema/microsoft/README.md.
+schema/microsoft/*.json -text linguist-vendored=true
+m365/knowledge/*.schema.json linguist-vendored=true

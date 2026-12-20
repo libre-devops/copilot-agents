@@ -1,5 +1,6 @@
 # Build output. rendered/ is committed on purpose: it is the drop-in delivery path for the
-# default profile. Every other profile renders into build/ and is never committed.
+# default profile. Every other profile renders into build/, packages go to dist/<profile>/, and
+# neither is ever committed.
 dist/
 build/
 
@@ -13,6 +14,7 @@ m365/knowledge/local/
 profiles/*
 !profiles/default.yaml
 !profiles/example.yaml
+!profiles/azure-soc-accelerator.yaml
 !profiles/README.md
 
 # Backups written by `just rebrand` before it rewrites anything.
@@ -22,9 +24,12 @@ profiles/*
 __pycache__/
 *.py[cod]
 .venv/
+.pytest_cache/
+.ruff_cache/
 
 # Editors and OS
 .idea/
 .vscode/
 .DS_Store
 *.swp
+.cache/

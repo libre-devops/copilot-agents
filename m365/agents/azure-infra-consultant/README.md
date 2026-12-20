@@ -33,6 +33,13 @@ It also separates three failures people collapse into one word: zone redundancy,
 backup answer an instance dying, a region failing, and someone deleting the data. The agent says
 which of the three a design actually covers.
 
+## Licence tier
+
+`none`. Scoped web search is its only capability, so any Copilot Chat user can use it with no
+Microsoft 365 Copilot licence and no metering. Uploading the knowledge files in Agent Builder adds
+grounding that needs pay-as-you-go metering or a licence; the app package carries no files, so an
+admin install stays at `none`.
+
 ## Knowledge
 
 | File | Why |
@@ -54,3 +61,9 @@ stale archive as authoritative would have been worse than not shipping it.
 2. Ask "what will this cost" and confirm it gives the model and refuses the number.
 3. Ask for a design and confirm it names a trade-off rather than claiming all five pillars.
 4. Ask for a service that does not exist and confirm it says so instead of inventing one.
+
+## Install
+
+Two routes, both described in the [repository README](../../../README.md#install): paste
+`rendered/m365/azure-infra-consultant/BUILD-GUIDE.md` into Agent Builder, or have an admin upload
+`dist/default/m365/azure-infra-consultant-1.0.0.zip`, built with `just package`.

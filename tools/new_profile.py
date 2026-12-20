@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.10"
 # ///
-"""Create a branding profile by asking, rather than by making you edit YAML.
+"""Create a profile by asking, rather than by making you edit YAML.
 
 Every prompt shows a default in brackets. Press Enter to take it. The point is that you can hold
 Enter all the way through and still get a profile that renders, packages and passes the linter, then
@@ -120,10 +120,10 @@ def ask(prompt: str, default: str, interactive: bool) -> str:
 
 
 def import_knowledge(raw: str, profile: str, label: str) -> tuple[list[str], list[str]]:
-    """Copy the user's documents into knowledge/local/, converting where Agent Builder needs it.
+    """Copy the user's documents into m365/knowledge/local/, converting where Agent Builder needs it.
 
     Accepts a single file or a directory. Names are prefixed with the profile so an imported
-    document can never collide with an upstream pack, and everything lands in knowledge/local/,
+    document can never collide with an upstream pack, and everything lands in m365/knowledge/local/,
     which is gitignored: internal standards must not become committable by being put in the
     obvious place.
     """
@@ -161,12 +161,17 @@ def import_knowledge(raw: str, profile: str, label: str) -> tuple[list[str], lis
     return imported, notes
 
 
+def yaml_string(value: str) -> str:
+    """A YAML scalar for a free-text value, quoted so a colon or a hash cannot change its meaning."""
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9-]", "-", name.lower()).strip("-") or "profile"
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Create a branding profile interactively.")
+    parser = argparse.ArgumentParser(description="Create a profile interactively.")
     parser.add_argument("name", help="profile name, used as the file name and the id")
     parser.add_argument("--defaults", action="store_true", help="accept every default without asking")
     parser.add_argument(
@@ -225,12 +230,61 @@ def main() -> int:
     accent = ask("Accent colour for the icons, as #RRGGBB", BRAND_ACCENT, interactive)
     version = ask("App package version, must not start with 0", "1.0.0", interactive)
 
+    # Security Copilot. Names, publisher and cost controls; every schedule stays off by default.
+    if interactive:
+        print("\n  Security Copilot agents. Press Enter to keep each default.\n")
+    prefix_default = re.sub(r"[^A-Za-z0-9]", "", org) or "Custom"
+    prefix_raw = ask("Skillset name prefix (letters and digits only)", prefix_default, interactive)
+    prefix = re.sub(r"[^A-Za-z0-9]", "", prefix_raw) or "Custom"
+    if prefix != prefix_raw:
+        print(f"    note: removed characters Security Copilot does not allow in a skillset name: {prefix}")
+    sc_publisher = ask("Publisher shown on the agents (not 'Custom')", org, interactive)
+    if sc_publisher.strip().lower() == "custom":
+        sc_publisher = org
+        print("    note: Security Store review rejects the publisher 'Custom', using the organisation name")
+    product = ask("Product name shown on the agents", "Copilot Agents", interactive)
+    max_items = ask("Items each fetch returns per run (the main SCU cost control)", "5", interactive)
+    if not max_items.isdigit() or int(max_items) < 1:
+        print("    note: max_items must be a whole number of at least 1, using 5")
+        max_items = "5"
+    backend_raw = ask("Preferred data, in order (defender, sentinel)", "defender, sentinel", interactive)
+    choices = [b.strip().lower() for b in backend_raw.split(",")]
+    backend = [b for b in choices if b in ("defender", "sentinel")]
+    backend = list(dict.fromkeys(backend)) or ["defender", "sentinel"]
+    ledger = ask(
+        "Ticket ledger: a table or KQL query giving the ticket per incident (Enter to leave it off)",
+        "",
+        interactive,
+    ).strip()
+
+    # Microsoft Perception and Defender cases. The agents skip what Perception's Triage Agent
+    # already handled, so they need to know how to recognise it.
+    if interactive:
+        print("\n  Microsoft Perception and Defender cases. Press Enter to keep each default.\n")
+    agent_tag = ask("Incident tag the Perception Triage Agent adds", "Agent", interactive).strip() or "Agent"
+    owners_raw = ask(
+        "Perception agent identities, as shown in incident Owner (comma separated, Enter for none)",
+        "",
+        interactive,
+    )
+    owners = list(dict.fromkeys(o.strip() for o in owners_raw.split(",") if o.strip()))
+    age = ask("Minutes an alert must age before the agents triage it", "15", interactive).strip()
+    if not age.isdigit():
+        print("    note: the alert age must be a whole number of minutes, using 15")
+        age = "15"
+    titles_raw = ask(
+        "Alert titles the Triage Agent covers (comma separated, Enter for none)", "", interactive
+    )
+    titles = list(dict.fromkeys(x.strip() for x in titles_raw.split(",") if x.strip()))
+    cases_on = ask("Read Defender cases from SecurityCaseEvent (needs a workspace)", "no", interactive)
+    cases_entry = "{adapter: sentinel}" if cases_on.strip().lower() in ("y", "yes") else "null"
+
     # Knowledge. The agents ship the Libre DevOps standards; this is where you swap in your own.
     overrides: dict[str, list[str]] = {}
     if interactive:
         print("\n  Knowledge. The agents ship the Libre DevOps standards as uploaded files.")
         print("  Give a path to a file or a folder to use your own, or press Enter to keep them.")
-        print("  Anything you import goes in knowledge/local/, which is gitignored.\n")
+        print("  Anything you import goes in m365/knowledge/local/, which is gitignored.\n")
     for agent_id, label in REGROUNDABLE.items():
         answer = ask(f"Your {label} (file or folder, Enter to keep the default)", "", interactive)
         if not answer.strip():
@@ -243,10 +297,15 @@ def main() -> int:
             print(f"    imported {len(imported)} file(s) for {agent_id}")
 
     namespace = uuid.uuid5(uuid.NAMESPACE_DNS, f"{name}.copilot-agents")
+    if ledger:
+        query = ledger.replace("\n", "\n      ")
+        ledger_block = f"  ticket_ledger:\n    target: Sentinel\n    query: |\n      {query}\n"
+    else:
+        ledger_block = "  ticket_ledger: null\n"
 
     if overrides:
         block = (
-            "\n# Your own knowledge, imported into knowledge/local/ which is gitignored.\n"
+            "\n# Your own knowledge, imported into m365/knowledge/local/ which is gitignored.\n"
             "agent_overrides:\n"
         )
         for agent_id, files_ in overrides.items():
@@ -256,7 +315,7 @@ def main() -> int:
         block = """
 # Ground the agents in your own documents instead of the Libre DevOps ones:
 #
-#   1. Put your standards in knowledge/local/ (gitignored) as .txt, .pdf or .docx
+#   1. Put your standards in m365/knowledge/local/ (gitignored) as .txt, .pdf or .docx
 #   2. Point the agents at them here, prefixing the name with local/
 #
 # agent_overrides:
@@ -274,7 +333,7 @@ def main() -> int:
 """
 
     target.write_text(
-        f"""# {org} branding profile, created by `just new-profile {name}`.
+        f"""# {org} profile, created by `just new-profile {name}`.
 #
 # Anything left as example.invalid is a placeholder: RFC 2606 reserves that suffix so it can never
 # resolve, which makes an unedited value obvious rather than silently wrong. The app manifest
@@ -306,6 +365,34 @@ package:
 
 app_id_namespace: {namespace}
 app_ids: {{}}
+
+security_copilot:
+  descriptor_prefix: {prefix}
+  publisher: {yaml_string(sc_publisher)}
+  product: {yaml_string(product)}
+  # Trigger period per agent in seconds; 0 (the default) means no schedule. Measure a run first.
+  cadence_seconds: {{}}
+  max_items: {max_items}
+
+backend: [{", ".join(backend)}]
+
+# Microsoft Perception: anything with this tag or owned by one of these names is never re-triaged.
+perception:
+  agent_tag: {yaml_string(agent_tag)}
+  agent_owner_names: [{", ".join(yaml_string(o) for o in owners)}]
+
+# Alerts younger than this are left alone, so the Triage Agent and the Sentinel sync act first.
+triage:
+  min_alert_age_minutes: {int(age)}
+
+# Datasets not listed use their default adapter. null turns one off. See docs/datasets.md.
+datasets:
+{ledger_block}  detection_catalogue: null
+  cases: {cases_entry}
+
+# Reference lists: {{watchlist: Alias}}, {{values: [...]}} or {{query: ...}}. See docs/profiles.md.
+lists:
+  perception_triage_titles: {{values: [{", ".join(yaml_string(x) for x in titles)}]}}
 {block}""",
         encoding="utf-8",
     )
@@ -315,7 +402,7 @@ app_ids: {{}}
     if any("needs a login" in n for n in docs_notes) and not overrides:
         print("\n  Your standards are not reachable by web search, and you kept the Libre DevOps")
         print("  knowledge packs, so these agents will enforce those rather than yours. To fix it:")
-        print("    1. put your documents in knowledge/local/ (gitignored) as .txt, .pdf or .docx")
+        print("    1. put your documents in m365/knowledge/local/ (gitignored) as .txt, .pdf or .docx")
         print(f"    2. list them under agent_overrides in profiles/{name}.yaml, prefixed local/")
         print("  See docs/knowledge.md. The commented block at the bottom of the profile shows how.")
     elif overrides:

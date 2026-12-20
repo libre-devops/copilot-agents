@@ -14,6 +14,13 @@ the [Azure Naming Convention](https://libredevops.org/docs/documents/azure-namin
 - Pinned `required_version` and provider versions, `azurerm` preferred and `azapi` justified.
 - Names built inside the module from structured inputs, so callers cannot override them ad hoc.
 
+## Licence tier
+
+`none`. Scoped web search is its only capability, so any Copilot Chat user can use it with no
+Microsoft 365 Copilot licence and no metering. Uploading the knowledge files in Agent Builder adds
+grounding that needs pay-as-you-go metering or a licence; the app package carries no files, so an
+admin install stays at `none`.
+
 ## Knowledge
 
 `WebSearch`, scoped to four sites: the Libre DevOps standards, the HashiCorp language reference,
@@ -29,5 +36,6 @@ guessing.
 
 ## Install
 
-See the [repository README](../../README.md#install-an-agent). The package is
-`dist/terraform-author-0.1.0.zip`, built with `just package`.
+Two routes, both described in the [repository README](../../../README.md#install): paste
+`rendered/m365/terraform-author/BUILD-GUIDE.md` into Agent Builder, or have an admin upload
+`dist/default/m365/terraform-author-1.0.0.zip`, built with `just package`.

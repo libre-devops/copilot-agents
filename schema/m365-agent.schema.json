@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/libre-devops/copilot-agents/blob/main/schema/m365-agent.schema.json",
+  "title": "Microsoft 365 Copilot agent definition",
+  "description": "The source format for m365/agents/<id>/agent.yaml, after profile tokens are substituted. tools/render.py composes it into declarativeAgent.json (declarative agent v1.9) and manifest.json (app manifest 1.31). Limits on the rendered text are checked again by the renderer after whitespace is normalised.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "description", "instructions", "package"],
+  "properties": {
+    "id": {
+      "description": "Equal to the folder name. Lower case letters, digits and single hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "name": {
+      "description": "Declarative agent name: 1 to 100 characters. Agent Builder's form allows 30, which the linter warns about.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "description": {
+      "description": "Declarative agent description and the app's full description. 1 to 1,000 characters after whitespace is collapsed.",
+      "type": "string",
+      "minLength": 1
+    },
+    "licence_tier": {
+      "description": "Who can use the agent: none (any Copilot Chat user), payg (metering or a licence), licence (a Microsoft 365 Copilot licence). The linter computes it from the capabilities and fails when this differs.",
+      "enum": ["none", "payg", "licence"]
+    },
+    "instructions": {
+      "description": "Fragments under m365/fragments/, concatenated in this order into the 8,000 character instructions.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+\\.md$"}
+    },
+    "skills": {
+      "description": "Skill folders under m365/skills/, at most 8. Each is copied into the package and listed in agent_skills.",
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {"type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"}
+    },
+    "capabilities": {
+      "description": "Declarative agent capabilities, at most one of each name. Passed through to the manifest and validated there.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {"name": {"type": "string", "minLength": 1}}
+      }
+    },
+    "knowledge_files": {
+      "description": "Files under m365/knowledge/ staged for upload in Agent Builder. Agent Builder takes 20.",
+      "type": "array",
+      "maxItems": 20,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "embedded_knowledge": {
+      "description": "Files emitted as the EmbeddedKnowledge capability with --with-embedded-knowledge. Off by default.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source"],
+            "properties": {"source": {"type": "string"}, "as": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "user_overrides": {"type": "array"},
+    "behavior_overrides": {"type": "object"},
+    "disclaimer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {"text": {"type": "string", "minLength": 1}}
+    },
+    "conversation_starters": {
+      "description": "1 to 12. Store review wants at least 3 that work, which the linter enforces.",
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": {"title": {"type": "string"}, "text": {"type": "string", "minLength": 1}}
+      }
+    },
+    "actions": {
+      "description": "API or MCP plugin references, 1 to 10.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10
+    },
+    "package": {
+      "description": "App manifest names. Version, app id and colour come from the profile.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["short_name", "full_name", "short_description"],
+      "properties": {
+        "short_name": {"type": "string", "minLength": 1, "maxLength": 30},
+        "full_name": {"type": "string", "minLength": 1, "maxLength": 100},
+        "short_description": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
