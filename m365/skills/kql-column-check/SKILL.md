@@ -30,8 +30,8 @@ does not run the query and cannot say whether the logic is right.
 | `references/tables-sentinel.json` | Sentinel workspace tables from the Azure Monitor reference, including the workspace copies of Defender tables |
 | `references/renames.json` | Renamed and removed tables, columns and values, each with the sentence that says so |
 | `references/how-it-works.md` | How names are read, the two copies of a Defender table, value types, and the limits |
-| `references/good-hunt.kql`, `references/good-sentinel.kql`, `references/good-cases.yaml` | Examples that pass |
-| `references/bad-hunt.kql`, `references/bad-cases.yaml` | Examples with the mistakes the check catches |
+| `references/good-hunt.txt`, `references/good-sentinel.txt`, `references/good-cases.yaml` | Examples that pass |
+| `references/bad-hunt.txt`, `references/bad-cases.yaml` | Examples with the mistakes the check catches |
 
 ## Steps
 
@@ -40,7 +40,7 @@ does not run the query and cannot say whether the logic is right.
    Defender table in a workspace has `TimeGenerated` where advanced hunting has `Timestamp`.
 2. **Write the query or the cases.** Take every table and column from the reference files, not
    from memory.
-3. **Run the check.** Save the query as a `.kql` file (or the rule, hunt or case file as it is)
+3. **Run the check.** Save the query as a `.kql` or `.txt` file (or the rule, hunt or case file as it is)
    and run `python scripts/check_columns.py <file> --target <target>`. For custom tables or
    watchlists, pass `--tables <file>` with `{"tables": {"Name": {"Column": "type"}}}`.
 4. **Fix every FAIL.** Use the suggested spelling or the new name the output gives. Read each

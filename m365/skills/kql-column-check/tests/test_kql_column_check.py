@@ -22,7 +22,7 @@ def run(*args: str) -> tuple[int, str]:
 
 @pytest.mark.parametrize(
     ("name", "target"),
-    [("good-hunt.kql", "defender"), ("good-sentinel.kql", "sentinel"),
+    [("good-hunt.txt", "defender"), ("good-sentinel.txt", "sentinel"),
      ("good-cases.yaml", "defender")],
 )
 def test_good_examples_pass(name, target):
@@ -33,7 +33,7 @@ def test_good_examples_pass(name, target):
 
 
 def test_bad_hunt_fails_for_each_mistake():
-    code, out = run(str(REFS / "bad-hunt.kql"), "--target", "defender")
+    code, out = run(str(REFS / "bad-hunt.txt"), "--target", "defender")
     assert code == 1
     assert "AADSignInEventsBeta is renamed or removed: use EntraIdSignInEvents" in out
     assert "TimeGenerated is not a column of Defender advanced hunting tables" in out
@@ -55,7 +55,7 @@ def test_bad_cases_fail_for_each_mistake():
 
 
 def test_defender_query_in_a_workspace_flags_timestamp():
-    code, out = run(str(REFS / "good-hunt.kql"), "--target", "sentinel")
+    code, out = run(str(REFS / "good-hunt.txt"), "--target", "sentinel")
     assert code == 0
     assert "CHECK query: Timestamp is not in the Azure Monitor reference" in out
 
