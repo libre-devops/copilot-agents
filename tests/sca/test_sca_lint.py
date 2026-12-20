@@ -110,7 +110,25 @@ SOURCE_ERRORS = [
         "tests/GetOpenAlerts.yaml",
         "    expect: no_rows",
         "    expect: no_rows\n    count: 2",
-        "schema: cases/1",
+        "schema: cases/1/count: count is not allowed with expect: no_rows",
+    ),
+    (
+        "tests/GetOpenAlerts.yaml",
+        "    expect: no_rows",
+        "    expect: no_rows\n    output:\n      - {AlertId: m1}",
+        "schema: cases/1/output: output is not allowed with expect: no_rows",
+    ),
+    (
+        "tests/GetOpenAlerts.yaml",
+        "    output:\n",
+        "    output: []\n    unused:\n",
+        "schema: cases/0/output: [] should be non-empty",
+    ),
+    (
+        "tests/GetOpenAlerts.yaml",
+        "      - {AlertId: a2, Severity: Medium}",
+        "      - {}",
+        "schema: cases/0/output/0: {} should be non-empty",
     ),
     (
         "agent.yaml",
@@ -402,3 +420,14 @@ def test_version_leaking_into_the_output_fails(repo, profile):
     path.write_text("version: 1.2.0\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
     errors, _ = run(profile, repo, render=False)
     assert "carries the source-only version key" in joined(errors)
+
+
+def test_output_rows_with_expect_rows_pass(repo, profile):
+    cases = yaml.safe_load((agent_dir(repo) / "tests" / "GetOpenAlerts.yaml").read_text(encoding="utf-8"))
+    # Listed out of result order, on a subset of columns each: ldo matches them in any order.
+    assert cases["cases"][0]["output"] == [
+        {"AlertId": "a2", "Severity": "Medium"},
+        {"AlertId": "a1", "Title": "Rule one"},
+    ]
+    errors, warnings = run(profile, repo)
+    assert errors == [] and warnings == []

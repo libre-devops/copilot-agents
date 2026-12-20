@@ -4,6 +4,9 @@ cases:
     expect: rows
     count: 2
     columns: [AlertId, Title, Severity, AccountUpn]
+    output:
+      - {AlertId: a2, Severity: Medium}
+      - {AlertId: a1, Title: Rule one}
     rows:
       alerts:
         - {AlertId: "a1", TimeGenerated: -1h, Title: Rule one, Severity: High, AccountUpn: alex@fixture.example, IsOwnDetection: true}

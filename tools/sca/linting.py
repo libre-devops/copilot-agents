@@ -87,7 +87,11 @@ def _schema_errors(validator, data, where: str) -> list[str]:
     out = []
     for issue in sorted(validator.iter_errors(data), key=lambda e: [str(p) for p in e.path]):
         path = "/".join(str(p) for p in issue.path) or "<root>"
-        out.append(f"{where}: schema: {path}: {issue.message[:300]}")
+        message = issue.message[:300]
+        if issue.validator == "not" and issue.validator_value == {} and issue.schema.get("description"):
+            # A key the schema forbids in this position says why in its description.
+            message = issue.schema["description"]
+        out.append(f"{where}: schema: {path}: {message}")
     return out
 
 

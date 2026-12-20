@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/libre-devops/copilot-agents/main/schema/kql-tests.schema.json",
   "title": "Kusto emulator cases for one KQL skill or dataset adapter",
-  "description": "The xdr-detections hunt test format (ldo xdr hunts test) plus inputs, run by ldo copilot test. Skill cases (security-copilot/agents/<id>/tests/<SkillName>.yaml) use canonical dataset tables; adapter cases (datasets/tests/<name>.<backend>.yaml) use physical tables.",
+  "description": "The xdr-detections hunt test format (ldo xdr hunts test) plus inputs and output, run by ldo copilot test. Skill cases (security-copilot/agents/<id>/tests/<SkillName>.yaml) use canonical dataset tables; adapter cases (datasets/tests/<name>.<backend>.yaml) use physical tables.",
   "type": "object",
   "required": ["cases"],
   "additionalProperties": false,
@@ -31,6 +31,12 @@
           "minItems": 1,
           "items": { "type": "string", "pattern": "\\S" }
         },
+        "output": {
+          "description": "Rows the result must contain, in any order. Each row is matched on the columns it lists; other columns are ignored. Only with expect: rows.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "object", "minProperties": 1 }
+        },
         "rows": {
           "description": "Table name to a list of rows. A column a row leaves out is empty. Times may be now, an offset such as -10m, or a time with its zone.",
           "type": "object",
@@ -38,7 +44,12 @@
         }
       },
       "if": { "properties": { "expect": { "const": "no_rows" } }, "required": ["expect"] },
-      "then": { "not": { "required": ["count"] } }
+      "then": {
+        "properties": {
+          "count": { "not": {}, "description": "count is not allowed with expect: no_rows" },
+          "output": { "not": {}, "description": "output is not allowed with expect: no_rows" }
+        }
+      }
     }
   }
 }
