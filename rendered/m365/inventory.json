@@ -28,7 +28,7 @@
         "skills/manifest-check/references/rules.md": "bacad1340c2b77066149a6ec0047ccd7636e0952250980d1215d8a6a32f8b856",
         "skills/manifest-check/references/schema-rules.json": "b4d4e8924ee43506d62bcc5d4fed5a41efc426d2985ac7514bff2bd05f313e50",
         "skills/manifest-check/references/sources.md": "4bb3c2042fcfce582b9fc265102a66ddbaa79f179b96851472aecee2c775e719",
-        "skills/manifest-check/scripts/check_manifest.py": "51eea3f262c66494a59e8500fb84561e730f7fbd6186ab351bd715921cdbb8a4",
+        "skills/manifest-check/scripts/check_manifest.py": "6b7a2915d695b55220616fdd55f9843d5b9ff74dd23066cdb0ce09e45902f060",
         "skills/manifest-check/scripts/inputs.py": "399c58e91b06d425c512688fa8b8db59d766c807148bdf3eab1d627547ea2f7a",
         "skills/scc-check/SKILL.md": "5815fd629e12a46f4066117224a8326862ebf5b4e28a52930328b3470afa2b87",
         "skills/scc-check/references/bad-agent.yaml": "076f45fdee11aead119dcbe5d25688c1f2f59e6b87b4ba86838bbc3ed7d0c4ae",

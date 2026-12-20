@@ -19,7 +19,6 @@ Prints FAIL, CHECK and INFO lines, then a Passes line. Exit 0 with no FAIL, 1 wi
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import sys
 import unicodedata
@@ -537,7 +536,11 @@ class Checker:
 
 
 def load(path: Path) -> object:
-    return json.loads(read_text(str(path)))
+    """Parsed JSON, refused (InputError, a ValueError) when it nests deeper than inputs.MAX_DEPTH.
+
+    The depth is checked after parsing, so the refusal does not depend on Python's recursion limit.
+    """
+    return inputs.load_json(read_text(str(path)))
 
 
 def main(argv: list[str] | None = None) -> int:

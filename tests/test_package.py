@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -107,13 +108,17 @@ def test_without_security_copilot_tooling_it_says_so(repo: Path) -> None:
 
 
 def test_release_notes_need_a_dated_matching_section(repo: Path) -> None:
+    # The scratch copy's own 1.0.0 section, whatever its date, made Unreleased and then dated.
+    changelog = repo / "CHANGELOG.md"
+    released = changelog.read_text(encoding="utf-8")
+    heading = re.compile(r"^## \[1\.0\.0\] - .*$", re.MULTILINE)
+    assert heading.search(released), "CHANGELOG.md has a 1.0.0 section"
+    changelog.write_text(heading.sub("## [1.0.0] - Unreleased", released, count=1), encoding="utf-8")
     unreleased = run(repo, "release_notes.py", "1.0.0")
     assert unreleased.returncode == 1
     assert "Unreleased" in unreleased.stderr
 
-    changelog = repo / "CHANGELOG.md"
-    text = changelog.read_text(encoding="utf-8").replace("## [1.0.0] - Unreleased", "## [1.0.0] - 2027-01-15")
-    changelog.write_text(text, encoding="utf-8")
+    changelog.write_text(heading.sub("## [1.0.0] - 2027-01-15", released, count=1), encoding="utf-8")
     dated = run(repo, "release_notes.py", "v1.0.0")
     assert dated.returncode == 0, dated.stderr
     assert "### Verified offline" in dated.stdout and "### Not verified" in dated.stdout
