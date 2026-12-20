@@ -1,0 +1,5 @@
+# Calls with mistakes the lookup catches.
+# A misspelt resource, a method the path does not take, and key syntax.
+GET /useres/{id}/manager
+PATCH /users/{id}/manager
+GET /users('someone@example.com')/manager
