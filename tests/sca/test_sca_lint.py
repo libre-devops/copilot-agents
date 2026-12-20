@@ -514,3 +514,34 @@ def test_a_non_string_default_value_in_the_output_fails(repo, profile):
     errors, _ = run(profile, repo, render=False)
     assert "DefaultValue: 24 is not of type 'string'" in joined(errors).replace("schema: SkillGroups", "")
 
+
+def add_child(repo, child, required=None):
+    data = read_agent(repo)
+    skill(data, "TriageAlert")["ChildSkills"].append(child)
+    if required:
+        data["AgentDefinitions"][0]["RequiredSkillsets"].append(required)
+    write_agent(repo, data)
+
+
+def test_a_listed_microsoft_skill_passes_with_its_skillset(repo, profile):
+    add_child(repo, "GetDnsResolutionsByIndicators", "ThreatIntelligence.DTI")
+    errors, warnings = run(profile, repo)
+    assert errors == [] and warnings == []
+
+
+def test_a_listed_microsoft_skill_without_its_skillset_fails(repo, profile):
+    add_child(repo, "GetDnsResolutionsByIndicators")
+    errors, _ = run(profile, repo)
+    assert (
+        f"security-copilot/agents/{AGENT}: child skill GetDnsResolutionsByIndicators is Microsoft's "
+        "and runs only with ThreatIntelligence.DTI in RequiredSkillsets"
+    ) in errors
+
+
+def test_an_unlisted_bare_child_skill_still_warns(repo, profile):
+    add_child(repo, "lookupIpAddressGeolocation", "ThreatIntelligence.DTI")
+    _, warnings = run(profile, repo)
+    assert (
+        f"security-copilot/agents/{AGENT}: child skill lookupIpAddressGeolocation is not in this manifest; "
+        "its skillset must be in RequiredSkillsets"
+    ) in warnings
