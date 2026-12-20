@@ -57,6 +57,7 @@ SOURCES = "m365/knowledge/sources.yaml"
 FORK_PROFILES = ("default.yaml", "azure-soc-accelerator.yaml")
 
 # Kept exactly as written: projects a fork still uses, which do not move when the fork is renamed.
+# tools/lint.py skips the same names in its brand leakage check.
 PROTECTED = [
     r"libre-devops-helpers(?:==[^\s\"'`]+)?(?:\s+ldo\b)?",  # the ldo CLI on PyPI, and its command
     r"libre-devops/ldo-cli",

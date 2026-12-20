@@ -38,10 +38,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import struct
 import sys
 from pathlib import Path
 
+import rebrand
 import yaml
 
 import common
@@ -56,6 +58,9 @@ MAX_BUILDER_NAME = 30
 MIN_STARTERS = 3  # Copilot agent validation guidelines: at least three working starters
 EMBEDDED_SUFFIXES = {".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".txt", ".pdf"}
 MAX_EMBEDDED_BYTES = 1_048_576
+# Dependency names that contain the brand (the ldo command, libre-devops-helpers): the same list
+# rebrand keeps as written, so they are not brand leakage either.
+DEPENDENCY_NAMES = re.compile("|".join(rebrand.PROTECTED))
 # App icons (https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/design/
 # design-teams-app-icon-store-appbar): colour 192 x 192, outline 32 x 32 white on transparent.
 ICON_SIZES = {"color": (192, 192), "outline": (32, 32)}
@@ -396,9 +401,9 @@ def lint_brand_leakage(path: Path, profile: dict, defaults: dict) -> None:
     """Report default-profile branding that survived into a rebranded render.
 
     Only tokens whose value this profile changed: a profile that keeps the default brand on purpose
-    (the integration example) is not leaking it.
+    (the integration example) is not leaking it. Dependency names are taken out first.
     """
-    text = path.read_text(encoding="utf-8").lower()
+    text = DEPENDENCY_NAMES.sub(" ", path.read_text(encoding="utf-8")).lower()
     for key, value in defaults.items():
         value = str(value)
         if not value or str(profile["tokens"].get(key, "")) == value:

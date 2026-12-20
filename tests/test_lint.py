@@ -219,3 +219,28 @@ def test_brand_leak_in_another_profile_is_reported(repo: Path) -> None:
     assert run(repo, "render.py", "--profile", "example", "--platform", "m365").returncode == 0
     result = run(repo, "lint.py", "--profile", "example", "--platform", "m365")
     assert "Libre DevOps" in result.stdout + result.stderr
+
+
+def test_dependency_names_are_not_brand_leakage(repo: Path) -> None:
+    fragment = repo / "m365" / "fragments" / "terraform" / "purpose.md"
+    fragment.write_text(
+        fragment.read_text(encoding="utf-8")
+        + "\nRun the cases with the ldo copilot test and ldo xdr hunts test commands from"
+        " libre-devops-helpers.\n",
+        encoding="utf-8",
+    )
+    assert run(repo, "render.py", "--profile", "example", "--platform", "m365").returncode == 0
+    result = run(repo, "lint.py", "--profile", "example", "--platform", "m365")
+    assert result.returncode == 0, result.stderr
+    assert "still contains the default profile" not in result.stdout + result.stderr
+
+
+def test_the_brand_next_to_a_dependency_is_still_reported(repo: Path) -> None:
+    fragment = repo / "m365" / "fragments" / "terraform" / "purpose.md"
+    fragment.write_text(
+        fragment.read_text(encoding="utf-8") + "\nUse ldo copilot test, then name it ldo-storage.\n",
+        encoding="utf-8",
+    )
+    assert run(repo, "render.py", "--profile", "example", "--platform", "m365").returncode == 0
+    result = run(repo, "lint.py", "--profile", "example", "--platform", "m365")
+    assert "brand_infix value 'ldo'" in result.stdout
