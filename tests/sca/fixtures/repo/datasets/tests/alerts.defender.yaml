@@ -1,0 +1,12 @@
+cases:
+  - name: A custom detection alert maps to canonical columns
+    expect: rows
+    count: 1
+    columns: [AlertId, TimeGenerated, Title, Severity, AccountUpn, IsOwnDetection]
+    rows:
+      FixtureAlertInfo:
+        - {AlertId: "da1", Timestamp: -1h, Title: Rule one, Severity: High, DetectionSource: Custom detection}
+  - name: No physical rows, no canonical rows
+    expect: no_rows
+    rows:
+      FixtureAlertInfo: []

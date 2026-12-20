@@ -1,0 +1,6 @@
+let privileged = {{list:privileged_accounts}};
+{{dataset:signins}}
+| where TimeGenerated > ago({{LookbackHours}}h)
+| where TargetUsername =~ '{{AccountUpn}}'
+| summarize SignIns = count(), Failures = countif(EventResult == "Failure"), Countries = make_set(SrcGeoCountry) by TargetUsername
+| extend IsPrivileged = TargetUsername in~ (privileged)

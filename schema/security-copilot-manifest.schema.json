@@ -1,0 +1,389 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/libre-devops/copilot-agents/main/schema/security-copilot-manifest.schema.json",
+  "title": "Microsoft Security Copilot agent manifest (community schema)",
+  "description": "Community JSON Schema (Draft 7) for the Security Copilot agent manifest, from Microsoft's agent manifest reference, the KQL, GPT, API, MCP and Logic Apps plugin pages, the interactive agent page and the portal's own YAML export (Security Store publishing guide), all read 20 December 2026. Microsoft publishes no schema. Where Microsoft's pages disagree with each other, both spellings are accepted. Cross-reference rules (skill references resolve, interactive agents have one UserRequest input, a fetch skill's columns match its process skill's inputs) live in tools/sca/linting.py.",
+  "type": "object",
+  "required": ["Descriptor", "SkillGroups"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Source only (security-copilot/agents/<id>/agent.yaml): the agent's semantic version, used to name its packages. The renderer strips it; the platform's manifest has no such key, so the linter fails a rendered manifest that carries it.",
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "Descriptor": { "$ref": "#/definitions/descriptor" },
+    "SkillGroups": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/skillGroup" }
+    },
+    "AgentDefinitions": {
+      "description": "What makes an upload an agent; without it the upload is a plugin only. One per manifest.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": { "$ref": "#/definitions/agentDefinition" }
+    },
+    "Settings": {
+      "description": "Seen in Microsoft's samples, not in the reference. Effect not documented.",
+      "type": "object",
+      "properties": {
+        "HistoryPassDownMode": { "type": "string" },
+        "IncludeSessionHistory": { "type": "boolean" }
+      }
+    },
+    "WorkspaceId": {
+      "description": "Seen in Microsoft's samples (SecurityCopilot_Workspace), not in the reference. Effect not documented.",
+      "type": "string"
+    }
+  },
+  "definitions": {
+    "nonEmpty": { "type": "string", "minLength": 1 },
+    "setting": {
+      "type": "object",
+      "required": ["Name"],
+      "properties": {
+        "Name": { "type": "string", "pattern": "^\\S+$" },
+        "Label": { "type": "string" },
+        "Description": { "type": "string" },
+        "HintText": { "type": "string" },
+        "SettingType": { "enum": ["String"] },
+        "Required": { "type": "boolean" },
+        "DefaultValue": {}
+      }
+    },
+    "authType": {
+      "enum": [
+        "None", "Basic", "ApiKey", "ServiceHttp", "OAuthAuthorizationCodeFlow",
+        "OAuthClientCredentialsFlow", "OAuthPasswordGrantFlow", "AAD", "AADDelegated"
+      ]
+    },
+    "authorization": {
+      "description": "Preconfigured values for every instance; anything left out is asked at setup. Only one auth type can be preconfigured.",
+      "type": "object",
+      "required": ["Type"],
+      "properties": {
+        "Type": {
+          "description": "The API plugin page writes APIKey where the reference writes ApiKey; both are accepted.",
+          "enum": [
+            "None", "Basic", "ApiKey", "APIKey", "ServiceHttp", "OAuthAuthorizationCodeFlow",
+            "OAuthClientCredentialsFlow", "OAuthPasswordGrantFlow", "AAD", "AADDelegated"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "Type": { "enum": ["Basic", "OAuthPasswordGrantFlow"] } }, "required": ["Type"] },
+          "then": { "properties": { "Username": { "type": "string" }, "Password": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "Type": { "enum": ["ApiKey", "APIKey", "ServiceHttp"] } }, "required": ["Type"] },
+          "then": {
+            "properties": {
+              "Key": { "type": "string" },
+              "AuthScheme": { "enum": ["", "Bearer", "Basic"] },
+              "Location": { "enum": ["Header", "QueryParams"] },
+              "Value": { "type": "string" },
+              "AccessToken": { "type": "string" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "Type": { "enum": ["OAuthAuthorizationCodeFlow", "OAuthClientCredentialsFlow"] } }, "required": ["Type"] },
+          "then": {
+            "properties": {
+              "TokenEndpoint": { "type": "string" },
+              "AuthorizationEndpoint": { "type": "string" },
+              "Scopes": { "type": "string" },
+              "ClientId": { "type": "string" },
+              "ClientSecret": { "type": "string" },
+              "AuthorizationContentType": { "type": "string" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "Type": { "enum": ["AAD", "AADDelegated"] } }, "required": ["Type"] },
+          "then": { "properties": { "EntraScopes": { "type": "string" } } }
+        }
+      ]
+    },
+    "descriptor": {
+      "type": "object",
+      "required": ["Name", "Description"],
+      "properties": {
+        "Name": {
+          "description": "Skillset name; unique in the workspace. No whitespace and none of / , \\ ? # @. Periods are allowed.",
+          "type": "string",
+          "pattern": "^[^\\s/,\\\\?#@]+$"
+        },
+        "DisplayName": { "type": "string" },
+        "Description": { "$ref": "#/definitions/nonEmpty" },
+        "DescriptionForModel": { "type": "string" },
+        "DescriptionDisplay": { "type": "string" },
+        "Icon": { "type": "string" },
+        "CatalogScope": { "description": "Written by the portal export (UserWorkspace).", "type": "string" },
+        "Enabled": { "description": "Written by the portal export.", "type": "boolean" },
+        "Prerequisites": { "description": "Written by the portal export (for example MCP.Sentinel).", "type": "array", "items": { "type": "string" } },
+        "SupportedAuthTypes": { "type": "array", "items": { "$ref": "#/definitions/authType" } },
+        "Authorization": { "$ref": "#/definitions/authorization" },
+        "Settings": {
+          "description": "Asked at setup and referenced in skill settings as {{Name}}.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/setting" }
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": ["Name"],
+      "properties": {
+        "Name": { "type": "string", "pattern": "^\\S+$" },
+        "Description": { "type": "string" },
+        "Required": { "type": "boolean" },
+        "DefaultValue": {},
+        "PlaceholderValue": { "description": "Shown to the user; Description is for the orchestrator.", "type": "string" }
+      }
+    },
+    "suggestedPrompt": {
+      "type": "object",
+      "required": ["Prompt"],
+      "properties": {
+        "Prompt": { "type": "string" },
+        "Title": { "type": "string" },
+        "Personas": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 6 } },
+        "IsStarterAgent": { "type": "boolean" }
+      }
+    },
+    "skill": {
+      "type": "object",
+      "required": ["Name"],
+      "properties": {
+        "Name": { "description": "No whitespace, no period.", "type": "string", "pattern": "^[^\\s.]+$" },
+        "DisplayName": { "type": "string" },
+        "Description": { "type": "string" },
+        "Interfaces": { "type": "array", "items": { "enum": ["Agent", "InteractiveAgent"] } },
+        "Inputs": { "type": "array", "items": { "$ref": "#/definitions/input" } },
+        "Settings": { "type": "object" },
+        "ChildSkills": { "type": "array", "items": { "type": "string" } },
+        "SuggestedPrompts": { "type": "array", "items": { "$ref": "#/definitions/suggestedPrompt" } },
+        "ExamplePrompts": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "templateSource": {
+      "description": "Exactly one of an inline Template, a TemplateUrl, or a TemplateFile inside the group's PackageUrl zip.",
+      "oneOf": [
+        { "required": ["Template"], "not": { "anyOf": [{ "required": ["TemplateUrl"] }, { "required": ["TemplateFile"] }] } },
+        { "required": ["TemplateUrl"], "not": { "anyOf": [{ "required": ["Template"] }, { "required": ["TemplateFile"] }] } },
+        { "required": ["TemplateFile"], "not": { "anyOf": [{ "required": ["Template"] }, { "required": ["TemplateUrl"] }] } }
+      ],
+      "properties": {
+        "Template": { "type": "string", "maxLength": 80000 },
+        "TemplateUrl": { "type": "string" },
+        "TemplateFile": { "type": "string" }
+      }
+    },
+    "kqlSettings": {
+      "allOf": [
+        { "$ref": "#/definitions/templateSource" },
+        {
+          "type": "object",
+          "required": ["Target"],
+          "properties": {
+            "Target": { "enum": ["Defender", "Sentinel", "SentinelDataLake", "LogAnalytics", "Kusto"] },
+            "TenantId": { "type": "string" },
+            "SubscriptionId": { "type": "string" },
+            "ResourceGroupName": { "type": "string" },
+            "WorkspaceName": { "type": "string" },
+            "Cluster": { "type": "string" },
+            "Database": { "type": "string" }
+          }
+        },
+        {
+          "if": { "properties": { "Target": { "const": "Sentinel" } }, "required": ["Target"] },
+          "then": { "required": ["TenantId", "SubscriptionId", "ResourceGroupName", "WorkspaceName"] }
+        },
+        {
+          "if": { "properties": { "Target": { "const": "Kusto" } }, "required": ["Target"] },
+          "then": { "required": ["Cluster", "Database"] }
+        }
+      ]
+    },
+    "gptSettings": {
+      "allOf": [
+        { "$ref": "#/definitions/templateSource" },
+        {
+          "type": "object",
+          "required": ["ModelName"],
+          "properties": {
+            "ModelName": {
+              "description": "The reference says gpt-4.1, the GPT plugin page lists gpt-4o. The linter warns on anything else.",
+              "$ref": "#/definitions/nonEmpty"
+            }
+          }
+        }
+      ]
+    },
+    "agentSettings": {
+      "type": "object",
+      "required": ["Instructions"],
+      "properties": {
+        "Instructions": { "$ref": "#/definitions/nonEmpty" },
+        "Model": { "type": "string" },
+        "OrchestratorSkill": { "type": "string" }
+      }
+    },
+    "logicAppSettings": {
+      "type": "object",
+      "required": ["SubscriptionId", "ResourceGroup", "WorkflowName", "TriggerName"],
+      "properties": {
+        "SubscriptionId": { "type": "string" },
+        "ResourceGroup": { "type": "string" },
+        "WorkflowName": { "type": "string" },
+        "TriggerName": { "type": "string" }
+      }
+    },
+    "skillGroup": {
+      "type": "object",
+      "required": ["Format"],
+      "properties": {
+        "Format": {
+          "description": "The reference writes AGENT; samples and the portal export write Agent. MCP is on the components and MCP pages.",
+          "enum": ["AGENT", "Agent", "GPT", "KQL", "API", "LogicApp", "MCP"]
+        },
+        "Settings": { "type": "object" },
+        "Skills": { "type": "array", "items": { "$ref": "#/definitions/skill" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "Format": { "enum": ["AGENT", "Agent"] } }, "required": ["Format"] },
+          "then": {
+            "required": ["Skills"],
+            "properties": {
+              "Skills": { "minItems": 1, "items": { "required": ["Settings"], "properties": { "Settings": { "$ref": "#/definitions/agentSettings" } } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "Format": { "const": "KQL" } }, "required": ["Format"] },
+          "then": {
+            "required": ["Skills"],
+            "properties": {
+              "Skills": { "minItems": 1, "items": { "required": ["Settings"], "properties": { "Settings": { "$ref": "#/definitions/kqlSettings" } } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "Format": { "const": "GPT" } }, "required": ["Format"] },
+          "then": {
+            "required": ["Skills"],
+            "properties": {
+              "Skills": { "minItems": 1, "items": { "required": ["Settings"], "properties": { "Settings": { "$ref": "#/definitions/gptSettings" } } } }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "Format": { "enum": ["KQL", "GPT"] },
+              "Skills": { "contains": { "required": ["Settings"], "properties": { "Settings": { "required": ["TemplateFile"] } } } }
+            },
+            "required": ["Skills"]
+          },
+          "then": {
+            "required": ["Settings"],
+            "properties": { "Settings": { "required": ["PackageUrl"], "properties": { "PackageUrl": { "type": "string" } } } }
+          }
+        },
+        {
+          "if": { "properties": { "Format": { "const": "LogicApp" } }, "required": ["Format"] },
+          "then": {
+            "required": ["Skills"],
+            "properties": {
+              "Skills": { "items": { "required": ["Settings"], "properties": { "Settings": { "$ref": "#/definitions/logicAppSettings" } } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "Format": { "const": "API" } }, "required": ["Format"] },
+          "then": {
+            "required": ["Settings"],
+            "properties": {
+              "Settings": {
+                "description": "OpenApiSpecUrl (reference) or OpenApiSpecURL (customisable endpoint samples). Store packages point it at a local openapispec_<n>.yaml, so no URI format is enforced.",
+                "anyOf": [{ "required": ["OpenApiSpecUrl"] }, { "required": ["OpenApiSpecURL"] }],
+                "properties": {
+                  "OpenApiSpecUrl": { "type": "string" },
+                  "OpenApiSpecURL": { "type": "string" },
+                  "EndpointUrl": { "type": "string" },
+                  "EndpointUrlSettingName": { "type": "string" },
+                  "EnableSkillContextApi": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "Format": { "const": "MCP" } }, "required": ["Format"] },
+          "then": {
+            "required": ["Settings"],
+            "properties": {
+              "Settings": {
+                "required": ["Endpoint", "UseStreamableHttp", "UsePluginAuth", "AllowedTools"],
+                "properties": {
+                  "Endpoint": { "type": "string", "format": "uri" },
+                  "UseStreamableHttp": { "type": "boolean" },
+                  "UsePluginAuth": { "type": "boolean" },
+                  "TokenScope": { "type": "string" },
+                  "TimeoutInSeconds": { "type": "integer", "minimum": 1 },
+                  "AllowedTools": { "description": "Comma-separated tool names.", "type": "string" }
+                },
+                "if": { "properties": { "UsePluginAuth": { "const": false } }, "required": ["UsePluginAuth"] },
+                "then": { "required": ["TokenScope"] }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "skillRef": {
+      "description": "Skillset name, a period, then the skill name.",
+      "type": "string",
+      "pattern": "^\\S+\\.[^\\s.]+$"
+    },
+    "trigger": {
+      "type": "object",
+      "required": ["Name", "ProcessSkill"],
+      "properties": {
+        "Name": { "type": "string", "pattern": "^\\S+$" },
+        "ProcessSkill": { "$ref": "#/definitions/skillRef" },
+        "FetchSkill": { "$ref": "#/definitions/skillRef" },
+        "DefaultPeriodSeconds": { "description": "Reference spelling. 0 disables the schedule.", "type": "integer", "minimum": 0 },
+        "DefaultPollPeriodSeconds": { "description": "Interactive sample and portal export spelling. 0 disables the schedule.", "type": "integer", "minimum": 0 },
+        "Settings": { "description": "Present and empty in samples; not documented.", "type": ["array", "object", "null"] }
+      }
+    },
+    "agentDefinition": {
+      "type": "object",
+      "required": ["Name", "DisplayName", "Description", "Publisher", "Product", "RequiredSkillsets", "Triggers"],
+      "properties": {
+        "Name": { "description": "No whitespace, no period.", "type": "string", "pattern": "^[^\\s.]+$" },
+        "DisplayName": { "$ref": "#/definitions/nonEmpty" },
+        "Description": { "$ref": "#/definitions/nonEmpty" },
+        "Publisher": { "$ref": "#/definitions/nonEmpty" },
+        "Product": { "$ref": "#/definitions/nonEmpty" },
+        "RequiredSkillsets": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "AgentSingleInstanceConstraint": { "enum": ["None", "Workspace", "Tenant"] },
+        "PromptSkill": { "$ref": "#/definitions/skillRef" },
+        "Settings": {
+          "description": "Applied to the FetchSkill invocation; Security Store review wants names equal to skill input names.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/setting" }
+        },
+        "Triggers": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/trigger" } },
+        "PreviewState": { "description": "Written by the portal export (Private).", "type": "string" },
+        "PublisherSource": { "description": "Written by the portal export (Custom).", "type": "string" }
+      }
+    }
+  }
+}

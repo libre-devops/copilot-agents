@@ -1,0 +1,20 @@
+cases:
+  - name: A privileged account's sign-ins are summarised
+    inputs: {AccountUpn: admin@fixture.example, LookbackHours: "24"}
+    expect: rows
+    count: 1
+    columns: [TargetUsername, SignIns, Failures, IsPrivileged]
+    rows:
+      signins:
+        - {TimeGenerated: -1h, TargetUsername: admin@fixture.example, SrcGeoCountry: GB, EventResult: Success}
+        - {TimeGenerated: -2h, TargetUsername: admin@fixture.example, SrcGeoCountry: FR, EventResult: Failure}
+      privileged_accounts:
+        - {Value: admin@fixture.example}
+  - name: Another account's sign-ins do not match
+    inputs: {AccountUpn: admin@fixture.example, LookbackHours: "24"}
+    expect: no_rows
+    rows:
+      signins:
+        - {TimeGenerated: -1h, TargetUsername: sam@fixture.example, SrcGeoCountry: GB, EventResult: Success}
+      privileged_accounts:
+        - {Value: admin@fixture.example}

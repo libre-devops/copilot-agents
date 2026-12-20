@@ -1,0 +1,6 @@
+// Newest alerts from the organisation's own detections.
+{{dataset:alerts}}
+| where TimeGenerated > ago({{LookbackHours}}h)
+| where IsOwnDetection
+| top {{profile.security_copilot.max_items}} by TimeGenerated desc
+| project AlertId, Title, Severity, AccountUpn

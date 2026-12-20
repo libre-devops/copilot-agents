@@ -1,0 +1,70 @@
+# A fake agent for the tooling tests: one fetch, one context skill, one process skill.
+version: 1.2.0
+AgentDefinitions:
+  - Name: FixtureTriageAgent
+    DisplayName: Fixture triage agent
+    Description: Triages open alerts from the fixture datasets, one alert per run.
+    Publisher: Custom
+    Product: Custom
+    RequiredSkillsets:
+      - "{{profile.security_copilot.descriptor_prefix}}FixtureTriage"
+    AgentSingleInstanceConstraint: Workspace
+    Triggers:
+      - Name: Default
+        DefaultPeriodSeconds: 600
+        FetchSkill: "{{profile.security_copilot.descriptor_prefix}}FixtureTriage.GetOpenAlerts"
+        ProcessSkill: "{{profile.security_copilot.descriptor_prefix}}FixtureTriage.TriageAlert"
+Descriptor:
+  Name: "{{profile.security_copilot.descriptor_prefix}}FixtureTriage"
+  DisplayName: Fixture triage
+  Description: Skills that triage alerts from the fixture datasets.
+SkillGroups:
+  - Format: KQL
+    Skills:
+      - Name: GetOpenAlerts
+        DisplayName: Get open alerts
+        Description: Returns the newest alerts from the organisation's own detections, one row per alert.
+        Inputs:
+          - Name: LookbackHours
+            Description: How many hours back to look for alerts.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:kql/GetOpenAlerts.kql}}"
+      - Name: GetSignInContext
+        DisplayName: Get sign-in context
+        Description: Summarises recent sign-ins for one account and says whether it is privileged.
+        Inputs:
+          - Name: AccountUpn
+            Description: User principal name of the account.
+            Required: true
+          - Name: LookbackHours
+            Description: How many hours back to look for sign-ins.
+            Required: false
+            DefaultValue: "24"
+        Settings:
+          Template: "{{file:kql/GetSignInContext.kql}}"
+  - Format: AGENT
+    Skills:
+      - Name: TriageAlert
+        DisplayName: Triage one alert
+        Description: Triages one alert and returns a verdict with the evidence behind it.
+        Interfaces:
+          - Agent
+        Inputs:
+          - Name: AlertId
+            Description: ID of the alert to triage.
+            Required: true
+          - Name: Title
+            Description: Title of the alert.
+            Required: true
+          - Name: Severity
+            Description: Severity of the alert.
+            Required: true
+          - Name: AccountUpn
+            Description: Account the alert names, if any.
+            Required: false
+        Settings:
+          Instructions: "{{file:instructions.md}}"
+        ChildSkills:
+          - GetSignInContext

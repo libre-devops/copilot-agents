@@ -1,0 +1,14 @@
+# Fixture profile: sign-ins off, a cadence, a watchlist.
+id: lab
+publisher: {name: Lab Org}
+security_copilot:
+  descriptor_prefix: Lab
+  publisher: Lab Org
+  product: Lab Agents
+  cadence_seconds: {fixture-triage: 3600}
+  max_items: 3
+backend: [sentinel, defender]
+datasets:
+  signins: null
+lists:
+  privileged_accounts: {watchlist: PrivilegedAccounts}

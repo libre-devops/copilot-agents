@@ -1,0 +1,20 @@
+cases:
+  - name: Two recent own-detection alerts come back
+    inputs: {LookbackHours: "24"}
+    expect: rows
+    count: 2
+    columns: [AlertId, Title, Severity, AccountUpn]
+    output:
+      - {AlertId: a2, Severity: Medium}
+      - {AlertId: a1, Title: Rule one}
+    rows:
+      alerts:
+        - {AlertId: "a1", TimeGenerated: -1h, Title: Rule one, Severity: High, AccountUpn: alex@fixture.example, IsOwnDetection: true}
+        - {AlertId: "a2", TimeGenerated: -2h, Title: Rule two, Severity: Medium, AccountUpn: sam@fixture.example, IsOwnDetection: true}
+  - name: Microsoft alerts and old alerts stay out
+    inputs: {LookbackHours: "24"}
+    expect: no_rows
+    rows:
+      alerts:
+        - {AlertId: "m1", TimeGenerated: -1h, Title: Built-in, Severity: High, IsOwnDetection: false}
+        - {AlertId: "o1", TimeGenerated: -48h, Title: Rule one, Severity: High, IsOwnDetection: true}
