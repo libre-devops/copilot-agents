@@ -1,0 +1,14 @@
+// Confidential incidents (the confidential_incidents list), counted and never named: open ones,
+// High ones, those past their SLA, and those closed during the shift. No number, title, owner or
+// link leaves this query. One row, or none when there is nothing to count.
+let confidential = {{list:confidential_incidents}};
+{{dataset:incidents}}
+| where IncidentId in (confidential)
+| where Status in ("New", "Active") or (Status == "Closed" and ClosedTime > ago({{ShiftHours}}h))
+| extend IsOpen = Status in ("New", "Active"), AgeHours = (now() - CreatedTime) / 1h
+| extend SlaHours = case(Severity == "High", toreal("{{SlaHoursHigh}}"),
+    Severity == "Medium", toreal("{{SlaHoursMedium}}"),
+    Severity == "Low", toreal("{{SlaHoursLow}}"), real(null))
+| summarize Open = countif(IsOpen), OpenHigh = countif(IsOpen and Severity == "High"),
+    PastSla = countif(IsOpen and AgeHours > SlaHours), ClosedThisShift = countif(not(IsOpen))
+| where Open > 0 or ClosedThisShift > 0

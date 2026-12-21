@@ -1,8 +1,8 @@
-# Generated from security-copilot/agents/shift-handover/agent.yaml (version 1.0.0) for profile default. Do not edit: change the source and render again.
+# Generated from security-copilot/agents/shift-handover/agent.yaml (version 1.0.1) for profile default. Do not edit: change the source and render again.
 Descriptor:
   Name: LibreDevOpsShiftHandover
   DisplayName: Shift Handover
-  Description: 'Writes the SOC shift handover: the open queue aged against SLA, incidents that need a person, what closed and how it was classified, what Perception agents handled, alert volume, case SLA state, and tickets that are missing or out of step. Every figure cites its query. It reads only.'
+  Description: 'Writes the SOC shift handover: the open queue aged against SLA, incidents that need a person, what closed and how it was classified, what Perception agents handled, alert volume, case SLA state, and tickets that are missing or out of step. Confidential incidents are counted, never named. Every figure cites its query. It reads only.'
   SupportedAuthTypes:
     - None
   Settings:
@@ -53,6 +53,8 @@ SkillGroups:
           WorkspaceName: '{{WorkspaceName}}'
           Template: |-
             // The open incident queue by severity and status, aged against the SLA hours for each severity.
+            // Confidential incidents are left out: GetConfidentialIncidentCounts counts them.
+            let confidential = (datatable(Value: string) []);
             (
                 SecurityIncident
                 | summarize arg_max(TimeGenerated, *) by IncidentName
@@ -79,6 +81,7 @@ SkillGroups:
                     IncidentUrl
             )
             | where Status in ("New", "Active")
+            | where IncidentId !in (confidential)
             | extend AgeHours = round((now() - CreatedTime) / 1h, 1)
             | extend SlaHours = case(Severity == "High", toreal("{{SlaHoursHigh}}"),
                 Severity == "Medium", toreal("{{SlaHoursMedium}}"),
@@ -115,6 +118,8 @@ SkillGroups:
           WorkspaceName: '{{WorkspaceName}}'
           Template: |-
             // Open incidents a person must look at: past or near their SLA, High and unassigned, or reopened.
+            // Confidential incidents are never named here: GetConfidentialIncidentCounts counts them.
+            let confidential = (datatable(Value: string) []);
             (
                 SecurityIncident
                 | summarize arg_max(TimeGenerated, *) by IncidentName
@@ -141,6 +146,7 @@ SkillGroups:
                     IncidentUrl
             )
             | where Status in ("New", "Active")
+            | where IncidentId !in (confidential)
             | extend AgeHours = round((now() - CreatedTime) / 1h, 1)
             | extend SlaHours = case(Severity == "High", toreal("{{SlaHoursHigh}}"),
                 Severity == "Medium", toreal("{{SlaHoursMedium}}"),
@@ -171,7 +177,9 @@ SkillGroups:
           ResourceGroupName: '{{ResourceGroupName}}'
           WorkspaceName: '{{WorkspaceName}}'
           Template: |-
-            // Incidents closed during the shift, grouped by how they were classified.
+            // Incidents closed during the shift, grouped by how they were classified. Confidential incidents
+            // are left out: GetConfidentialIncidentCounts counts them.
+            let confidential = (datatable(Value: string) []);
             (
                 SecurityIncident
                 | summarize arg_max(TimeGenerated, *) by IncidentName
@@ -198,6 +206,7 @@ SkillGroups:
                     IncidentUrl
             )
             | where Status == "Closed" and ClosedTime > ago({{ShiftHours}}h)
+            | where IncidentId !in (confidential)
             | summarize Closed = count(), IncidentNumbers = make_list(IncidentNumber, 10),
                 SampleTitles = make_set(Title, 5)
                 by Classification, ClassificationReason
@@ -257,8 +266,10 @@ SkillGroups:
           Template: |-
             // Incidents changed during the shift that a Perception agent handled: the agent tag, or an agent
             // identity as owner or last modifier. Grouped by status and classification, so an agent's false
-            // positive closures and its true positives left open for a person show apart.
+            // positive closures and its true positives left open for a person show apart. Confidential
+            // incidents are left out: GetConfidentialIncidentCounts counts them.
             let agents = (datatable(Value: string) []) | project Value = tolower(Value);
+            let confidential = (datatable(Value: string) []);
             (
                 SecurityIncident
                 | summarize arg_max(TimeGenerated, *) by IncidentName
@@ -285,16 +296,82 @@ SkillGroups:
                     IncidentUrl
             )
             | where LastModifiedTime > ago({{ShiftHours}}h)
+            | where IncidentId !in (confidential)
             | where TriagedByAgent == true or tolower(Owner) in (agents) or tolower(LastModifiedBy) in (agents)
             | summarize Incidents = count(), IncidentNumbers = make_list(IncidentNumber, 10)
                 by Status, Classification
             | extend NeedsPerson = Status != "Closed" and Classification == "TruePositive"
             | order by NeedsPerson desc, Incidents desc
+      - Name: GetConfidentialIncidentCounts
+        DisplayName: Count confidential incidents
+        Description: 'Counts the incidents in the confidential list: open, High, past their SLA, and closed this shift. Returns counts only, never a number, title, owner or link.'
+        Inputs:
+          - Name: ShiftHours
+            Description: Length of the shift in hours.
+            DefaultValue: '12'
+            Required: false
+          - Name: SlaHoursHigh
+            Description: Hours a High incident may stay open before its SLA is breached.
+            DefaultValue: '4'
+            Required: false
+          - Name: SlaHoursMedium
+            Description: Hours a Medium incident may stay open before its SLA is breached.
+            DefaultValue: '24'
+            Required: false
+          - Name: SlaHoursLow
+            Description: Hours a Low incident may stay open before its SLA is breached.
+            DefaultValue: '72'
+            Required: false
+        Settings:
+          Target: Sentinel
+          TenantId: '{{TenantId}}'
+          SubscriptionId: '{{SubscriptionId}}'
+          ResourceGroupName: '{{ResourceGroupName}}'
+          WorkspaceName: '{{WorkspaceName}}'
+          Template: |-
+            // Confidential incidents (the confidential_incidents list), counted and never named: open ones,
+            // High ones, those past their SLA, and those closed during the shift. No number, title, owner or
+            // link leaves this query. One row, or none when there is nothing to count.
+            let confidential = (datatable(Value: string) []);
+            (
+                SecurityIncident
+                | summarize arg_max(TimeGenerated, *) by IncidentName
+                // A deleted incident keeps stale rows with no status, title or link.
+                | where isnotempty(Status) and isnotempty(Title) and isnotempty(IncidentUrl)
+                | mv-apply Rule = RelatedAnalyticRuleIds to typeof(string) on (
+                    summarize RuleIds = make_list_if(tolower(tostring(split(Rule, "/")[-1])), isnotempty(Rule))
+                  )
+                | mv-apply Label = Labels to typeof(dynamic) on (
+                    summarize Tags = make_list_if(tostring(Label.labelName), isnotempty(tostring(Label.labelName)))
+                  )
+                // Task status is New, Completed or Deleted.
+                | mv-apply Task = Tasks to typeof(dynamic) on (
+                    extend TaskStatus = tostring(Task.status)
+                    | summarize TaskCount = toint(countif(isnotempty(TaskStatus) and TaskStatus != "Deleted")),
+                        OpenTaskCount = toint(countif(TaskStatus == "New"))
+                  )
+                | project IncidentId = IncidentName, IncidentNumber, ProviderIncidentId, ProviderName, Title,
+                    Severity, Status, Classification, ClassificationReason,
+                    Owner = coalesce(tostring(Owner.userPrincipalName), tostring(Owner.assignedTo)),
+                    LastModifiedBy = ModifiedBy, Tags, TaskCount, OpenTaskCount,
+                    TriagedByAgent = set_has_element(Tags, "Agent"),
+                    CreatedTime, FirstModifiedTime, LastModifiedTime, ClosedTime, AlertIds, RuleIds,
+                    IncidentUrl
+            )
+            | where IncidentId in (confidential)
+            | where Status in ("New", "Active") or (Status == "Closed" and ClosedTime > ago({{ShiftHours}}h))
+            | extend IsOpen = Status in ("New", "Active"), AgeHours = (now() - CreatedTime) / 1h
+            | extend SlaHours = case(Severity == "High", toreal("{{SlaHoursHigh}}"),
+                Severity == "Medium", toreal("{{SlaHoursMedium}}"),
+                Severity == "Low", toreal("{{SlaHoursLow}}"), real(null))
+            | summarize Open = countif(IsOpen), OpenHigh = countif(IsOpen and Severity == "High"),
+                PastSla = countif(IsOpen and AgeHours > SlaHours), ClosedThisShift = countif(not(IsOpen))
+            | where Open > 0 or ClosedThisShift > 0
   - Format: Agent
     Skills:
       - Name: WriteShiftHandover
         DisplayName: Write the shift handover
-        Description: The handover entry point. Runs the queue, attention, closed, alert and ticket queries and writes the fixed-format handover report.
+        Description: The handover entry point. Runs the queue, attention, closed, alert, confidential count and ticket queries and writes the fixed-format handover report.
         Interfaces:
           - Agent
         Inputs:
@@ -331,9 +408,10 @@ SkillGroups:
             1. Call GetIncidentQueue and GetIncidentsNeedingAttention with the SLA hours above.
             2. Call GetClosedIncidents and GetAlertVolume with ShiftHours {{ShiftHours}}.
             3. Call GetAgentHandledIncidents with ShiftHours {{ShiftHours}}.
-            4. Cases are not assessed here: do not call a tool for them.
-            5. Tickets are not assessed here: do not call a tool for them.
-            6. Write the report below from those results only.
+            4. Call GetConfidentialIncidentCounts with ShiftHours {{ShiftHours}} and the SLA hours above.
+            5. Cases are not assessed here: do not call a tool for them.
+            6. Tickets are not assessed here: do not call a tool for them.
+            7. Write the report below from those results only.
 
             # Rules
             - Every figure cites the tool it came from, for example "(GetIncidentQueue)". A figure you cannot
@@ -354,6 +432,10 @@ SkillGroups:
             - Incident data reaches the workspace up to about 10 minutes late; say so once, under the window.
             - "Needs a decision" lists items for a person; write each as a question or a proposal, never as
               something done.
+            - Confidential incidents stay with the team that works them. The other incident tools leave them
+              out; report only the counts from GetConfidentialIncidentCounts, and never name, number,
+              describe or link one, or work out which incidents they are. If it returns no row, leave the
+              Confidential line out.
 
             # Report (markdown, exactly these sections)
             ## Shift handover
@@ -361,6 +443,8 @@ SkillGroups:
 
             ### Queue
             <a table: severity, status, open, unassigned, past SLA, due within two hours, oldest age>
+
+            **Confidential:** <open, High, past SLA and closed this shift, as counts only, with "their details stay with the team that works them">
 
             ### Needs a decision
             <numbered: incident number, title, severity, age, the reasons, and the link>
@@ -384,7 +468,7 @@ SkillGroups:
             <each tool that failed, each dataset not configured, and what it means for this report>
 
             ```json
-            {"report": "shift-handover", "version": "1.1", "window_hours": {{ShiftHours}}, "open": 0, "past_sla": 0, "needs_decision": [], "closed": 0, "agent_handled": 0, "cases_sla_breached": 0, "not_assessed": []}
+            {"report": "shift-handover", "version": "1.2", "window_hours": {{ShiftHours}}, "open": 0, "past_sla": 0, "needs_decision": [], "closed": 0, "agent_handled": 0, "cases_sla_breached": 0, "confidential_open": 0, "confidential_closed": 0, "not_assessed": []}
             ```
 
             AI output from a read-only agent: verify the figures before acting on them.
@@ -398,10 +482,11 @@ SkillGroups:
           - GetClosedIncidents
           - GetAlertVolume
           - GetAgentHandledIncidents
+          - GetConfidentialIncidentCounts
 AgentDefinitions:
   - Name: ShiftHandoverAgent
     DisplayName: Shift Handover
-    Description: 'Writes the SOC shift handover once per shift: queue and SLA, incidents needing a person, closures and classifications, Perception''s share, alert volume, case SLA state, and tickets out of step.'
+    Description: 'Writes the SOC shift handover once per shift: queue and SLA, incidents needing a person, closures and classifications, Perception''s share, alert volume, case SLA state, and tickets out of step. Confidential incidents are counted, never named.'
     Publisher: Libre DevOps
     Product: Copilot Agents
     RequiredSkillsets:

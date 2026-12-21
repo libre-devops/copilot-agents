@@ -19,3 +19,16 @@ cases:
     rows:
       incidents:
         - {IncidentId: i4, IncidentNumber: 4, Title: C, Severity: Medium, Status: Closed, CreatedTime: -40h, ClosedTime: -30h, Classification: BenignPositive}
+  - name: A confidential incident closed in the shift is left out
+    inputs: {ShiftHours: "12"}
+    expect: rows
+    count: 1
+    columns: [Classification, Closed, IncidentNumbers, SampleTitles]
+    output:
+      - {Classification: FalsePositive, Closed: 1}
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: Closed, CreatedTime: -20h, ClosedTime: -2h, Classification: FalsePositive, ClassificationReason: IncorrectAlertLogic}
+        - {IncidentId: c1, IncidentNumber: 91, Title: Insider risk, Severity: High, Status: Closed, CreatedTime: -20h, ClosedTime: -2h, Classification: TruePositive, ClassificationReason: SuspiciousActivity}
+      confidential_incidents:
+        - {Value: c1}

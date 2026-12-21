@@ -11,17 +11,18 @@ Report each item above under "Not assessed". Do not call a tool for it.
 1. Call GetIncidentQueue and GetIncidentsNeedingAttention with the SLA hours above.
 2. Call GetClosedIncidents and GetAlertVolume with ShiftHours {{ShiftHours}}.
 3. Call GetAgentHandledIncidents with ShiftHours {{ShiftHours}}.
+4. Call GetConfidentialIncidentCounts with ShiftHours {{ShiftHours}} and the SLA hours above.
 {{if skill:GetCaseQueue}}
-4. Call GetCaseQueue{{if skill:GetCasesBreachingSla}} and GetCasesBreachingSla{{end}}.
+5. Call GetCaseQueue{{if skill:GetCasesBreachingSla}} and GetCasesBreachingSla{{end}}.
 {{else}}
-4. Cases are not assessed here: do not call a tool for them.
+5. Cases are not assessed here: do not call a tool for them.
 {{end}}
 {{if skill:GetIncidentTicketStates}}
-5. Call GetIncidentTicketStates.
+6. Call GetIncidentTicketStates.
 {{else}}
-5. Tickets are not assessed here: do not call a tool for them.
+6. Tickets are not assessed here: do not call a tool for them.
 {{end}}
-6. Write the report below from those results only.
+7. Write the report below from those results only.
 
 # Rules
 - Every figure cites the tool it came from, for example "(GetIncidentQueue)". A figure you cannot
@@ -42,6 +43,10 @@ Report each item above under "Not assessed". Do not call a tool for it.
 - Incident data reaches the workspace up to about 10 minutes late; say so once, under the window.
 - "Needs a decision" lists items for a person; write each as a question or a proposal, never as
   something done.
+- Confidential incidents stay with the team that works them. The other incident tools leave them
+  out; report only the counts from GetConfidentialIncidentCounts, and never name, number,
+  describe or link one, or work out which incidents they are. If it returns no row, leave the
+  Confidential line out.
 
 # Report (markdown, exactly these sections)
 ## Shift handover
@@ -49,6 +54,8 @@ Report each item above under "Not assessed". Do not call a tool for it.
 
 ### Queue
 <a table: severity, status, open, unassigned, past SLA, due within two hours, oldest age>
+
+**Confidential:** <open, High, past SLA and closed this shift, as counts only, with "their details stay with the team that works them">
 
 ### Needs a decision
 <numbered: incident number, title, severity, age, the reasons, and the link>
@@ -80,7 +87,7 @@ Not assessed: no ticket ledger is configured here.
 <each tool that failed, each dataset not configured, and what it means for this report>
 
 ```json
-{"report": "shift-handover", "version": "1.1", "window_hours": {{ShiftHours}}, "open": 0, "past_sla": 0, "needs_decision": [], "closed": 0, "agent_handled": 0, "cases_sla_breached": 0, "not_assessed": []}
+{"report": "shift-handover", "version": "1.2", "window_hours": {{ShiftHours}}, "open": 0, "past_sla": 0, "needs_decision": [], "closed": 0, "agent_handled": 0, "cases_sla_breached": 0, "confidential_open": 0, "confidential_closed": 0, "not_assessed": []}
 ```
 
 AI output from a read-only agent: verify the figures before acting on them.

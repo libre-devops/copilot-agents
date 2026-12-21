@@ -19,3 +19,18 @@ cases:
     rows:
       incidents:
         - {IncidentId: i4, IncidentNumber: 4, Title: D, Severity: High, Status: Closed, CreatedTime: -9h, ClosedTime: -1h}
+  - name: A confidential incident is left out of the queue
+    inputs: {SlaHoursHigh: "4", SlaHoursMedium: "24", SlaHoursLow: "72"}
+    expect: rows
+    count: 1
+    columns: [Severity, Status, Open, Unassigned, BreachedSla]
+    output:
+      - {Severity: High, Status: New, Open: 1, Unassigned: 1, BreachedSla: 1}
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: New, CreatedTime: -6h}
+        - {IncidentId: c1, IncidentNumber: 91, Title: Insider risk, Severity: High, Status: New, CreatedTime: -6h}
+        - {IncidentId: c2, IncidentNumber: 92, Title: Data loss, Severity: Medium, Status: Active, CreatedTime: -1h}
+      confidential_incidents:
+        - {Value: c1}
+        - {Value: c2}

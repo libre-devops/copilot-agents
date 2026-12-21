@@ -1,16 +1,21 @@
 # The integration profile for azure-soc-accelerator (https://github.com/libre-devops/azure-soc-accelerator).
 #
-# Everything is the default profile's, with one difference: the ticket_ledger dataset is on, and
+# Everything is the default profile's, with two differences. The ticket_ledger dataset is on, and
 # answered from the accelerator's SocIncidents_CL table through the dataset's azure_soc_accelerator
-# adapter. That adapter holds the SocIncidentState body (also in datasets/queries/soc-incident-state.kql):
-# one row per incident (CorrelationId, the Sentinel incident's resource name) with its latest stage,
-# the dispatcher's decision and responder, the ticket the responder opened, and TicketState (open,
-# closed, failed, skipped or pending).
+# adapter. The confidential_incidents list is on too, from the same table: the shift handover
+# counts incidents routed to the purview responder and never names them.
+#
+# The ticket_ledger adapter holds the SocIncidentState body (also in
+# datasets/queries/soc-incident-state.kql): one row per incident (CorrelationId, the Sentinel
+# incident's resource name) with its latest stage, the dispatcher's decision and responder, the
+# ticket the responder opened, and TicketState (open, closed, merged, failed, skipped or pending).
 #
 # The agents only read. They never call the accelerator's dispatcher or read its ledger, and a
 # re-drive is only ever proposed to a human (Sentinel runPlaybook on the incident). An incident with
 # no rows in SocIncidents_CL has no row here: the agents report it as not assessed, never as "no
-# ticket". If the table does not exist the dataset reports "not assessed" too.
+# ticket". If the table does not exist the dataset reports "not assessed" too, and so do the shift
+# handover's incident skills, which read the confidential list: none can name an incident it should
+# not.
 ---
 id: azure-soc-accelerator
 
@@ -94,3 +99,7 @@ datasets:
 lists:
   perception_triage_titles: {values: []}
   perception_agent_owners: {values: []}
+  # Every incident the accelerator ever routed to its purview responder (Insider Risk and data loss,
+  # whose tickets it titles "Confidential: "). The shift handover counts them and never names them.
+  # For other responders too, replace this with your own query on SocIncidents_CL.
+  confidential_incidents: {adapter: azure_soc_accelerator}

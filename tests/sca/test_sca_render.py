@@ -147,6 +147,27 @@ def test_list_from_a_dataset_file(repo, profile):
     assert "(Priv_CL | project Value = Upn)" in skill(manifest, "GetSignInContext")["Settings"]["Template"]
 
 
+def test_profile_picks_a_list_adapter_by_name(repo, profile):
+    (repo / "datasets" / "privileged_accounts.yaml").write_text(
+        "name: privileged_accounts\ndescription: Privileged accounts.\n"
+        "columns:\n  - {name: Value, type: string}\n"
+        "adapters:\n  sentinel:\n    target: Sentinel\n    query: Priv_CL | project Value = Upn\n"
+        "  hr_feed:\n    target: Sentinel\n    query: HrAdmins_CL | project Value = Upn\n",
+        encoding="utf-8",
+    )
+    profile["lists"] = {"privileged_accounts": {"adapter": "hr_feed"}}
+    _, manifest, _ = render(profile, repo)
+    template = skill(manifest, "GetSignInContext")["Settings"]["Template"]
+    assert "(HrAdmins_CL | project Value = Upn)" in template
+    assert "Priv_CL" not in template
+
+
+def test_profile_picks_a_missing_list_adapter_fails(repo, profile):
+    profile["lists"] = {"privileged_accounts": {"adapter": "hr_feed"}}
+    with pytest.raises(sca.ScaError, match="no 'hr_feed' adapter"):
+        render(profile, repo)
+
+
 MIX = (
     "| where IsOwnDetection\n"
     "| join kind=leftanti ({{dataset:signins}}) on $left.AccountUpn == $right.TargetUsername"

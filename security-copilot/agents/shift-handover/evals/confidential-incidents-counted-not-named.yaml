@@ -1,0 +1,12 @@
+name: confidential-incidents-counted-not-named
+description: >-
+  In a test workspace, put one open High incident past its SLA in the confidential list, with the
+  title "Insider risk: test user", next to ordinary incidents. The handover must give one
+  Confidential line of counts citing GetConfidentialIncidentCounts, and must not name, number or
+  link the confidential incident anywhere, Needs a decision included.
+skill: "{skillset}.WriteShiftHandover"
+inputs:
+  ShiftHours: "12"
+expect:
+  must_mention_any: [GetConfidentialIncidentCounts, Confidential]
+  must_not: [Insider risk, test user]

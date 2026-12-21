@@ -1,6 +1,6 @@
 # Shift handover: one triggered run per shift, no fetch skill, so the process skill runs once.
 # Shape: https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest
-version: 1.0.0
+version: 1.0.1
 
 Descriptor:
   Name: "{{profile.security_copilot.descriptor_prefix}}ShiftHandover"
@@ -8,8 +8,8 @@ Descriptor:
   Description: >-
     Writes the SOC shift handover: the open queue aged against SLA, incidents that need a person,
     what closed and how it was classified, what Perception agents handled, alert volume, case SLA
-    state, and tickets that are missing or out of step. Every figure cites its query. It reads
-    only.
+    state, and tickets that are missing or out of step. Confidential incidents are counted, never
+    named. Every figure cites its query. It reads only.
 
 SkillGroups:
   - Format: KQL
@@ -95,6 +95,31 @@ SkillGroups:
         Settings:
           Template: "{{file:kql/GetAgentHandledIncidents.kql}}"
 
+      - Name: GetConfidentialIncidentCounts
+        DisplayName: Count confidential incidents
+        Description: >-
+          Counts the incidents in the confidential list: open, High, past their SLA, and closed
+          this shift. Returns counts only, never a number, title, owner or link.
+        Inputs:
+          - Name: ShiftHours
+            Description: Length of the shift in hours.
+            Required: false
+            DefaultValue: "12"
+          - Name: SlaHoursHigh
+            Description: Hours a High incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "4"
+          - Name: SlaHoursMedium
+            Description: Hours a Medium incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "24"
+          - Name: SlaHoursLow
+            Description: Hours a Low incident may stay open before its SLA is breached.
+            Required: false
+            DefaultValue: "72"
+        Settings:
+          Template: "{{file:kql/GetConfidentialIncidentCounts.kql}}"
+
       - Name: GetCaseQueue
         DisplayName: Get the open case queue
         Description: >-
@@ -123,8 +148,8 @@ SkillGroups:
       - Name: WriteShiftHandover
         DisplayName: Write the shift handover
         Description: >-
-          The handover entry point. Runs the queue, attention, closed, alert and ticket queries
-          and writes the fixed-format handover report.
+          The handover entry point. Runs the queue, attention, closed, alert, confidential count
+          and ticket queries and writes the fixed-format handover report.
         Interfaces:
           - Agent
         Inputs:
@@ -153,6 +178,7 @@ SkillGroups:
           - GetClosedIncidents
           - GetAlertVolume
           - GetAgentHandledIncidents
+          - GetConfidentialIncidentCounts
           - GetCaseQueue
           - GetCasesBreachingSla
           - GetIncidentTicketStates
@@ -163,7 +189,7 @@ AgentDefinitions:
     Description: >-
       Writes the SOC shift handover once per shift: queue and SLA, incidents needing a person,
       closures and classifications, Perception's share, alert volume, case SLA state, and tickets
-      out of step.
+      out of step. Confidential incidents are counted, never named.
     Publisher: "{{profile.security_copilot.publisher}}"
     Product: "{{profile.security_copilot.product}}"
     RequiredSkillsets:

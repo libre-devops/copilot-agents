@@ -24,3 +24,11 @@ cases:
         - {IncidentId: i5, IncidentNumber: 5, Title: E, Severity: High, Status: Closed, Classification: FalsePositive, CreatedTime: -30h, LastModifiedTime: -20h, Tags: ["Agent"], TriagedByAgent: true}
       perception_agent_owners:
         - {Value: Security Triage Agent}
+  - name: A confidential incident an agent handled is left out
+    inputs: {ShiftHours: "12"}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: c1, IncidentNumber: 91, Title: Insider risk, Severity: High, Status: Active, Classification: TruePositive, CreatedTime: -3h, LastModifiedTime: -1h, Tags: ["Agent"], TriagedByAgent: true}
+      confidential_incidents:
+        - {Value: c1}

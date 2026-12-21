@@ -107,6 +107,7 @@ datasets:                    # see datasets.md
 lists:
   perception_triage_titles: {values: []}
   perception_agent_owners: {values: []}   # Perception identities as in Owner and ModifiedBy
+  # confidential_incidents: not listed, so empty; see "Confidential incidents" below
 ```
 
 Every `_url` under `publisher` must be HTTPS and must resolve: they are required fields that store
@@ -121,7 +122,7 @@ is optional and takes the defaults shown.
 |---|---|---|
 | `default` | `store` | Libre DevOps. Standard Microsoft data only; every optional dataset off |
 | `example` | `org` | A fictional organisation on Sentinel first, mapping its own ticket table and lists, with made-up scopes |
-| `azure-soc-accelerator` | `store` | The default plus the `ticket_ledger` dataset from [azure-soc-accelerator](https://github.com/libre-devops/azure-soc-accelerator)'s `SocIncidents_CL` |
+| `azure-soc-accelerator` | `store` | The default plus the `ticket_ledger` dataset and the `confidential_incidents` list from [azure-soc-accelerator](https://github.com/libre-devops/azure-soc-accelerator)'s `SocIncidents_CL` |
 
 ## Store package or your own catalogue
 
@@ -156,6 +157,36 @@ Triage Agent covers, copied from Microsoft's Triage Agent page with the date you
 in an incident's Owner and ModifiedBy. They are lists, not profile values, because KQL needs a
 table to test a name against. See
 [security-copilot.md](security-copilot.md#isoc-cases-and-microsoft-perception).
+
+## Confidential incidents
+
+`lists.confidential_incidents` holds the ids (the incident's resource name, `IncidentName` in
+`SecurityIncident`) of incidents whose details stay with the team that works them, such as Insider
+Risk. The shift handover counts them and never names them. Leave it out for an empty list; never
+set it to `null`, which removes every handover skill that names incidents. Incident ids are not
+known in advance, so the list comes from a query. The `azure-soc-accelerator` profile reads every
+incident routed to the accelerator's `purview` responder:
+
+```yaml
+lists:
+  confidential_incidents: {adapter: azure_soc_accelerator}
+```
+
+The `example` profile reads incidents an automation rule tagged Confidential:
+
+```yaml
+lists:
+  confidential_incidents:
+    target: Sentinel
+    query: |
+      SecurityIncident
+      | mv-expand Label = Labels
+      | where tostring(Label.labelName) == "Confidential"
+      | summarize by Value = IncidentName
+```
+
+If the query fails, the handover's incident skills fail with it and report not assessed, so a
+broken list never lets a confidential incident be named.
 
 ## Datasets and lists
 

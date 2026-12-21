@@ -130,3 +130,6 @@ lists:
   perception_triage_titles: {values: []}
   # Your Perception agent identities, as they appear in the incident Owner and ModifiedBy fields.
   perception_agent_owners: {values: []}
+  # Incidents the shift handover counts but never names (Insider Risk, HR): their ids, usually from
+  # a query. Not listed: empty. Never null, which removes every handover skill that names incidents.
+  # See docs/profiles.md.

@@ -1,0 +1,23 @@
+cases:
+  - name: Every incident ever routed to purview is listed once, whatever the later rows say
+    expect: rows
+    count: 2
+    columns: [Value]
+    output:
+      - {Value: inc-p}
+      - {Value: inc-q}
+    rows:
+      SocIncidents_CL:
+        - {TimeGenerated: -60m, CorrelationId: inc-p, IncidentNumber: 701, Stage: dispatched, Decision: open, Responder: purview}
+        - {TimeGenerated: -50m, CorrelationId: inc-p, IncidentNumber: 701, Stage: opened, Responder: purview, TicketNumber: INC0010701}
+        - {TimeGenerated: -40m, CorrelationId: inc-q, IncidentNumber: 702, Stage: dispatched, Decision: open, Responder: Purview}
+        - {TimeGenerated: -30m, CorrelationId: inc-q, IncidentNumber: 702, Stage: dispatched, Decision: open, Responder: servicenow}
+        - {TimeGenerated: -20m, CorrelationId: inc-x, IncidentNumber: 703, Stage: opened, Responder: servicenow, TicketNumber: INC0010703}
+  - name: Other responders, rows with no responder and duplicate rows give no rows
+    expect: no_rows
+    rows:
+      SocIncidents_CL:
+        - {TimeGenerated: -60m, CorrelationId: inc-x, IncidentNumber: 703, Stage: opened, Responder: servicenow, TicketNumber: INC0010703}
+        - {TimeGenerated: -50m, CorrelationId: inc-y, IncidentNumber: 704, Stage: received}
+        - {TimeGenerated: -40m, CorrelationId: inc-z, IncidentNumber: 705, Stage: duplicate, Responder: purview}
+        - {TimeGenerated: -30m, CorrelationId: inc-w, IncidentNumber: 706, Stage: opened, Responder: purview-review, TicketNumber: INC0010706}

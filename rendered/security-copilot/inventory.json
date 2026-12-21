@@ -172,14 +172,14 @@
     "shift-handover": {
       "id": "shift-handover",
       "platform": "security-copilot",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "profile": "default",
       "dir": "rendered/security-copilot/shift-handover",
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "b35978d91831748769cd6568750cff389c7d258c32b8a46aa7ba207b1be513f7",
-        "BUILD-GUIDE.md": "904b58b91ae64854db54deb7b4ec6cdb5726ee9900e8160e7975eeb1ec27e8d6"
+        "AgentManifest.yaml": "f9d6492480fa20e29cd2bee5d91337b9c0fd4c72099831c0a5a9cf3b1e73c351",
+        "BUILD-GUIDE.md": "00a074e0fd30b404e675b7a7b2d490a150105fecfdb790815f3a9ee03ff9d9cd"
       },
       "skills": [
         "GetAgentHandledIncidents",
@@ -187,6 +187,7 @@
         "GetCaseQueue",
         "GetCasesBreachingSla",
         "GetClosedIncidents",
+        "GetConfidentialIncidentCounts",
         "GetIncidentQueue",
         "GetIncidentTicketStates",
         "GetIncidentsNeedingAttention",
@@ -205,6 +206,7 @@
         "GetAgentHandledIncidents": "Sentinel",
         "GetAlertVolume": "Sentinel",
         "GetClosedIncidents": "Sentinel",
+        "GetConfidentialIncidentCounts": "Sentinel",
         "GetIncidentQueue": "Sentinel",
         "GetIncidentsNeedingAttention": "Sentinel"
       }

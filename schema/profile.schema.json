@@ -270,7 +270,7 @@
       }
     },
     "lists": {
-      "description": "Reference lists, each rendered as a table with one column, Value. Omitted: the list's dataset adapter, if it has one. null: off. Or a Sentinel watchlist alias, literal values, or a query.",
+      "description": "Reference lists, each rendered as a table with one column, Value. Omitted: the list's dataset adapter, if it has one. null: off. Or a Sentinel watchlist alias, literal values, an adapter of datasets/<name>.yaml by name, or a query.",
       "type": "object",
       "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
       "additionalProperties": {
@@ -287,6 +287,18 @@
             "additionalProperties": false,
             "required": ["values"],
             "properties": {"values": {"type": "array", "items": {"type": ["string", "number"]}}}
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["adapter"],
+            "properties": {
+              "adapter": {
+                "description": "An adapter defined in datasets/<name>.yaml, such as a named integration (azure_soc_accelerator).",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              }
+            }
           },
           {
             "type": "object",

@@ -11,7 +11,8 @@ picks an adapter for each dataset the agents read:
   the adapter the backend order would have picked, else Sentinel).
 
 A reference list (`{{list:<name>}}`) is a one-column table, `Value`. The profile's `lists:` entry
-wins: `{watchlist: <alias>}` (Sentinel), `{values: [...]}` (a datatable, any target) or
+wins: `{watchlist: <alias>}` (Sentinel), `{values: [...]}` (a datatable, any target),
+`{adapter: <name>}` (an adapter of `datasets/<name>.yaml`, such as a named integration) or
 `{query: <kql>, target: <Target>}`; `null` is off. Without a profile entry a list resolves like a
 dataset from `datasets/<name>.yaml`.
 """
@@ -35,6 +36,7 @@ from .common import (
 
 DEFAULT_QUERY_TARGET = "Sentinel"
 WATCHLIST_TARGET = "Sentinel"
+LIST_ENTRY_FORMS = "expected null, {watchlist: ...}, {values: [...]}, {adapter: ...} or {query: ...}"
 
 
 @dataclass
@@ -229,7 +231,14 @@ def resolve_list(
         if entry is None:
             return Resolution("list", name, False, source="profile", reason="set to null in the profile")
         if not isinstance(entry, dict):
-            raise ScaError(f"{where}: expected null, {{watchlist: ...}}, {{values: [...]}} or {{query: ...}}")
+            raise ScaError(f"{where}: {LIST_ENTRY_FORMS}")
+        if "adapter" in entry:
+            backend = entry["adapter"]
+            ds = datasets.get(name)
+            adapter = ds.adapters.get(backend) if ds is not None else None
+            if not isinstance(adapter, dict):
+                raise ScaError(f"{where}: datasets/{name}.yaml has no {backend!r} adapter")
+            return _from_adapter("list", name, backend, adapter, view, where)
         if "watchlist" in entry:
             alias = str(entry["watchlist"]).replace("'", "")
             if target and target != WATCHLIST_TARGET:
@@ -270,7 +279,7 @@ def resolve_list(
                 expression=_parenthesise(str(query)),
                 source="profile query",
             )
-        raise ScaError(f"{where}: expected null, {{watchlist: ...}}, {{values: [...]}} or {{query: ...}}")
+        raise ScaError(f"{where}: {LIST_ENTRY_FORMS}")
     if name in datasets:
         return resolve_dataset(name, datasets, view, kind="list", target=target)
     raise ScaError(

@@ -1,0 +1,5 @@
+cases:
+  - name: The default list is empty
+    description: The organisation names its confidential incidents in its profile, usually with a query.
+    expect: no_rows
+    rows: {}

@@ -1,7 +1,10 @@
 // Open incidents whose ticket is not plainly open. An incident with no row in the ticket ledger
 // is not assessed: the ticketing system may never have seen it, so it is never "no ticket".
+// Confidential incidents are never named here: GetConfidentialIncidentCounts counts them.
+let confidential = {{list:confidential_incidents}};
 {{dataset:incidents}}
 | where Status in ("New", "Active")
+| where IncidentId !in (confidential)
 | project IncidentId, IncidentNumber, Title, Severity, Status, CreatedTime
 | join kind=leftouter (
     {{dataset:ticket_ledger}}

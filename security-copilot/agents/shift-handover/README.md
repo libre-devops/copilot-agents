@@ -3,9 +3,9 @@
 A triggered Security Copilot agent that writes the SOC shift handover: the open queue aged against
 your SLAs, the incidents that need a person (past or near SLA, High and unassigned, reopened), what
 closed and how it was classified, what Microsoft Perception agents handled, alert volume, case SLA
-state when cases are on, and tickets that are missing or out of step. Every
-figure cites the query it came from, and the report ends with a JSON block a Microsoft 365 agent
-can read.
+state when cases are on, and tickets that are missing or out of step. Confidential incidents,
+such as Insider Risk, are counted and never named. Every figure cites the query it came from, and
+the report ends with a JSON block a Microsoft 365 agent can read.
 
 It reads only. It never assigns, closes or changes an incident or a ticket.
 
@@ -24,6 +24,7 @@ It reads only. It never assigns, closes or changes an incident or a ticket.
 | `incidents`, list `perception_agent_owners` | GetAgentHandledIncidents | Perception's share is not assessed. |
 | `cases` (optional, off by default) | GetCaseQueue, GetCasesBreachingSla | Custom case statuses and case SLA are not assessed. They do not sync to incidents, so nothing else can report them. |
 | `ticket_ledger` (optional, off by default) | GetIncidentTicketStates | The Tickets section says not assessed. |
+| list `confidential_incidents` (empty by default) | Every skill above that reads `incidents`, and GetConfidentialIncidentCounts | Never set it to null: that removes every incident skill. |
 
 Agent sessions waiting for a person's input have no KQL source, so the handover always lists them
 as not assessed. Incident data reaches the workspace up to about 10 minutes late.
@@ -31,6 +32,26 @@ as not assessed. Incident data reaches the workspace up to about 10 minutes late
 An open incident the ticket ledger has no row for is reported as not assessed, never as "no
 ticket": the ticketing system may never have seen it. An empty queue is reported with its window,
 never as "all clear".
+
+## Confidential incidents
+
+A handover is read by the whole incoming shift and often pasted further, so it never names an
+incident whose details stay with the team that works it. The list `confidential_incidents` holds
+their ids. Every skill that names incidents leaves them out, and GetConfidentialIncidentCounts gives
+the report one line of counts: open, High, past SLA, and closed this shift.
+
+- The default profile's list is empty, so nothing changes until you fill it.
+- The `azure-soc-accelerator` profile lists every incident the accelerator ever routed to its
+  `purview` responder, whose tickets it titles "Confidential: ".
+- Your own profile can use any query that returns incident ids as `Value`. The `example` profile
+  uses incidents an automation rule tagged Confidential.
+
+If the list cannot be read (a missing table, a failing query), the incident skills fail with it.
+The report then says they were not assessed: it never names an incident it should not.
+
+Cases are not covered: no case links to its incident in KQL, so GetCasesBreachingSla can still
+list the title of a case about a confidential incident. If your confidential incidents reach
+Defender, leave `cases` off.
 
 ## Setup settings
 
@@ -57,7 +78,7 @@ Use a dedicated account with only the roles below, protected by Conditional Acce
 
 ## Cost
 
-One run a shift: five queries and one report. The schedule ships off (`cadence_seconds` 0); set
+One run a shift: up to nine queries and one report. The schedule ships off (`cadence_seconds` 0); set
 it per profile, for example 43200 seconds for twelve-hour shifts.
 
 No measured SCU figure exists for this agent. Plan with 2 to 6 SCUs a run, the planning figure for

@@ -454,6 +454,8 @@ datasets:
 lists:
   perception_agent_owners: {{values: [{", ".join(yaml_string(o) for o in owners)}]}}
   perception_triage_titles: {{values: [{", ".join(yaml_string(x) for x in titles)}]}}
+  # Incidents the shift handover counts but never names (Insider Risk, HR): not listed, so empty.
+  # Give a query that returns their ids as Value; never null. See docs/profiles.md.
 {block}""",
         encoding="utf-8",
     )

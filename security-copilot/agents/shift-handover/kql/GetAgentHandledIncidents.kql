@@ -1,9 +1,12 @@
 // Incidents changed during the shift that a Perception agent handled: the agent tag, or an agent
 // identity as owner or last modifier. Grouped by status and classification, so an agent's false
-// positive closures and its true positives left open for a person show apart.
+// positive closures and its true positives left open for a person show apart. Confidential
+// incidents are left out: GetConfidentialIncidentCounts counts them.
 let agents = {{list:perception_agent_owners}} | project Value = tolower(Value);
+let confidential = {{list:confidential_incidents}};
 {{dataset:incidents}}
 | where LastModifiedTime > ago({{ShiftHours}}h)
+| where IncidentId !in (confidential)
 | where TriagedByAgent == true or tolower(Owner) in (agents) or tolower(LastModifiedBy) in (agents)
 | summarize Incidents = count(), IncidentNumbers = make_list(IncidentNumber, 10)
     by Status, Classification

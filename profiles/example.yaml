@@ -102,6 +102,15 @@ lists:
     values: [Suspicious PowerShell command line]
   # The Perception Triage Agent runs here under one named identity.
   perception_agent_owners: {values: [Example Triage Agent]}
+  # Incidents an automation rule ever tagged Confidential: the shift handover counts them and
+  # never names them.
+  confidential_incidents:
+    target: Sentinel
+    query: |
+      SecurityIncident
+      | mv-expand Label = Labels
+      | where tostring(Label.labelName) == "Confidential"
+      | summarize by Value = IncidentName
   # A Sentinel watchlist, by alias.
   privileged_accounts: {watchlist: PrivilegedAccounts}
   # Literal values, rendered as a datatable.

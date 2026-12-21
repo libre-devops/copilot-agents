@@ -12,7 +12,7 @@
 
 [project]
 name = "copilot-agents"
-version = "1.0.0"
+version = "1.0.1"
 description = "Microsoft 365 Copilot and Microsoft Security Copilot agents as code, for any organisation."
 readme = "README.md"
 requires-python = ">=3.10"

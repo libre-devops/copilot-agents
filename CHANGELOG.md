@@ -4,6 +4,36 @@ All notable changes to this repository. Versions follow [Semantic Versioning](ht
 A release tag `vX.Y.Z` must match a dated section here and the version in `pyproject.toml`; the
 release workflow checks both.
 
+## [1.0.1] - 2026-12-21
+
+The shift handover keeps confidential incidents, such as Insider Risk, out of the report.
+
+### Added
+
+- The reference list `confidential_incidents`: the ids of incidents whose details stay with the
+  team that works them. Empty by default. Its `azure_soc_accelerator` adapter lists every incident
+  the accelerator ever routed to its `purview` responder, and the `azure-soc-accelerator` profile
+  turns it on. The `example` profile reads incidents tagged Confidential.
+- `shift-handover` 1.0.1: the skill GetConfidentialIncidentCounts gives the report one line of
+  counts (open, High, past SLA, closed this shift), and the other incident skills leave those
+  incidents out. The report's JSON block is version 1.2, with `confidential_open` and
+  `confidential_closed`. If the list cannot be read, the incident skills fail and the report says
+  not assessed, so a confidential incident is never named.
+- A profile can pick a list's adapter by name (`{adapter: ...}`), as it already could for a
+  dataset.
+
+### Verified offline
+
+- Every KQL skill and dataset adapter case in the Kusto emulator, for the `default` and
+  `azure-soc-accelerator` profiles, and the `example` profile's tag query.
+- The gate as in 1.0.0: schemas, store text rules, skill tests, a rebrand that still builds.
+
+### Not verified
+
+- As in 1.0.0: nothing was run in a tenant.
+- Defender cases have no incident id, so GetCasesBreachingSla can still name a case about a
+  confidential incident. Leave `cases` off where confidential incidents reach Defender.
+
 ## [1.0.0] - 2026-12-20
 
 The first release with both platforms: Microsoft 365 Copilot and Microsoft Security Copilot agents

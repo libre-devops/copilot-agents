@@ -1,6 +1,9 @@
 // The open incident queue by severity and status, aged against the SLA hours for each severity.
+// Confidential incidents are left out: GetConfidentialIncidentCounts counts them.
+let confidential = {{list:confidential_incidents}};
 {{dataset:incidents}}
 | where Status in ("New", "Active")
+| where IncidentId !in (confidential)
 | extend AgeHours = round((now() - CreatedTime) / 1h, 1)
 | extend SlaHours = case(Severity == "High", toreal("{{SlaHoursHigh}}"),
     Severity == "Medium", toreal("{{SlaHoursMedium}}"),

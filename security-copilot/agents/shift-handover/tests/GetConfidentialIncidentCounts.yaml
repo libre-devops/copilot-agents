@@ -1,0 +1,29 @@
+cases:
+  - name: Confidential incidents are counted open, High, past SLA and closed this shift
+    inputs: {ShiftHours: "12", SlaHoursHigh: "4", SlaHoursMedium: "24", SlaHoursLow: "72"}
+    expect: rows
+    count: 1
+    columns: [Open, OpenHigh, PastSla, ClosedThisShift]
+    output:
+      - {Open: 2, OpenHigh: 1, PastSla: 1, ClosedThisShift: 1}
+    rows:
+      incidents:
+        - {IncidentId: c1, IncidentNumber: 91, Title: Insider risk, Severity: High, Status: New, CreatedTime: -6h}
+        - {IncidentId: c2, IncidentNumber: 92, Title: Data loss, Severity: Medium, Status: Active, CreatedTime: -1h}
+        - {IncidentId: c3, IncidentNumber: 93, Title: Data loss, Severity: Low, Status: Closed, CreatedTime: -20h, ClosedTime: -2h}
+        - {IncidentId: c4, IncidentNumber: 94, Title: Insider risk, Severity: High, Status: Closed, CreatedTime: -40h, ClosedTime: -30h}
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: New, CreatedTime: -6h}
+      confidential_incidents:
+        - {Value: c1}
+        - {Value: c2}
+        - {Value: c3}
+        - {Value: c4}
+  - name: A confidential incident closed before the shift and other incidents give no row
+    inputs: {ShiftHours: "12", SlaHoursHigh: "4", SlaHoursMedium: "24", SlaHoursLow: "72"}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: c4, IncidentNumber: 94, Title: Insider risk, Severity: High, Status: Closed, CreatedTime: -40h, ClosedTime: -30h}
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: New, CreatedTime: -6h}
+      confidential_incidents:
+        - {Value: c4}

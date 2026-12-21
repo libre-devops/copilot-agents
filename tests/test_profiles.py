@@ -111,6 +111,7 @@ def test_schema_rejects(path: tuple[str, ...], value: object) -> None:
         ("lists", "vip_users", {"watchlist": "VipUsers"}),
         ("lists", "org_domains", {"values": ["example.com"]}),
         ("lists", "known_scanners", {"query": "datatable(Value: string) ['10.0.0.1']", "target": "Sentinel"}),
+        ("lists", "confidential_incidents", {"adapter": "azure_soc_accelerator"}),
     ],
 )
 def test_schema_accepts(section: str, name: str, entry: object) -> None:
@@ -165,3 +166,26 @@ def test_accelerator_adapter_matches_the_shared_body() -> None:
         "TicketNumber", "TicketUrl", "LastWorkflow", "LastRunId", "Failed", "TicketState",
     ):
         assert column in adapter["query"], column
+
+
+def test_accelerator_turns_on_the_confidential_list() -> None:
+    profile = load_raw("azure-soc-accelerator")
+    assert profile["lists"]["confidential_incidents"] == {"adapter": "azure_soc_accelerator"}
+    # Not listed in the default profile: the dataset file's empty list. Never null, which would
+    # remove every shift handover skill that names incidents.
+    for name in TRACKED:
+        assert (load_raw(name).get("lists") or {}).get("confidential_incidents", "unset") is not None, name
+
+
+def test_both_accelerator_adapters_declare_the_same_table() -> None:
+    """The emulator keeps one declaration per table, so the two must not drift apart."""
+    ledger = REPO / "datasets" / "ticket_ledger.yaml"
+    confidential = REPO / "datasets" / "confidential_incidents.yaml"
+    if not (ledger.is_file() and confidential.is_file()):
+        pytest.skip("the accelerator datasets are not in this checkout")
+
+    def table(path: Path) -> list[dict]:
+        adapter = yaml.safe_load(path.read_text(encoding="utf-8"))["adapters"]["azure_soc_accelerator"]
+        return adapter["tables"]["SocIncidents_CL"]
+
+    assert table(confidential) == table(ledger)

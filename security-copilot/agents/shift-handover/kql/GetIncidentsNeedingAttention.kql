@@ -1,6 +1,9 @@
 // Open incidents a person must look at: past or near their SLA, High and unassigned, or reopened.
+// Confidential incidents are never named here: GetConfidentialIncidentCounts counts them.
+let confidential = {{list:confidential_incidents}};
 {{dataset:incidents}}
 | where Status in ("New", "Active")
+| where IncidentId !in (confidential)
 | extend AgeHours = round((now() - CreatedTime) / 1h, 1)
 | extend SlaHours = case(Severity == "High", toreal("{{SlaHoursHigh}}"),
     Severity == "Medium", toreal("{{SlaHoursMedium}}"),

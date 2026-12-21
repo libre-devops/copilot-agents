@@ -38,3 +38,18 @@ cases:
         - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: New, CreatedTime: -3h}
       ticket_ledger:
         - {CorrelationId: i1, TicketState: open, TicketNumber: INC1}
+  - name: A confidential incident whose ticket failed is never listed
+    expect: rows
+    count: 1
+    columns: [IncidentId, TicketState]
+    output:
+      - {IncidentId: i2, TicketState: failed}
+    rows:
+      incidents:
+        - {IncidentId: i2, IncidentNumber: 2, Title: B, Severity: High, Status: New, CreatedTime: -3h}
+        - {IncidentId: c1, IncidentNumber: 91, Title: Insider risk, Severity: High, Status: New, CreatedTime: -3h}
+      ticket_ledger:
+        - {CorrelationId: i2, TicketState: failed, TicketReason: Responder did not finish in 30 minutes}
+        - {CorrelationId: c1, TicketState: failed, TicketReason: Responder did not finish in 30 minutes}
+      confidential_incidents:
+        - {Value: c1}

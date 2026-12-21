@@ -1,6 +1,9 @@
-// Incidents closed during the shift, grouped by how they were classified.
+// Incidents closed during the shift, grouped by how they were classified. Confidential incidents
+// are left out: GetConfidentialIncidentCounts counts them.
+let confidential = {{list:confidential_incidents}};
 {{dataset:incidents}}
 | where Status == "Closed" and ClosedTime > ago({{ShiftHours}}h)
+| where IncidentId !in (confidential)
 | summarize Closed = count(), IncidentNumbers = make_list(IncidentNumber, 10),
     SampleTitles = make_set(Title, 5)
     by Classification, ClassificationReason

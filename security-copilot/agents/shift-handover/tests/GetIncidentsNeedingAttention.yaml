@@ -21,3 +21,24 @@ cases:
       incidents:
         - {IncidentId: i3, IncidentNumber: 3, Title: C, Severity: Medium, Status: Active, CreatedTime: -1h, Owner: ash@contoso.com}
         - {IncidentId: i6, IncidentNumber: 6, Title: F, Severity: High, Status: Active, CreatedTime: -30m, Owner: ash@contoso.com}
+  - name: A confidential incident past its SLA is never listed
+    inputs: {SlaHoursHigh: "4", SlaHoursMedium: "24", SlaHoursLow: "72"}
+    expect: rows
+    count: 1
+    columns: [IncidentId, IncidentNumber]
+    output:
+      - {IncidentId: i1, IncidentNumber: 1}
+    rows:
+      incidents:
+        - {IncidentId: i1, IncidentNumber: 1, Title: A, Severity: High, Status: New, CreatedTime: -6h}
+        - {IncidentId: c1, IncidentNumber: 91, Title: Insider risk, Severity: High, Status: New, CreatedTime: -6h}
+      confidential_incidents:
+        - {Value: c1}
+  - name: Only confidential incidents need attention, so none is listed
+    inputs: {SlaHoursHigh: "4", SlaHoursMedium: "24", SlaHoursLow: "72"}
+    expect: no_rows
+    rows:
+      incidents:
+        - {IncidentId: c1, IncidentNumber: 91, Title: Insider risk, Severity: High, Status: New, CreatedTime: -6h}
+      confidential_incidents:
+        - {Value: c1}
