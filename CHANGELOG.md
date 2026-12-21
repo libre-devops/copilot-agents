@@ -4,6 +4,33 @@ All notable changes to this repository. Versions follow [Semantic Versioning](ht
 A release tag `vX.Y.Z` must match a dated section here and the version in `pyproject.toml`; the
 release workflow checks both.
 
+## [1.0.3] - 2026-12-22
+
+The accelerator's confidential flag decides which incidents the shift handover keeps to counts.
+
+### Changed
+
+- The `confidential_incidents` list's `azure_soc_accelerator` adapter reads the accelerator's new
+  `Confidential` column on `SocIncidents_CL`: an incident with any row marked Confidential is listed.
+  That covers every responder marked confidential in the accelerator's Terraform, and an incident
+  that sync later finds a confidential alert on. An incident routed to `purview` still counts, so
+  rows from before the column, and tables without it, read as before. `shift-handover` 1.0.3.
+
+### Verified offline
+
+- New adapter cases: any row marked Confidential lists the incident whatever its responder; false,
+  null, duplicate rows and rows with no incident id do not. A table without the column lists only
+  `purview` incidents (run once in the Kusto emulator).
+- Every KQL skill and dataset adapter case in the Kusto emulator, for the `default` and
+  `azure-soc-accelerator` profiles.
+- The gate as in 1.0.0.
+
+### Not verified
+
+- As in 1.0.1: nothing was run in a tenant, and Defender cases have no incident id. The
+  accelerator's column (azure-soc-accelerator 8f1c539) was built and tested offline too; neither
+  side has run it live.
+
 ## [1.0.2] - 2026-12-21
 
 Agents leave out an incident someone deleted in Sentinel.

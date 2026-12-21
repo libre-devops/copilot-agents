@@ -165,7 +165,8 @@ table to test a name against. See
 Risk. The shift handover counts them and never names them. Leave it out for an empty list; never
 set it to `null`, which removes every handover skill that names incidents. Incident ids are not
 known in advance, so the list comes from a query. The `azure-soc-accelerator` profile reads every
-incident routed to the accelerator's `purview` responder:
+incident the accelerator marked `Confidential` on any row, and every incident routed to its
+`purview` responder:
 
 ```yaml
 lists:

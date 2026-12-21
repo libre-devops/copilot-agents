@@ -1,4 +1,4 @@
-# Generated from security-copilot/agents/shift-handover/agent.yaml (version 1.0.2) for profile default. Do not edit: change the source and render again.
+# Generated from security-copilot/agents/shift-handover/agent.yaml (version 1.0.3) for profile default. Do not edit: change the source and render again.
 Descriptor:
   Name: LibreDevOpsShiftHandover
   DisplayName: Shift Handover

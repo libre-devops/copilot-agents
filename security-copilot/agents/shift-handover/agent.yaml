@@ -1,6 +1,6 @@
 # Shift handover: one triggered run per shift, no fetch skill, so the process skill runs once.
 # Shape: https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest
-version: 1.0.2
+version: 1.0.3
 
 Descriptor:
   Name: "{{profile.security_copilot.descriptor_prefix}}ShiftHandover"

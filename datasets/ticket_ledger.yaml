@@ -54,6 +54,7 @@ adapters:
         - {name: Workflow, type: string}
         - {name: RunId, type: string}
         - {name: Detail, type: string}
+        - {name: Confidential, type: bool}
     query: |
       SocIncidents_CL
       // A row with no CorrelationId (the sweep's row for a whole run) is about no one incident.

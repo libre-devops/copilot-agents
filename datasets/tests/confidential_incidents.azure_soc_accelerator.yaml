@@ -13,10 +13,28 @@ cases:
         - {TimeGenerated: -40m, CorrelationId: inc-q, IncidentNumber: 702, Stage: dispatched, Decision: open, Responder: Purview}
         - {TimeGenerated: -30m, CorrelationId: inc-q, IncidentNumber: 702, Stage: dispatched, Decision: open, Responder: servicenow}
         - {TimeGenerated: -20m, CorrelationId: inc-x, IncidentNumber: 703, Stage: opened, Responder: servicenow, TicketNumber: INC0010703}
-  - name: Other responders, rows with no responder and duplicate rows give no rows
+  - name: An incident with any row marked Confidential is listed, whatever its responder
+    expect: rows
+    count: 2
+    columns: [Value]
+    output:
+      - {Value: inc-c}
+      - {Value: inc-d}
+    rows:
+      SocIncidents_CL:
+        - {TimeGenerated: -60m, CorrelationId: inc-c, IncidentNumber: 711, Stage: dispatched, Decision: open, Responder: servicenow, Confidential: false}
+        - {TimeGenerated: -50m, CorrelationId: inc-c, IncidentNumber: 711, Stage: noted, Decision: sync, Responder: sync, TicketNumber: INC0010711, Confidential: true}
+        - {TimeGenerated: -40m, CorrelationId: inc-c, IncidentNumber: 711, Stage: noted, Decision: sync, Responder: sync, TicketNumber: INC0010711, Confidential: false}
+        - {TimeGenerated: -40m, CorrelationId: inc-d, IncidentNumber: 712, Stage: dispatched, Decision: open, Responder: hr-cases, Confidential: true}
+        - {TimeGenerated: -30m, CorrelationId: inc-e, IncidentNumber: 713, Stage: opened, Responder: servicenow, TicketNumber: INC0010713, Confidential: false}
+        - {TimeGenerated: -20m, CorrelationId: inc-n, IncidentNumber: 714, Stage: opened, Responder: servicenow, TicketNumber: INC0010714}
+  - name: Other responders, no responder, not marked Confidential, duplicate rows and no incident id give no rows
     expect: no_rows
     rows:
       SocIncidents_CL:
+        - {TimeGenerated: -70m, CorrelationId: inc-v, IncidentNumber: 707, Stage: opened, Responder: servicenow, TicketNumber: INC0010707, Confidential: false}
+        - {TimeGenerated: -65m, CorrelationId: inc-u, IncidentNumber: 708, Stage: duplicate, Responder: hr-cases, Confidential: true}
+        - {TimeGenerated: -62m, CorrelationId: '', Stage: failed, Workflow: sweep, Confidential: true}
         - {TimeGenerated: -60m, CorrelationId: inc-x, IncidentNumber: 703, Stage: opened, Responder: servicenow, TicketNumber: INC0010703}
         - {TimeGenerated: -50m, CorrelationId: inc-y, IncidentNumber: 704, Stage: received}
         - {TimeGenerated: -40m, CorrelationId: inc-z, IncidentNumber: 705, Stage: duplicate, Responder: purview}

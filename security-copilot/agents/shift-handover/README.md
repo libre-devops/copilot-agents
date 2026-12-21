@@ -41,8 +41,10 @@ their ids. Every skill that names incidents leaves them out, and GetConfidential
 the report one line of counts: open, High, past SLA, and closed this shift.
 
 - The default profile's list is empty, so nothing changes until you fill it.
-- The `azure-soc-accelerator` profile lists every incident the accelerator ever routed to its
-  `purview` responder, whose tickets it titles "Confidential: ".
+- The `azure-soc-accelerator` profile lists every incident with a row the accelerator marked
+  `Confidential`: one routed to a responder marked confidential in its Terraform (`purview` by
+  default), or one sync later found a confidential alert on. Rows from before that column existed
+  count when they name `purview`.
 - Your own profile can use any query that returns incident ids as `Value`. The `example` profile
   uses incidents an automation rule tagged Confidential.
 

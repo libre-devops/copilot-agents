@@ -172,14 +172,14 @@
     "shift-handover": {
       "id": "shift-handover",
       "platform": "security-copilot",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "profile": "default",
       "dir": "rendered/security-copilot/shift-handover",
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "de88914ec33ec023abcbe06e636fdfd3dc90e75b8c998c1aaed29164fc3742e1",
-        "BUILD-GUIDE.md": "e29c88c333c2e794ef69dc6b349e6f7bd63834f05ee0a288b727f5bdd875edf6"
+        "AgentManifest.yaml": "42a8ee5735b47846c787961048a537a04f19ab3fa78ffa56604b3cf1535bb40c",
+        "BUILD-GUIDE.md": "386571c317e2e5e1fec1cd7adf5a8fd46f678af91ad721c50bf04ddeb511860f"
       },
       "skills": [
         "GetAgentHandledIncidents",

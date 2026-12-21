@@ -1,11 +1,11 @@
 # Shift Handover: build guide
 
-Generated from `security-copilot/agents/shift-handover/agent.yaml` (version 1.0.2) for profile `default`. Do not edit: change the source and render again.
+Generated from `security-copilot/agents/shift-handover/agent.yaml` (version 1.0.3) for profile `default`. Do not edit: change the source and render again.
 
 ## Upload
 
 1. Open Security Copilot at https://securitycopilot.microsoft.com.
-2. Go to **Sources**, **Manage plugins**, **Custom**, **Upload plugin**, and upload `AgentManifest.yaml` (or `dist/default/security-copilot/shift-handover-1.0.2.yaml`). The **Build** page's **Upload a YAML manifest** card takes the same file.
+2. Go to **Sources**, **Manage plugins**, **Custom**, **Upload plugin**, and upload `AgentManifest.yaml` (or `dist/default/security-copilot/shift-handover-1.0.3.yaml`). The **Build** page's **Upload a YAML manifest** card takes the same file.
    A Contributor can upload only when an Owner allows Owners and Contributors to add custom plugins.
 3. Set the agent up under **Active agents**: enter the settings below and choose the account it runs as.
 

@@ -99,7 +99,7 @@ datasets:
 lists:
   perception_triage_titles: {values: []}
   perception_agent_owners: {values: []}
-  # Every incident the accelerator ever routed to its purview responder (Insider Risk and data loss,
-  # whose tickets it titles "Confidential: "). The shift handover counts them and never names them.
-  # For other responders too, replace this with your own query on SocIncidents_CL.
+  # Every incident with a row the accelerator marked Confidential (a responder marked confidential
+  # in its Terraform, purview by default, or a confidential alert found later), and every incident
+  # routed to purview. The shift handover counts them and never names them.
   confidential_incidents: {adapter: azure_soc_accelerator}

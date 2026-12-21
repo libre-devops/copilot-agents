@@ -3,9 +3,11 @@ description: >-
   Reference list. The ids (IncidentId, the Sentinel incident's resource name) of incidents whose
   details stay with the team that works them, such as Insider Risk and other HR matters. The shift
   handover counts them and never names them: no number, title, owner or link. Empty by default. The
-  azure_soc_accelerator adapter lists every incident the accelerator ever routed to its purview
-  responder, whose tickets it titles "Confidential: ". To choose by something else (a tag, a
-  product, other responders), give the profile your own query with target Sentinel. Never set it
+  azure_soc_accelerator adapter lists every incident with a row the accelerator marked
+  Confidential (a responder marked confidential in its Terraform, purview by default, or a
+  confidential alert sync found later), and every incident routed to its purview responder. To
+  choose by something else (a tag, a product), give the profile your own query with target
+  Sentinel. Never set it
   to null: every handover skill that names incidents reads it, so null removes them all. If the
   list cannot be read those skills fail, and the handover reports them as not assessed rather than
   name an incident it should not.
@@ -21,9 +23,11 @@ adapters:
   azure_soc_accelerator:
     target: Sentinel
     description: >-
-      Every incident with a row whose Responder is purview, at any time, so an incident routed to
-      Purview stays confidential if a later row names another responder. Rows of Stage duplicate
-      say nothing about the incident and are skipped. The table is declared as in ticket_ledger.
+      Every incident with any row marked Confidential or naming the purview responder, at any
+      time, so an incident stays confidential whatever its later rows say. Rows written before the
+      Confidential column existed hold null, and a table without it reads as false, so purview
+      still counts on them. Rows of Stage duplicate say nothing about the incident and are skipped.
+      The table is declared as in ticket_ledger.
     tables:
       SocIncidents_CL:
         - {name: TimeGenerated, type: datetime}
@@ -44,7 +48,9 @@ adapters:
         - {name: Workflow, type: string}
         - {name: RunId, type: string}
         - {name: Detail, type: string}
+        - {name: Confidential, type: bool}
     query: |
       SocIncidents_CL
-      | where Stage != "duplicate" and Responder =~ "purview"
+      | where Stage != "duplicate" and isnotempty(CorrelationId)
+      | where column_ifexists("Confidential", false) == true or Responder =~ "purview"
       | summarize by Value = CorrelationId
