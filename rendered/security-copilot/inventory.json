@@ -4,14 +4,14 @@
     "detection-triage": {
       "id": "detection-triage",
       "platform": "security-copilot",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "profile": "default",
       "dir": "rendered/security-copilot/detection-triage",
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "bb71bd33e85df90302af46cf2265f4af6530e4cd7b44d62764a73679e519075a",
-        "BUILD-GUIDE.md": "beeab9d1d3247f883ae6789b31f9ecfe044a4798d229658a6548d4e090a24462"
+        "AgentManifest.yaml": "7121cc5d752ed24a7ad7d354e9fdad81c6e379d34aacc0e45c58ed0227a14e5a",
+        "BUILD-GUIDE.md": "6c042350ba07c9cfa47ff932d0986fa005e6d7e40d79be63df4c0da4b3639c60"
       },
       "skills": [
         "CheckHandledElsewhere",
@@ -51,14 +51,14 @@
     "detection-triage-chat": {
       "id": "detection-triage-chat",
       "platform": "security-copilot",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "profile": "default",
       "dir": "rendered/security-copilot/detection-triage-chat",
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "33f5b58c29b70faf179af4815c6f15f2e86f6c0082d76d3a72eddcd71e31a908",
-        "BUILD-GUIDE.md": "0e3079580ae6ec56540f702c401408f3461fae1481001de48f51e4f7d96f0962"
+        "AgentManifest.yaml": "8fb30581ee1e29c73610d3dd4999193abb158f0afa4dee034c7b6c3b666764c7",
+        "BUILD-GUIDE.md": "618436ad8f15385294a2c531ba11315dbae1a03bf1c8596f6ad9c5f1e1e1fa5d"
       },
       "skills": [
         "AskDetectionTriage",
@@ -98,14 +98,14 @@
     "detection-tuning": {
       "id": "detection-tuning",
       "platform": "security-copilot",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "profile": "default",
       "dir": "rendered/security-copilot/detection-tuning",
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "c53af4048ff9d4dd44227b1a7a2d05145284a587be60dee5adc6e401134ad52b",
-        "BUILD-GUIDE.md": "62d456f3d40ab7f4af9c4f89f2c07377c06abb2453a05dcb9bd7a7a036234625"
+        "AgentManifest.yaml": "8da6d79c68fedf11d1aa008d589c0117eb6bfecacef76e6e21539aaeb20ed512",
+        "BUILD-GUIDE.md": "c46dcfadd20ebf349c14ba811a5f034f683f3002e3cc87151c1381273d74f47e"
       },
       "skills": [
         "GetAlertVolumeByRule",
@@ -172,14 +172,14 @@
     "shift-handover": {
       "id": "shift-handover",
       "platform": "security-copilot",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "profile": "default",
       "dir": "rendered/security-copilot/shift-handover",
       "test_mode": false,
       "status": "rendered",
       "files": {
-        "AgentManifest.yaml": "f9d6492480fa20e29cd2bee5d91337b9c0fd4c72099831c0a5a9cf3b1e73c351",
-        "BUILD-GUIDE.md": "00a074e0fd30b404e675b7a7b2d490a150105fecfdb790815f3a9ee03ff9d9cd"
+        "AgentManifest.yaml": "de88914ec33ec023abcbe06e636fdfd3dc90e75b8c998c1aaed29164fc3742e1",
+        "BUILD-GUIDE.md": "e29c88c333c2e794ef69dc6b349e6f7bd63834f05ee0a288b727f5bdd875edf6"
       },
       "skills": [
         "GetAgentHandledIncidents",

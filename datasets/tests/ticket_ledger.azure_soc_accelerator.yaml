@@ -799,6 +799,194 @@ cases:
   - CorrelationId
   - TicketState
   - TicketReason
+- name: The sweep's failed row under an incident gives failed; its row for a whole run gives none
+  expect: rows
+  count: 1
+  output:
+  - CorrelationId: inc-a
+    Stage: failed
+    Failed: true
+    TicketState: failed
+    TicketReason: 'The sweep could not run the dispatcher on the incident (404): NotFound'
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -300m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--300m
+      Decision: open
+    - TimeGenerated: -299m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: failed
+      Workflow: dispatcher
+      RunId: run-failed--299m
+      Decision: open
+      Detail: 'Responder did not finish in 30 minutes'
+    - TimeGenerated: -260m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: ''
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: redriven
+      Workflow: sweep
+      RunId: run-redriven--260m
+      Detail: 'Redriven by the sweep'
+    - TimeGenerated: -200m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: ''
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: redriven
+      Workflow: sweep
+      RunId: run-redriven--200m
+      Detail: 'Redriven by the sweep (try 2)'
+    - TimeGenerated: -120m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: ''
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: failed
+      Workflow: sweep
+      RunId: run-failed--120m
+      Detail: 'The sweep could not run the dispatcher on the incident (404): NotFound'
+    - TimeGenerated: -119m
+      CorrelationId: ''
+      IncidentTitle: ''
+      Stage: failed
+      Workflow: sweep
+      RunId: run-failed--119m
+      Detail: '1 of 1 incidents could not be run through the dispatcher. The first was incident 501.'
+  columns:
+  - CorrelationId
+  - Stage
+  - Failed
+  - TicketState
+  - TicketReason
+- name: A ticket carried on in a new one gives the new number, and a second opened row is one incident
+  expect: rows
+  count: 1
+  output:
+  - CorrelationId: inc-a
+    Stage: noted
+    TicketState: open
+    TicketId: sys-2
+    TicketNumber: INC0010002
+    TicketUrl: https://example.service-now.com/inc/2
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -300m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--300m
+      Decision: open
+    - TimeGenerated: -299m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--299m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -298m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--298m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+    - TimeGenerated: -280m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--280m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+    - TimeGenerated: -200m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: closed
+      Workflow: sync
+      RunId: run-closed--200m
+      Decision: sync
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+      Detail: 'Closed as resolved, not merged into another incident.'
+    - TimeGenerated: -20m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: noted
+      Workflow: sync
+      RunId: run-noted--20m
+      Decision: sync
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-2
+      TicketNumber: INC0010002
+      TicketUrl: https://example.service-now.com/inc/2
+      Detail: 'INC0010001 could not be reopened, so the incident carries on in INC0010002.'
+  columns:
+  - CorrelationId
+  - Stage
+  - TicketState
+  - TicketId
+  - TicketNumber
+  - TicketUrl
 - name: An empty table (the platform stack made it, no SOAR runs) gives no rows
   expect: no_rows
   rows:

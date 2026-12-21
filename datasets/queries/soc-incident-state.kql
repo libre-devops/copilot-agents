@@ -2,7 +2,8 @@
 // Contract: copilot-research/contract-soc-incident-state.md. Rows of Stage "duplicate" mean
 // another run held the incident and say nothing about it, so every part skips them.
 SocIncidents_CL
-| where Stage != "duplicate"
+// A row with no CorrelationId (the sweep's row for a whole run) is about no one incident.
+| where Stage != "duplicate" and isnotempty(CorrelationId)
 | summarize arg_max(TimeGenerated, IncidentNumber, ProviderIncidentId, IncidentTitle, Severity,
     Status, Stage, Workflow, RunId), Steps = count() by CorrelationId
 // Decision and Responder: the latest row where each is set.

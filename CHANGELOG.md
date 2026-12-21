@@ -4,6 +4,32 @@ All notable changes to this repository. Versions follow [Semantic Versioning](ht
 A release tag `vX.Y.Z` must match a dated section here and the version in `pyproject.toml`; the
 release workflow checks both.
 
+## [1.0.2] - 2026-12-21
+
+Agents leave out an incident someone deleted in Sentinel.
+
+### Fixed
+
+- The `incidents` dataset's Sentinel adapter drops an incident whose last row has the status
+  Deleted, as a deleted incident's last `SecurityIncident` row has (seen in a live workspace).
+  Before, it read as one more status: the triage gate could answer go ahead on an alert whose
+  incident was deleted, and the shift handover could list it among agent-handled incidents.
+  `detection-triage`, `detection-triage-chat` and `detection-tuning` 1.0.1, `shift-handover` 1.0.2.
+- The `ticket_ledger` adapter for the accelerator skips a row with no CorrelationId, such as the
+  accelerator sweep's row for a whole run, so the ledger keeps one row per incident.
+
+### Verified offline
+
+- New adapter cases: a deleted incident, the sweep's failed rows, repeated redriven rows, a second
+  opened row for one ticket, and a ticket carried on in a new one.
+- Every KQL skill and dataset adapter case in the Kusto emulator, for the `default` and
+  `azure-soc-accelerator` profiles.
+- The gate as in 1.0.0.
+
+### Not verified
+
+- As in 1.0.1: nothing was run in a tenant, and Defender cases have no incident id.
+
 ## [1.0.1] - 2026-12-21
 
 The shift handover keeps confidential incidents, such as Insider Risk, out of the report.

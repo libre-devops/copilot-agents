@@ -37,8 +37,9 @@ adapters:
     query: |
       SecurityIncident
       | summarize arg_max(TimeGenerated, *) by IncidentName
-      // A deleted incident keeps stale rows with no status, title or link.
-      | where isnotempty(Status) and isnotempty(Title) and isnotempty(IncidentUrl)
+      // A deleted incident's last row has the status Deleted, or no status, title or link. Either
+      // way it is left out: Sentinel no longer has it.
+      | where isnotempty(Status) and Status != "Deleted" and isnotempty(Title) and isnotempty(IncidentUrl)
       | mv-apply Rule = RelatedAnalyticRuleIds to typeof(string) on (
           summarize RuleIds = make_list_if(tolower(tostring(split(Rule, "/")[-1])), isnotempty(Rule))
         )

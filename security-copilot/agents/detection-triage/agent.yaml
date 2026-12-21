@@ -1,7 +1,7 @@
 # Detection triage, the triggered agent. A manifest holds one AgentDefinition, so the chat agent
 # that shares these skills is its own manifest: ../detection-triage-chat/agent.yaml.
 # Shape: https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest
-version: 1.0.0
+version: 1.0.1
 
 Descriptor:
   Name: "{{profile.security_copilot.descriptor_prefix}}DetectionTriage"

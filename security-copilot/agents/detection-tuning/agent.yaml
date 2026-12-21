@@ -1,7 +1,7 @@
 # Detection tuning: a weekly read of which of the organisation's rules are noisy, silent or failing,
 # for the detection engineer who owns them. No fetch skill, so the process skill runs once a run.
 # Shape: https://learn.microsoft.com/en-us/copilot/security/developer/agent-manifest
-version: 1.0.0
+version: 1.0.1
 
 Descriptor:
   Name: "{{profile.security_copilot.descriptor_prefix}}DetectionTuning"

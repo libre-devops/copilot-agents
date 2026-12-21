@@ -14,6 +14,12 @@ cases:
     rows:
       SecurityIncident:
         - {TimeGenerated: -1h, IncidentName: 7c1d0a52-0002, IncidentNumber: 102, Title: Deleted incident, Severity: High}
+  - name: A deleted incident whose last row has the status Deleted is dropped
+    expect: no_rows
+    rows:
+      SecurityIncident:
+        - {TimeGenerated: -2h, IncidentName: 7c1d0a52-0005, IncidentNumber: 105, Title: Test incident, Severity: Low, Status: Active, IncidentUrl: "https://portal.azure.com/#incident/105", CreatedTime: -3h, AlertIds: ["a5"]}
+        - {TimeGenerated: -1h, IncidentName: 7c1d0a52-0005, IncidentNumber: 105, Title: Test incident, Severity: Low, Status: Deleted, IncidentUrl: "https://portal.azure.com/#incident/105", CreatedTime: -3h, AlertIds: ["a5"]}
   - name: The Triage Agent's tag marks the incident as triaged by an agent
     expect: rows
     count: 1

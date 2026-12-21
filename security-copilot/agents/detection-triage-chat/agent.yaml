@@ -1,7 +1,7 @@
 # Detection triage, the chat agent. It shares the triggered agent's skills and SOP lookup
 # (../detection-triage), split into its own manifest because a manifest holds one AgentDefinition.
 # Interactive shape: https://learn.microsoft.com/en-us/copilot/security/developer/build-interactive-agents
-version: 1.0.0
+version: 1.0.1
 
 Descriptor:
   Name: "{{profile.security_copilot.descriptor_prefix}}DetectionTriageChat"
