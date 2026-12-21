@@ -987,6 +987,248 @@ cases:
   - TicketId
   - TicketNumber
   - TicketUrl
+- name: A held row (the ticket system refused to close) leaves the ticket open and is no failure
+  expect: rows
+  count: 1
+  output:
+  - CorrelationId: inc-a
+    Stage: held
+    Failed: false
+    TicketState: open
+    TicketNumber: INC0010001
+    TicketReason: ''
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -300m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--300m
+      Decision: open
+    - TimeGenerated: -299m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--299m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -298m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--298m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+    - TimeGenerated: -60m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: Closed
+      ProviderIncidentId: '88'
+      Stage: held
+      Workflow: sync
+      RunId: run-held--60m
+      Decision: sync
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+      Detail: 'The ticket could not be closed, and was told so. State change not allowed'
+    - TimeGenerated: -20m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: Closed
+      ProviderIncidentId: '88'
+      Stage: held
+      Workflow: sync
+      RunId: run-held--20m
+      Decision: sync
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+      Detail: 'The ticket still could not be closed. State change not allowed'
+  columns:
+  - CorrelationId
+  - Stage
+  - Failed
+  - TicketState
+  - TicketNumber
+  - TicketReason
+- name: A deleted row leaves the ticket open, for a person to close
+  expect: rows
+  count: 1
+  output:
+  - CorrelationId: inc-a
+    Stage: deleted
+    Decision: deleted
+    Failed: false
+    TicketState: open
+    TicketNumber: INC0010001
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -300m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--300m
+      Decision: open
+    - TimeGenerated: -299m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--299m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -298m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--298m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+    - TimeGenerated: -20m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: Deleted
+      ProviderIncidentId: '88'
+      Stage: deleted
+      Workflow: sync
+      RunId: run-deleted--20m
+      Decision: deleted
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+      Detail: 'The incident was deleted in Microsoft Sentinel, and its ticket was told'
+  columns:
+  - CorrelationId
+  - Stage
+  - Decision
+  - Failed
+  - TicketState
+  - TicketNumber
+- name: A closed row whose comment was kept off as confidential gives closed, not merged
+  expect: rows
+  count: 1
+  output:
+  - CorrelationId: inc-a
+    Stage: closed
+    Failed: false
+    TicketState: closed
+    TicketNumber: INC0010001
+    TicketReason: ''
+  rows:
+    SocIncidents_CL:
+    - TimeGenerated: -300m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: received
+      Workflow: dispatcher
+      RunId: run-received--300m
+      Decision: open
+    - TimeGenerated: -299m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: dispatched
+      Workflow: dispatcher
+      RunId: run-dispatched--299m
+      Decision: open
+      Responder: servicenow
+    - TimeGenerated: -298m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: New
+      ProviderIncidentId: '88'
+      Stage: opened
+      Workflow: responder-servicenow
+      RunId: run-opened--298m
+      Decision: open
+      Responder: servicenow
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+    - TimeGenerated: -20m
+      CorrelationId: inc-a
+      IncidentNumber: 501
+      IncidentTitle: Encoded PowerShell from Word
+      Severity: High
+      Status: Closed
+      ProviderIncidentId: '88'
+      Stage: closed
+      Workflow: sync
+      RunId: run-closed--20m
+      Decision: sync
+      Responder: sync
+      TicketSystem: ServiceNow
+      TicketId: sys-1
+      TicketNumber: INC0010001
+      TicketUrl: https://example.service-now.com/inc/1
+      Detail: 'The closing comment was kept off the ticket, because the incident holds a confidential alert. Closed as resolved.'
+  columns:
+  - CorrelationId
+  - Stage
+  - Failed
+  - TicketState
+  - TicketNumber
+  - TicketReason
 - name: An empty table (the platform stack made it, no SOAR runs) gives no rows
   expect: no_rows
   rows:

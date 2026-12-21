@@ -21,7 +21,8 @@ Agents leave out an incident someone deleted in Sentinel.
 ### Verified offline
 
 - New adapter cases: a deleted incident, the sweep's failed rows, repeated redriven rows, a second
-  opened row for one ticket, and a ticket carried on in a new one.
+  opened row for one ticket, a ticket carried on in a new one, and the accelerator's coming `held`
+  and `deleted` rows and confidential closing comment (the ticket reads open, open and closed).
 - Every KQL skill and dataset adapter case in the Kusto emulator, for the `default` and
   `azure-soc-accelerator` profiles.
 - The gate as in 1.0.0.
