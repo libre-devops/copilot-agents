@@ -12,12 +12,15 @@ import yaml
 PLATFORM = "security-copilot"
 AGENTS_DIR = Path("security-copilot") / "agents"
 SOP_DIR = Path("security-copilot") / "sop"
+PROMPTBOOKS_DIR = Path("security-copilot") / "promptbooks"
+PROMPTBOOKS_OUT = "promptbooks"  # beside the agent folders in a rendered tree, so never an agent id
 DATASETS_DIR = Path("datasets")
 DATASET_TESTS_DIR = DATASETS_DIR / "tests"
 SCHEMA_DIR = Path("schema")
 MANIFEST_SCHEMA = SCHEMA_DIR / "security-copilot-manifest.schema.json"
 DATASET_SCHEMA = SCHEMA_DIR / "dataset.schema.json"
 KQL_TESTS_SCHEMA = SCHEMA_DIR / "kql-tests.schema.json"
+PROMPTBOOK_SCHEMA = SCHEMA_DIR / "promptbook.schema.json"
 PROFILE_SCHEMA = SCHEMA_DIR / "profile.schema.json"
 DEFAULT_PROFILE = "default"
 MANIFEST_NAME = "AgentManifest.yaml"

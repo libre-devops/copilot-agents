@@ -8,6 +8,7 @@
     dist/<profile>/m365/<edition>/<id>-<version>.zip       app package (admin upload or org catalog)
     dist/<profile>/m365/skills/<skill>-<version>.zip       Agent Builder skill upload, SKILL.md at root
     dist/<profile>/security-copilot/...                    from tools/sca/ (direct upload and Store zip)
+    dist/<profile>/security-copilot/promptbooks/...        one paste guide per promptbook
     dist/<profile>/SHA256SUMS                              over every file above
 
 Packages are built from the rendered tree (rendered/ for the default profile, build/<profile>/
@@ -155,8 +156,12 @@ def package_security_copilot(profile: dict, dist: Path) -> list[Path]:
         written = list(sca.package(profile, ROOT, rendered, dist / SC_PLATFORM))
     except getattr(sca, "ScaError", PackageError) as exc:
         raise PackageError(f"security-copilot: {exc}") from exc
+    where = rendered.relative_to(ROOT)
+    if not written:
+        raise PackageError(f"nothing rendered in {where}, run `just render {profile['id']}` first")
     for path in written:
         print(f"  packaged {Path(path).resolve().relative_to(ROOT)}")
+    print(f"  setup steps for each agent: {where}/<agent>/BUILD-GUIDE.md")
     return written
 
 
@@ -183,10 +188,13 @@ def main() -> int:
         print(f"ERROR {exc}", file=sys.stderr)
         return 2
 
+    # One platform replaces only its own folder: the other platform's packages stay, and SHA256SUMS
+    # is written again over both.
     dist = common.dist_dir(profile["id"])
-    if dist.is_dir():
-        shutil.rmtree(dist)
-    dist.mkdir(parents=True)
+    stale = dist if args.platform == "all" else dist / args.platform
+    if stale.is_dir():
+        shutil.rmtree(stale)
+    dist.mkdir(parents=True, exist_ok=True)
     print(f"Packaging profile {profile['id']} into {dist.relative_to(ROOT)}/:")
     try:
         if args.platform in ("all", M365_PLATFORM):

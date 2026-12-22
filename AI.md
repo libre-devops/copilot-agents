@@ -20,7 +20,8 @@ A composition toolchain for two platforms, driven by one profile:
 - **Security Copilot**: `security-copilot/agents/<id>/agent.yaml` is the platform's own manifest
   shape with `{{file:}}`, `{{profile.}}`, `{{dataset:}}` and `{{list:}}` substitutions. KQL reads
   logical datasets (`datasets/<name>.yaml`), never a table. `tools/sca/` renders, lints and
-  packages this half.
+  packages this half. `security-copilot/promptbooks/<id>.yaml` is our own format, rendered to a paste
+  guide: the portal has no promptbook import.
 - A **profile** (`profiles/<name>.yaml`, validated by `schema/profile.schema.json`) supplies tokens,
   publisher, app ids, the Microsoft 365 build mode and scopes, Security Copilot names and cost
   controls, Perception keys, and the dataset and list mapping.
@@ -126,11 +127,12 @@ m365/fragments/<topic>/   instruction fragments; shared/ inherited by every agen
 m365/skills/<skill>/      SKILL.md, references/, scripts/, assets/, tests/ (never packaged)
 m365/knowledge/           vendored grounding; local/ is gitignored
 security-copilot/agents/<id>/   agent.yaml, instructions.md, kql/, tests/, evals/, README.md
+security-copilot/promptbooks/   one YAML per promptbook, <NAME> inputs, guardrail in the first prompt
 security-copilot/sop/     runbooks the triage agent quotes
 datasets/                 logical datasets and lists; tests/ holds adapter cases
 profiles/                 default, example, azure-soc-accelerator
 schema/microsoft/         vendored Microsoft schemas (Draft 7)
-schema/*.schema.json      the repo's own: m365 agent, profile, Security Copilot manifest, dataset, KQL tests
+schema/*.schema.json      the repo's own: m365 agent, profile, Security Copilot manifest, promptbook, dataset, KQL tests
 tools/                    render, lint, package, profiles, rebrand, schema refresh; tools/sca/ for Security Copilot
 tests/                    pytest for tools/, on scratch copies of the repo
 rendered/                 default profile output (m365/<edition>/, security-copilot/), committed and drift gated; never hand edited
@@ -149,7 +151,8 @@ assets/                   icons from tools/make_icons.py; CI fails on drift
   Keep it green at every commit.
 - `just test`: pytest for `tests/` and every `m365/skills/*/tests/`.
 - `just sca-test`: every KQL skill and adapter case in the Kusto emulator, through `ldo copilot test`.
-- `just package <profile>`: `dist/<profile>/`.
+- `just package <profile>`: `dist/<profile>/`. `just sca-package <profile>`: the Security Copilot half
+  only. The `sca-*` recipes are the same tools with `--platform`; keep it one path.
 - `just ai`: writes `AGENTS.md` from `AI.md`. `just validate` fails when it is out of date.
 
 CI adds actionlint and zizmor, packaging of the default, accelerator and example profiles,

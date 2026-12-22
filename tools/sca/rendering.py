@@ -43,6 +43,7 @@ from .common import (
     MANIFEST_NAME,
     NEUTRAL,
     NOT_CONFIGURED_RE,
+    PROMPTBOOKS_OUT,
     REPO_PLACEHOLDER_RE,
     SEMVER_RE,
     SENTINEL_SETTINGS,
@@ -575,6 +576,8 @@ def render_agents(
     datasets = load_datasets(root)
     available = agent_ids(root)
     selected = list(agents) if agents else available
+    if PROMPTBOOKS_OUT in available:
+        raise ScaError(f"{AGENTS_DIR.as_posix()}/{PROMPTBOOKS_OUT}: this folder name is kept for promptbooks")
     unknown = [a for a in selected if a not in available]
     if unknown:
         raise ScaError(
@@ -627,11 +630,15 @@ def render_agents(
         )
         entries.append(entry)
 
+    if not agents and out_dir.is_dir():
+        # Whole render: whatever it did not write must not linger in a committed rendered/ tree.
+        # Promptbooks clear their own folder, and the caller owns inventory.json.
+        keep = {e["id"] for e in entries if e["status"] == "rendered"} | {PROMPTBOOKS_OUT, "inventory.json"}
+        for path in sorted(p for p in out_dir.iterdir() if p.name not in keep):
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
     if test_mode:
         write_dataset_tests(root, view, datasets, out_dir)
-    elif not agents and out_dir.is_dir():
-        # An agent that no longer exists must not linger in a committed rendered/ tree.
-        for folder in sorted(p for p in out_dir.iterdir() if p.is_dir()):
-            if folder.name not in available and (folder / MANIFEST_NAME).is_file():
-                shutil.rmtree(folder)
     return entries

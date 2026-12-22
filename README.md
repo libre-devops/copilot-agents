@@ -49,6 +49,14 @@ Security Copilot. All read only, every schedule off until you set one.
 | `identity-hygiene` | triggered | Identities needing a decision: stale accounts and guests, privileged roles, break-glass use |
 | `threat-hunting` | interactive | Hunts from a tested pack, enriches indicators, proposes the next pivot or a rule |
 
+Security Copilot promptbooks: prompts an analyst runs in order, as guides to paste into the portal.
+
+| Promptbook | What it does |
+|---|---|
+| `incident-first-look` | Who has an incident, what is in it, what to check next, and a ticket note |
+| `account-compromise-check` | One account's sign-ins, the changes after them, and a verdict |
+| `phishing-report-check` | Whether a reported email was delivered, who else got it and who clicked |
+
 ## Choose an edition
 
 | Edition | For | Licence | Agents |
@@ -106,6 +114,7 @@ Under your own name:
 ```bash
 uv run just new-profile acme        # asks for each value, with defaults
 uv run just package acme            # dist/acme/
+uv run just sca-package acme        # the Security Copilot half only
 ```
 
 `profiles/acme.yaml` is gitignored, so an internal profile cannot reach a public repository by
@@ -118,8 +127,8 @@ accident. See [docs/profiles.md](./docs/profiles.md).
 
 `dist/<profile>/` holds `m365/<edition>/<agent>-<version>.zip` (app packages, `premium` or `basic`),
 `m365/skills/<skill>-<X.Y>.zip`
-(one per skill, for Agent Builder), `security-copilot/<agent>-<version>.yaml` and `-store.zip`, and
-`SHA256SUMS` over all of them.
+(one per skill, for Agent Builder), `security-copilot/<agent>-<version>.yaml` and `-store.zip`,
+`security-copilot/promptbooks/<promptbook>-<version>.md`, and `SHA256SUMS` over all of them.
 
 ## Install
 
@@ -173,7 +182,7 @@ render) then lint. `uv run just test` runs pytest for the tools and every skill'
 | [docs/profiles.md](./docs/profiles.md) | Profiles: branding, app ids, Security Copilot names, datasets and lists |
 | [docs/datasets.md](./docs/datasets.md) | Logical datasets, adapters and how to map your own tables |
 | [docs/testing.md](./docs/testing.md) | The gate, the emulator, what is and is not proven |
-| [docs/security-copilot.md](./docs/security-copilot.md) | Upload routes, identity, SCU cost, ISOC, cases and Perception |
+| [docs/security-copilot.md](./docs/security-copilot.md) | Upload routes, updates, promptbooks, identity, SCU cost, ISOC, cases and Perception |
 | [docs/knowledge.md](./docs/knowledge.md) | Knowledge files for the Microsoft 365 agents |
 | [docs/instruction-budget.md](./docs/instruction-budget.md) | The 8,000 character instruction cap |
 | [docs/releasing.md](./docs/releasing.md) | Cutting a release and verifying one |

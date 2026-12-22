@@ -75,7 +75,9 @@ Microsoft 365, for every rendered agent:
 
 Security Copilot: the manifest schema and its semantics (inputs, settings, skill references,
 targets), read-only skills, `max_items` on every fetch, no hardcoded time windows, the guardrail
-wording, names, and the SOP library. Store text rules are warnings on this platform.
+wording, names, and the SOP library. Store text rules are warnings on this platform. Each promptbook:
+its schema, every input declared and used, the guardrail in the first prompt, and a guide equal to a
+fresh render.
 
 ## The Kusto emulator
 

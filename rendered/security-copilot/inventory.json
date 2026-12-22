@@ -1,5 +1,58 @@
 {
   "profile": "default",
+  "promptbooks": {
+    "account-compromise-check": {
+      "id": "account-compromise-check",
+      "kind": "promptbook",
+      "platform": "security-copilot",
+      "version": "1.0.0",
+      "profile": "default",
+      "dir": "rendered/security-copilot/promptbooks",
+      "status": "rendered",
+      "files": {
+        "account-compromise-check.md": "fe12dafe9e5b27b0e768bc42569dabce3ec520b0c42943166f580d735cf24579"
+      },
+      "prompts": 6,
+      "inputs": [
+        "USER_UPN",
+        "TIME_RANGE"
+      ]
+    },
+    "incident-first-look": {
+      "id": "incident-first-look",
+      "kind": "promptbook",
+      "platform": "security-copilot",
+      "version": "1.0.0",
+      "profile": "default",
+      "dir": "rendered/security-copilot/promptbooks",
+      "status": "rendered",
+      "files": {
+        "incident-first-look.md": "340a2031f3094d734170b8da3bc9d1e5ca64362151497e5cac1b3e7633785744"
+      },
+      "prompts": 6,
+      "inputs": [
+        "INCIDENT_ID"
+      ]
+    },
+    "phishing-report-check": {
+      "id": "phishing-report-check",
+      "kind": "promptbook",
+      "platform": "security-copilot",
+      "version": "1.0.0",
+      "profile": "default",
+      "dir": "rendered/security-copilot/promptbooks",
+      "status": "rendered",
+      "files": {
+        "phishing-report-check.md": "ad4e80bd03192ccae2adeb9711cef3d8e546ac5b014bfa02a0d55e83c811c94f"
+      },
+      "prompts": 5,
+      "inputs": [
+        "SENDER_ADDRESS",
+        "EMAIL_SUBJECT",
+        "TIME_RANGE"
+      ]
+    }
+  },
   "agents": {
     "detection-triage": {
       "id": "detection-triage",

@@ -302,28 +302,63 @@ formats, `.pdf`, `.txt`, `.rtf`, `.md`, `.csv`, `.tsv`, `.html`, `.htm`, common 
 
 ## Microsoft Security Copilot
 
+### Promptbooks: no file format, no import, made from a session
+
+Checked **2026-12-22** against [build promptbooks](https://learn.microsoft.com/en-us/copilot/security/build-promptbooks)
+and [use promptbooks](https://learn.microsoft.com/en-us/copilot/security/using-promptbooks) (both
+updated 2026-06-04), and the [Security Copilot connector](https://learn.microsoft.com/en-us/connectors/securitycopilot/).
+
+A promptbook is made by selecting prompts in a session, then editing name, tags, description, prompts
+and inputs in a form. Neither page mentions import, export, a file format or an API that creates one,
+or a limit on prompts or characters. The connector can run an existing promptbook, not create one.
+
+An input is written with "angle brackets and no spaces". The page's example shows only `ThreatActor`:
+the brackets are missing from it, in the HTML and the Markdown. Microsoft's own promptbooks use
+names such as `SENTINEL_INCIDENT_ID`.
+
+**Decision:** the source is this repository's own YAML (`schema/promptbook.schema.json`) and the
+render is a paste guide. Inputs are `<UPPER_CASE>`. Any other text in angle brackets fails the
+render, because the portal could read it as an input. No length limit is enforced. Not tested in a
+tenant: whether the form keeps line breaks, so every prompt is one paragraph.
+
 ### Custom agents run as a user account
 
 Checked **2026-12-20** against [agents overview](https://learn.microsoft.com/en-us/copilot/security/agents-overview)
-and [manage agents](https://learn.microsoft.com/en-us/copilot/security/agents-manage).
+and [manage agents](https://learn.microsoft.com/en-us/copilot/security/agents-manage), and
+**2026-12-22** against the [Phishing Triage Agent](https://learn.microsoft.com/en-us/defender-xdr/phishing-triage-agent)
+(updated 2026-12-19).
 
 Creating an Entra agent identity is offered only for Microsoft-built agents. A custom agent runs
 as an existing user account: it uses that account's credentials and inherits its access and
-permissions while it is active. Neither page says anything about PIM, a Temporary Access Pass or
-sign-in expiry, so the docs here make no claim about them.
+permissions while it is active. The first two pages say nothing about PIM, a Temporary Access Pass or
+sign-in expiry. The third does, for one Microsoft-built agent that can also run as a user account:
+that account "isn't compatible with PIM or TAP", and the agent stops if its authentication expires.
+No page says whether this holds for custom agents.
 
 **Decision:** every Security Copilot agent here is read only, and its build guide lists the roles
-the account needs. See [security-copilot.md](security-copilot.md).
+the account needs. Plan for permanent role assignments on that account, and test before relying on PIM. See [security-copilot.md](security-copilot.md).
 
 ### No API creates or publishes an agent
 
-Checked **2026-12-20**.
+Checked **2026-12-22** against Graph beta
+[list workspaces](https://learn.microsoft.com/en-us/graph/api/securitycopilot-list-workspaces?view=graph-rest-beta),
+[list plugins](https://learn.microsoft.com/en-us/graph/api/security-securitycopilot-workspace-list-plugins?view=graph-rest-beta)
+and [create evaluation](https://learn.microsoft.com/en-us/graph/api/security-securitycopilot-prompt-post-evaluations?view=graph-rest-beta)
+(all updated 2026-08-26), and Microsoft's
+[permission data](https://github.com/microsoftgraph/microsoft-graph-devx-content/blob/master/permissions/new/provisioningInfo.json).
 
-Graph beta `security/securityCopilot` lists plugins but cannot create one, and its permissions are
-delegated only. Upload is the Build page, the plugin upload, the Sentinel MCP `deploy_agent` tool
-in VS Code, or the Security Store. Building and publishing spend no SCUs; testing does.
+Graph beta `security/securityCopilot` lists workspaces and plugins, and creates sessions, prompts and
+evaluations (an evaluation runs a prompt). No page creates a plugin, an agent or a promptbook.
 
-**Decision:** the toolchain ends at `dist/<profile>/security-copilot/`.
+The pages and the permission data disagree on app-only access. Each page lists an application
+permission (`SecurityCopilotWorkspaces.Read.All` or `.ReadWrite.All`), but the data marks both
+application roles `isHidden: true`, while the delegated ones are not hidden. Not tested in a tenant.
+
+Upload is the Build page, the plugin upload, the Sentinel MCP `deploy_agent` tool in VS Code, or the
+Security Store. Building and publishing spend no SCUs; testing does.
+
+**Decision:** the toolchain ends at `dist/<profile>/security-copilot/`. Treat this API as delegated
+only until the application roles are no longer hidden.
 
 ### Microsoft's pages disagree on manifest spellings
 

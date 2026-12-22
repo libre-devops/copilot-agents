@@ -30,7 +30,9 @@ Not possible today. Both platforms publish through delegated sign-in only:
   delegated permissions only ([teamsApp publish](https://learn.microsoft.com/en-us/graph/api/teamsapp-publish),
   checked 2026-12-20). No application permission means no service principal and no workload
   identity, so no unattended pipeline. Agent Builder agents have no create API at all.
-- Security Copilot: no API creates or publishes an agent. Graph beta lists plugins only, delegated.
+- Security Copilot: no API creates or publishes an agent or a promptbook. Graph beta lists workspaces
+  and plugins and runs prompts, and in practice needs a signed-in user
+  ([platform-notes.md](platform-notes.md), checked 2026-12-22).
 
 So this repository ends at reproducible packages (deterministic zips, `SHA256SUMS`, attested
 releases) and a human uploads them. A Terraform `local-exec` around a delegated token would be a

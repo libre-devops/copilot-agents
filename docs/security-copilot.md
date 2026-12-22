@@ -1,17 +1,19 @@
 # Security Copilot agents
 
-How the Security Copilot agents get into a tenant, who they run as, and what they cost. Facts were
+How the Security Copilot agents and promptbooks get into a tenant, who they run as, and what they cost. Facts were
 checked on 20 December 2026; most Security Copilot developer pages still carry Microsoft's
 prerelease banner, so check the linked page before relying on a detail.
 
 ## What you upload
 
-`uv run just package <profile>` writes, per agent:
+`uv run just sca-package <profile>` renders, checks and packages this half on its own, and leaves the
+Microsoft 365 packages alone (`uv run just package <profile>` does both). It writes:
 
 | File | For |
 |---|---|
 | `dist/<profile>/security-copilot/<agent>-<version>.yaml` | Direct upload: one agent manifest (`Descriptor`, `SkillGroups`, `AgentDefinitions`) |
 | `dist/<profile>/security-copilot/<agent>-<version>-store.zip` | A Microsoft Security Store package, for partners who list there |
+| `dist/<profile>/security-copilot/promptbooks/<promptbook>-<version>.md` | A paste guide, see [Promptbooks](#promptbooks) |
 
 `rendered/security-copilot/<agent>/BUILD-GUIDE.md` gives the upload steps, the setup settings, the
 permissions its identity needs, its schedule and cost, and any dataset the profile turns off.
@@ -37,6 +39,41 @@ Sources: [build from a YAML file](https://learn.microsoft.com/en-us/copilot/secu
 [build an agent manifest](https://learn.microsoft.com/en-us/copilot/security/developer/build-agent-manifest),
 [test an agent](https://learn.microsoft.com/en-us/copilot/security/developer/test-agent-dev),
 [manage plugins](https://learn.microsoft.com/en-us/copilot/security/manage-plugins).
+
+## Updating what you published
+
+1. `git pull`, or change an agent, a promptbook or your profile.
+2. `uv run just sca-package <profile>`. If a source is broken it stops, says where, and leaves the
+   last render and packages as they were.
+3. Upload each agent that changed, by the same route as before. `Descriptor.Name` stays the same
+   while `security_copilot.descriptor_prefix` does, so the upload replaces the agent. Change the
+   prefix and every agent arrives as a new one beside the old.
+4. Edit each promptbook that changed (below).
+
+The render names the skills your profile leaves out, and any agent it skips. Nothing here can tell
+you what the portal holds, so keep the `SHA256SUMS` of the packages you last uploaded and compare.
+
+## Promptbooks
+
+A promptbook is a fixed series of prompts with inputs that a person starts. Ours are in
+[`security-copilot/promptbooks/`](../security-copilot/promptbooks/README.md).
+
+Security Copilot documents no import, export or create API for a promptbook, so a render writes a
+guide with each value in a block to copy: `rendered/security-copilot/promptbooks/<promptbook>.md`,
+or `build/<profile>/security-copilot/promptbooks/` for your own profile.
+
+- **First time:** run the prompts once in a session, select them, choose **Create promptbook**, then
+  paste the values from the guide. Any Security Copilot role can do this.
+- **After that:** **Promptbook library**, **Edit**, and paste what changed.
+- **Sharing:** **Just me** while you test it, then your organisation.
+
+A promptbook reads as the person who runs it, not as an agent's account. Once one exists, the
+Security Copilot connector for Logic Apps can run it (**Run a Security Copilot promptbook**).
+
+Sources: [build promptbooks](https://learn.microsoft.com/en-us/copilot/security/build-promptbooks),
+[use promptbooks](https://learn.microsoft.com/en-us/copilot/security/using-promptbooks),
+[authentication](https://learn.microsoft.com/en-us/copilot/security/authentication),
+[Security Copilot connector](https://learn.microsoft.com/en-us/connectors/securitycopilot/).
 
 ## Identity
 

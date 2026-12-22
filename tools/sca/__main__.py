@@ -7,6 +7,10 @@
     PYTHONPATH=tools uv run python -m sca test    --profile default --ldo "uvx --from ... ldo"
     PYTHONPATH=tools uv run python -m sca sops
 
+The sca-render, sca-lint and sca-package recipes do not come here: they run tools/render.py,
+lint.py and package.py with `--platform security-copilot`, which also keep inventory.json and
+SHA256SUMS in step. render, lint and package here work on any `--root`, which is what the tests use.
+
 Exit codes: 0 clean, 1 errors or failed cases, 2 usage or setup.
 """
 
@@ -44,6 +48,9 @@ def cmd_render(args) -> int:
     for e in entries:
         if e["status"] == "skipped":
             print(f"  {e['id']}: skipped, {e['reason']}")
+            continue
+        if e.get("kind") == "promptbook":
+            print(f"  {e['id']} {e['version']}: promptbook, {e['prompts']} prompts")
             continue
         extra = f", removed {', '.join(e['removed_skills'])}" if e["removed_skills"] else ""
         print(f"  {e['id']} {e['version']}: {len(e['files'])} files{extra}")

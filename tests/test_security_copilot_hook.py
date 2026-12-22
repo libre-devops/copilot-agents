@@ -10,6 +10,7 @@ from helpers import remove_sca, run, write
 FAKE_SCA = '''
 """A stand-in for tools/sca/ that records each call and writes a marker file."""
 import json
+import shutil
 from pathlib import Path
 
 LOG = Path(__file__).resolve().parents[2] / "sca-calls.jsonl"
@@ -28,6 +29,9 @@ def render(profile, root, out_dir, *, agents=None, test_mode=False):
     _log("render", profile=profile["id"], out=str(out_dir), agents=agents, test_mode=test_mode)
     if (Path(root) / "sca-fail").exists():
         raise ScaError("agents/fake-agent: a source that cannot ship")
+    # Like the real renderer: only once nothing can fail, a whole render clears what was there.
+    if not agents:
+        shutil.rmtree(out_dir, ignore_errors=True)
     out = Path(out_dir) / "fake-agent"
     out.mkdir(parents=True, exist_ok=True)
     (out / "fake-agent.yaml").write_text("Descriptor: {}\\n", encoding="utf-8")
@@ -125,3 +129,63 @@ def test_sca_error_is_reported_plainly(repo: Path) -> None:
     assert result.returncode == 1
     assert "ERROR security-copilot: agents/fake-agent: a source that cannot ship" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def snapshot(folder: Path) -> dict[str, bytes]:
+    return {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+
+
+def test_a_failed_render_keeps_the_last_output(repo: Path) -> None:
+    """A typo in one agent used to delete the whole rendered/security-copilot/ folder."""
+    rendered = repo / "rendered" / "security-copilot"
+    before = snapshot(rendered)
+    agent = repo / "security-copilot" / "agents" / "shift-handover" / "agent.yaml"
+    agent.write_text(agent.read_text("utf-8").replace("\nversion: ", "\nversion: not-"), encoding="utf-8")
+    result = run(repo, "render.py", "--platform", "security-copilot")
+    assert result.returncode == 1 and "version must be a semantic version" in result.stderr
+    assert before and snapshot(rendered) == before
+
+
+def test_rendering_one_agent_keeps_the_rest_of_the_inventory(repo: Path) -> None:
+    rendered = repo / "rendered" / "security-copilot"
+    before = snapshot(rendered)
+    result = run(repo, "render.py", "detection-triage")
+    assert result.returncode == 0, result.stderr
+    assert snapshot(rendered) == before
+    inventory = json.loads(before["inventory.json"])
+    assert len(inventory["agents"]) > 1 and inventory["promptbooks"]
+
+
+def test_a_whole_render_clears_what_it_no_longer_writes(repo: Path) -> None:
+    rendered = repo / "rendered" / "security-copilot"
+    before = snapshot(rendered)
+    write(rendered / "gone-agent" / "BUILD-GUIDE.md", "left over\n")
+    write(rendered / "stray.md", "left over\n")
+    assert run(repo, "render.py", "--platform", "security-copilot").returncode == 0
+    assert snapshot(rendered) == before
+
+
+def test_packaging_one_platform_keeps_the_other_and_the_checksums(repo: Path) -> None:
+    assert run(repo, "package.py").returncode == 0
+    dist = repo / "dist" / "default"
+    before = snapshot(dist)
+    write(dist / "security-copilot" / "old-agent-0.9.0.yaml", "left over\n")
+    result = run(repo, "package.py", "--platform", "security-copilot")
+    assert result.returncode == 0, result.stderr
+    assert snapshot(dist) == before
+    assert any(name.startswith("m365/") for name in before)
+    assert any(name.startswith("security-copilot/promptbooks/") for name in before)
+
+
+def test_packaging_before_a_render_is_an_error(repo: Path) -> None:
+    result = run(repo, "package.py", "--profile", "example", "--platform", "security-copilot")
+    assert result.returncode == 2
+    assert "nothing rendered in build/example/security-copilot" in result.stderr
+
+
+def test_the_recipes_use_the_shared_tools() -> None:
+    """`just sca-render` and `just render` must stay one path, or their output drifts apart."""
+    text = (Path(__file__).resolve().parents[1] / "security-copilot.just").read_text(encoding="utf-8")
+    for tool in ("render", "lint", "package"):
+        assert f"uv run tools/{tool}.py --profile {{{{profile}}}} --platform security-copilot" in text
+        assert f"{{{{sca_python}}}} {tool}" not in text

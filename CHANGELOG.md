@@ -4,6 +4,41 @@ All notable changes to this repository. Versions follow [Semantic Versioning](ht
 A release tag `vX.Y.Z` must match a dated section here and the version in `pyproject.toml`; the
 release workflow checks both.
 
+## [Unreleased]
+
+Promptbooks as code, and one render path for the Security Copilot half.
+
+### Added
+
+- Security Copilot promptbooks: `security-copilot/promptbooks/<id>.yaml`, rendered to a guide to paste
+  into the portal, which has no import. Three to start: `incident-first-look`,
+  `account-compromise-check` and `phishing-report-check`.
+- A Security Copilot render lists each agent with the skills the profile leaves out, and any agent it
+  skips.
+
+### Changed
+
+- `just sca-render`, `just sca-lint` and `just sca-package` run the same tools as `just render`,
+  `just lint` and `just package`. `sca-package` now renders and lints first. `sca-render --test` is
+  now `--test-mode`.
+- The platform notes and roadmap say what the Security Copilot Graph beta can do (list workspaces and
+  plugins, run prompts), that its application roles are hidden, and what Microsoft says about PIM on
+  an agent's account.
+
+### Fixed
+
+- A source that cannot render no longer deletes the last good `rendered/security-copilot/` or
+  `build/<profile>/security-copilot/`.
+- Rendering one Security Copilot agent keeps the other agents in `inventory.json`, and `sca-render`
+  writes it, so `just validate` passes afterwards.
+- `sca-package` could put a stale manifest in a file named for the new version, left `SHA256SUMS`
+  naming files that were gone, and succeeded with nothing rendered.
+- `tools/package.py --platform` no longer deletes the other platform's packages.
+
+### Not verified
+
+- No promptbook was run in a tenant.
+
 ## [1.0.3] - 2026-12-22
 
 The accelerator's confidential flag decides which incidents the shift handover keeps to counts.

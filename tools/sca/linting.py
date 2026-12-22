@@ -19,6 +19,7 @@ from .common import (
     MANIFEST_SCHEMA,
     NOT_CONFIGURED_RE,
     PLATFORM_RE,
+    PROMPTBOOKS_OUT,
     REPO_PLACEHOLDER_RE,
     SOP_DIR,
     ScaError,
@@ -147,7 +148,7 @@ def lint(profile: dict, root: Path, rendered_dir: Path) -> tuple[list[str], list
         )
     if rendered.is_dir():
         for folder in sorted(p for p in rendered.iterdir() if p.is_dir()):
-            if folder.name not in ids:
+            if folder.name not in (*ids, PROMPTBOOKS_OUT):
                 errors.append(f"{rel(folder, root)}: rendered output with no agent source; delete it")
     return errors, warnings
 

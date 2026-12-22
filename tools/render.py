@@ -1038,7 +1038,7 @@ def render_security_copilot(profile: dict, selected: list[str] | None, args: arg
             entries = run(fresh)
             if entries is None:
                 return 1
-            write_inventory(fresh / "inventory.json", profile["id"], index_entries(entries))
+            write_sc_inventory(fresh / "inventory.json", profile["id"], entries)
             label = live_root.relative_to(ROOT).as_posix()
             drifted = tree_drift(fresh, live_root, label) if whole else []
             if not whole:
@@ -1047,14 +1047,51 @@ def render_security_copilot(profile: dict, selected: list[str] | None, args: arg
             return report_drift(drifted, label)
 
     print(f"Rendering Security Copilot agents{mode}, profile {profile['id']}:")
-    if whole and live_root.is_dir():
-        shutil.rmtree(live_root)
+    # Never empty live_root first. sca.render builds everything in memory before it writes, so a
+    # source that cannot ship leaves the last good output in place, and it clears its own leftovers.
     entries = run(live_root)
     if entries is None:
         return 1
-    write_inventory(live_root / "inventory.json", profile["id"], index_entries(entries))
-    print(f"  {len(entries)} agent(s) into {live_root.relative_to(ROOT).as_posix()}/")
+    path = live_root / "inventory.json"
+    previous = {}
+    if not whole and path.is_file():
+        previous = json.loads(path.read_text(encoding="utf-8"))
+    write_sc_inventory(path, profile["id"], entries, previous)
+    for entry in entries:
+        print(f"  {describe_entry(entry)}")
+    agents, books = split_entries(entries)
+    count = f"{len(agents)} agent(s)" + (f" and {len(books)} promptbook(s)" if books else "")
+    print(f"  {count} into {live_root.relative_to(ROOT).as_posix()}/")
     return 0
+
+
+def split_entries(entries: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Agents, then promptbooks (entries marked `kind: promptbook`)."""
+    books = [e for e in entries if e.get("kind") == "promptbook"]
+    return [e for e in entries if e.get("kind") != "promptbook"], books
+
+
+def write_sc_inventory(
+    path: Path, profile_id: str, entries: list[dict], previous: dict | None = None
+) -> None:
+    """inventory.json for the Security Copilot half. `previous` is the inventory a partial render
+    updates: what was not rendered this time keeps its entry."""
+    previous = previous or {}
+    agents, books = split_entries(entries)
+    promptbooks = {**previous.get("promptbooks", {}), **index_entries(books)}
+    extra = {"promptbooks": dict(sorted(promptbooks.items()))} if promptbooks else None
+    write_inventory(path, profile_id, {**previous.get("agents", {}), **index_entries(agents)}, extra)
+
+
+def describe_entry(entry: dict) -> str:
+    """One line per agent or promptbook, naming what this profile leaves out of it."""
+    name = f"{entry.get('id', '?')} {entry.get('version', '')}".rstrip()
+    if entry.get("status") == "skipped":
+        return f"{name}: SKIPPED, {entry.get('reason')}"
+    if entry.get("kind") == "promptbook":
+        return f"{name}: promptbook, {entry.get('prompts')} prompts"
+    removed = entry.get("removed_skills") or []
+    return f"{name}: removed {', '.join(removed)} (not configured)" if removed else f"{name}: every skill"
 
 
 def relocate(value, written: Path, live: Path):  # noqa: ANN001, ANN201 (any JSON value)

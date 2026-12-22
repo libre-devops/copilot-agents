@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/libre-devops/copilot-agents/main/schema/promptbook.schema.json",
+  "title": "Security Copilot promptbook (security-copilot/promptbooks/<id>.yaml)",
+  "description": "This repository's own format: Microsoft publishes none, and the portal imports none. The fields are the ones the portal's promptbook form asks for (see docs/platform-notes.md). Every string may use {{profile.<path>}}.",
+  "type": "object",
+  "required": ["version", "name", "description", "tags", "plugins", "prompts"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Semantic version, bumped when a prompt changes. It names the packaged guide; the portal has no version field.",
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "name": { "type": "string", "minLength": 1, "pattern": "^[^\\n]+$" },
+    "description": { "type": "string", "minLength": 1 },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "pattern": "^[^\\n]+$" }
+    },
+    "plugins": {
+      "description": "Plugins to turn on before running it, by the name Microsoft's pages use.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "inputs": {
+      "description": "What the portal asks for at the start of a run. A prompt uses one as <NAME>.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "example"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The portal allows no spaces. Capitals and underscores, like Microsoft's own SENTINEL_INCIDENT_ID.",
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          },
+          "description": { "type": "string", "minLength": 1 },
+          "example": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "prompts": {
+      "description": "Run in order, each building on the answers before it.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "not": { "pattern": "```" }
+          },
+          "continue_on_failure": {
+            "description": "Carry on when this prompt fails. For a step whose plugin or data may be missing.",
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
